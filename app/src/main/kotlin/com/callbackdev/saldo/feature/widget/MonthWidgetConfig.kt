@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 
 /**
  * The per-instance settings of a month widget («In words» or «The month»),
@@ -22,6 +23,8 @@ data class MonthWidgetConfig(
     val background: WidgetBackground = WidgetBackground.COLOR,
     val cardColor: WidgetCardColor = WidgetCardColor.TEAL,
     val opacityPct: Int = FullOpacity,
+    /** The light over the card's ground (ADR 58): flat by default, as every card was. */
+    val finish: WidgetFinish = WidgetFinish.FLAT,
     /**
      * The reader's own switch for the figures. Even when on, the app lock
      * hides them (ADR 54): the switch can only ever hide more, never show
@@ -38,6 +41,7 @@ object MonthWidgetPrefs {
     private fun background(id: Int) = stringPreferencesKey("month_background_$id")
     private fun cardColor(id: Int) = stringPreferencesKey("month_card_color_$id")
     private fun opacity(id: Int) = intPreferencesKey("month_opacity_$id")
+    private fun finish(id: Int) = stringPreferencesKey("month_finish_$id")
     private fun showAmounts(id: Int) = booleanPreferencesKey("month_show_amounts_$id")
     private fun showNextCharge(id: Int) = booleanPreferencesKey("month_show_next_charge_$id")
 
@@ -51,6 +55,9 @@ object MonthWidgetPrefs {
                 ?.let { stored -> WidgetCardColor.entries.firstOrNull { it.name == stored } }
                 ?: default.cardColor,
             opacityPct = (preferences[opacity(id)] ?: default.opacityPct).coerceIn(0, FullOpacity),
+            finish = preferences[finish(id)]
+                ?.let { stored -> WidgetFinish.entries.firstOrNull { it.name == stored } }
+                ?: default.finish,
             showAmounts = preferences[showAmounts(id)] ?: default.showAmounts,
             showNextCharge = preferences[showNextCharge(id)] ?: default.showNextCharge,
         )
@@ -60,6 +67,7 @@ object MonthWidgetPrefs {
         preferences[background(id)] = config.background.name
         preferences[cardColor(id)] = config.cardColor.name
         preferences[opacity(id)] = config.opacityPct.coerceIn(0, FullOpacity)
+        preferences[finish(id)] = config.finish.name
         preferences[showAmounts(id)] = config.showAmounts
         preferences[showNextCharge(id)] = config.showNextCharge
     }
@@ -68,6 +76,7 @@ object MonthWidgetPrefs {
         preferences.remove(background(id))
         preferences.remove(cardColor(id))
         preferences.remove(opacity(id))
+        preferences.remove(finish(id))
         preferences.remove(showAmounts(id))
         preferences.remove(showNextCharge(id))
     }

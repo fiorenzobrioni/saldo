@@ -111,7 +111,14 @@ class WidgetUpdater @Inject constructor(
         val preferences = userPreferences.themePreferences.first()
         val breakpoints = kind.sizes(context.resources.configuration.fontScale)
         configStore.readMonthAll(appWidgetIds).forEach { (id, config) ->
-            val theme = resolveWidgetTheme(context, preferences, config.background, config.cardColor, config.opacityPct)
+            val theme = resolveWidgetTheme(
+                context,
+                preferences,
+                config.background,
+                config.cardColor,
+                config.opacityPct,
+                config.finish,
+            )
             manager.updateAppWidget(
                 id,
                 MonthWidgetRenderer.sizeMap(context, month, data, config, theme.palette, breakpoints),

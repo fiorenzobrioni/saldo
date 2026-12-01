@@ -120,10 +120,10 @@ internal object WidgetRenderer {
             availableCategories = data.categories.size,
             fontScale = context.resources.configuration.fontScale,
         )
-        if (!data.isReady) return renderSetup(context, palette, layout)
+        if (!data.isReady) return renderSetup(context, palette, layout, size)
         return when (layout.style) {
-            WidgetStyle.ACTIONS -> renderActions(context, appWidgetId, data, palette, layout)
-            WidgetStyle.GRID -> renderGrid(context, appWidgetId, data, palette, layout)
+            WidgetStyle.ACTIONS -> renderActions(context, appWidgetId, data, palette, layout, size)
+            WidgetStyle.GRID -> renderGrid(context, appWidgetId, data, palette, layout, size)
         }
     }
 
@@ -131,8 +131,9 @@ internal object WidgetRenderer {
         context: Context,
         palette: WidgetPalette,
         layout: WidgetLayout,
+        size: WidgetSize,
     ): RemoteViews = RemoteViews(context.packageName, R.layout.widget_quick_setup).apply {
-        paintBackground(palette)
+        paintCardGround(context, palette, size)
         // At one launcher row the mark would crowd out the words that explain
         // the tap, so only the taller sizes carry it.
         val compact = layout.style == WidgetStyle.ACTIONS
@@ -161,8 +162,9 @@ internal object WidgetRenderer {
         data: QuickAddWidgetData,
         palette: WidgetPalette,
         layout: WidgetLayout,
+        size: WidgetSize,
     ): RemoteViews = RemoteViews(context.packageName, R.layout.widget_quick_actions).apply {
-        paintBackground(palette)
+        paintCardGround(context, palette, size)
         val expense = data.buttons.shows(TransactionType.EXPENSE)
         val income = data.buttons.shows(TransactionType.INCOME)
 
@@ -272,6 +274,7 @@ internal object WidgetRenderer {
         data: QuickAddWidgetData,
         palette: WidgetPalette,
         layout: WidgetLayout,
+        size: WidgetSize,
     ): RemoteViews {
         val resource = if (layout.showLabels) {
             R.layout.widget_quick_grid_wide
@@ -279,7 +282,7 @@ internal object WidgetRenderer {
             R.layout.widget_quick_grid_narrow
         }
         return RemoteViews(context.packageName, resource).apply {
-            paintBackground(palette)
+            paintCardGround(context, palette, size)
             if (layout.showHeader) paintHeader(context, appWidgetId, data, palette)
 
             // The "more" tile (null) closes the grid, so a category outside it -
@@ -469,16 +472,7 @@ internal object WidgetRenderer {
         }
     }
 
-    /**
-     * The card: its ground opaque, its solidity as the image alpha, so a
-     * see-through card lets the wallpaper through instead of paling towards the
-     * white shape it tints (see [WidgetPalette]).
-     */
-    private fun RemoteViews.paintBackground(palette: WidgetPalette) {
-        setColor(R.id.widget_background, "setColorFilter", palette.background)
-        setInt(R.id.widget_background, "setImageAlpha", palette.backgroundAlpha)
-    }
-
+    
     /** A tonal fill: [color] at the app's wash strength over whatever is behind it. */
     private fun RemoteViews.paintWash(viewId: Int, color: WidgetColor) {
         setColor(viewId, "setColorFilter", color)

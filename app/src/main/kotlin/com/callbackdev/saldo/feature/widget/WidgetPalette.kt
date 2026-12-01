@@ -6,6 +6,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.callbackdev.saldo.core.designsystem.theme.MoneyColors
 import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.saldo.core.designsystem.theme.widgetGround
+import com.callbackdev.saldo.core.designsystem.theme.oklchHue
+import com.callbackdev.saldo.core.designsystem.theme.WidgetGround
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 import com.callbackdev.saldo.core.designsystem.theme.widgetCardContainer
 import kotlin.math.roundToInt
 
@@ -89,6 +93,11 @@ internal data class WidgetPalette(
     val moreInk: WidgetColor,
     /** How far a category's own colour is lifted towards white on each branch. */
     private val categoryLift: Pair<Float, Float>,
+    /**
+     * The ground with the reader's finish on each branch (ADR 58), painted as images in place of
+     * the tinted shape; null for a flat card, painted as it always was.
+     */
+    val finished: FinishedGrounds? = null,
 ) {
 
     /**
@@ -114,9 +123,26 @@ internal fun widgetPalette(
     cardColor: WidgetCardColor,
     opacityPct: Int,
     wallpaperCarriesDarkInk: Boolean,
+    finish: WidgetFinish = WidgetFinish.FLAT,
 ): WidgetPalette {
     val day = side(dress, background, cardColor, opacityPct, night = false, wallpaperCarriesDarkInk)
     val night = side(dress, background, cardColor, opacityPct, night = true, wallpaperCarriesDarkInk)
+    // The ground's finish is computed for the two inks it carries when it is solid, at any
+    // opacity: a see-through card may write in others (the wallpaper's say), which no ground can
+    // answer for, and a finish computed for them changed its colours as the opacity crossed
+    // [InkTrustFloorPct], under the reader's finger and unlike its tile in the settings. So a
+    // finish is one picture, and the opacity only thins it. At no opacity there is no ground left
+    // to finish: its images would be bitmaps of nothing, sent at every repaint.
+    fun finished(night: Boolean): WidgetGround? {
+        if (opacityPct <= 0) return null
+        val solid = side(dress, background, cardColor, FullOpacity, night, wallpaperCarriesDarkInk = false)
+        return widgetGround(
+            finish,
+            Color(solid.ground),
+            listOf(Color(solid.ink), Color(solid.quietInk)),
+            oklchHue(dress.scheme(solid.darkGround).primary),
+        )
+    }
     fun pair(pick: (Side) -> Int) = WidgetColor(pick(day), pick(night))
     return WidgetPalette(
         background = pair(Side::ground),
@@ -131,8 +157,14 @@ internal fun widgetPalette(
         neutralWash = pair(Side::neutral),
         moreInk = pair(Side::accent),
         categoryLift = day.categoryLift to night.categoryLift,
+        finished = finished(night = false)?.let { lit ->
+            FinishedGrounds(day = lit, night = checkNotNull(finished(night = true)))
+        },
     )
 }
+
+/** A finished ground on each branch, the launcher picking the one for its theme. */
+internal data class FinishedGrounds(val day: WidgetGround, val night: WidgetGround)
 
 /** One branch of the palette, resolved against the ground it really has. */
 private data class Side(
@@ -146,6 +178,7 @@ private data class Side(
     val neutral: Int,
     val accent: Int,
     val categoryLift: Float,
+    val darkGround: Boolean,
 )
 
 @Suppress("LongParameterList")
@@ -172,6 +205,7 @@ private fun side(
             neutral = White,
             accent = White,
             categoryLift = CategoryLiftOverColor,
+            darkGround = true,
         )
 
         WidgetInk.ON_LIGHT, WidgetInk.ON_DARK -> {
@@ -193,6 +227,7 @@ private fun side(
                 neutral = scheme.onSurfaceVariant.toArgb(),
                 accent = scheme.primary.toArgb(),
                 categoryLift = 0f,
+                darkGround = dark,
             )
         }
     }

@@ -224,6 +224,14 @@ private fun ConfigList(
                 OpacityRow(config.opacityPct, actions.onOpacityDrag, actions.onOpacityDone)
             }
         }
+        item(key = "finish") {
+            ConfigHeader(stringResource(R.string.widget_config_finish))
+            ConfigGroup {
+                FinishChoices(config.finish, config.background, config.cardColor, theme.dress) { finish ->
+                    actions.onLookChanged(config.copy(finish = finish))
+                }
+            }
+        }
         item(key = "type") {
             ConfigHeader(stringResource(R.string.widget_config_type))
             ConfigChoices(

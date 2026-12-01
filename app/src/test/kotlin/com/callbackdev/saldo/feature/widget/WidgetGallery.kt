@@ -1,5 +1,7 @@
 package com.callbackdev.saldo.feature.widget
 
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
+import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -58,6 +60,39 @@ class WidgetGallery {
 
     @Test
     fun oneRow() = board("widget-one-row", GridWidgetSizes, listOf(85f), WidgetRendering.data(context))
+
+    /** Every finish (ADR 58) on the quick-add row and both month cards, on a colour, light and dark. */
+    @Test
+    fun finishes() {
+        val board = WidgetRendering.Board(context)
+        val data = WidgetRendering.data(context)
+        val month = WidgetRendering.monthData()
+        WidgetFinish.entries.forEach { finish ->
+            fun palette(card: WidgetCardColor, background: WidgetBackground = WidgetBackground.COLOR) =
+                WidgetRendering.palette(card, finish, background)
+            board.row(
+                "$finish, teal" to WidgetRendering.draw(
+                    WidgetRendering.inflate(context, data, GridWidgetSizes, 340f, 85f, palette = palette(WidgetCardColor.TEAL)),
+                ),
+                "$finish, ring, clay" to WidgetRendering.draw(
+                    WidgetRendering.inflateMonth(
+                        context, MonthWidgetKind.RING, month, 250f, 189f, palette = palette(WidgetCardColor.CLAY),
+                    ),
+                ),
+                "$finish, words, light" to WidgetRendering.draw(
+                    WidgetRendering.inflateMonth(
+                        context,
+                        MonthWidgetKind.WORDS,
+                        month,
+                        250f,
+                        189f,
+                        palette = palette(WidgetCardColor.TEAL, WidgetBackground.LIGHT),
+                    ),
+                ),
+            )
+        }
+        board.draw().saveTo(out, "widget-finishes")
+    }
 
     private fun monthBoard(name: String, kind: MonthWidgetKind, data: MonthWidgetData) {
         val board = WidgetRendering.Board(context)

@@ -74,7 +74,7 @@ Italian). The phone's status bar is not in the pictures. The command that redraw
 - 📈 **Statistics**: spending by category, monthly trend, income against expenses, balance over time.
 - ✨ **Saldo Wrapped**: the story of the month just closed, shareable as an image.
 - 🌍 **Multi-currency**: every transaction in its own currency, converted with the ECB reference rates.
-- 🏠 **Widgets and Quick Settings**: an expense recorded without opening the app, even typed in one line ("12.50 pizza yesterday"); the month on the home screen, in one sentence or as the budget's ring.
+- 🏠 **Widgets and Quick Settings**: an expense recorded without opening the app, even typed in one line ("12.50 pizza yesterday"); the month on the home screen, in one sentence or as the budget's ring; every card in seven colours or light or dark, flat or with a finish (Glow, Glass, Aurora).
 - 💾 **Backup**: to a file of yours, optionally encrypted with a passphrase, with an optional reminder.
 - 📥 **CSV**: export of the filtered transactions, import with format detection or manual column mapping.
 - 🔒 **App lock**: PIN, fingerprint or face, content hidden in recent apps.
@@ -177,9 +177,9 @@ saldo/
 │   ├── feature/            # one folder per screen: dashboard, transactions, accounts, ...
 │   ├── navigation/         # NavKey routes, scaffold, bottom bar
 │   └── notifications/      # the shared notification style
-├── docs/                   # user guide, release notes, screenshots
+├── docs/                   # user guide, release notes, screenshots, the plan's archive
 ├── devlog/                 # the development log
-├── tools/                  # the launcher icon script
+├── tools/                  # the launcher icon script, the plan's index
 └── keystore/               # the shared debug key (deliberately committed)
 ```
 
@@ -191,6 +191,7 @@ The project documents are in Italian.
 |---|---|
 | [VISION.md](./VISION.md) | the product: what it is, who it is for, and why |
 | [PLANNING.md](./PLANNING.md) | the phased roadmap, the architecture decisions (ADRs), progress |
+| [docs/planning/](./docs/planning/) | the plan's closed phases, frozen, with an index of their titles |
 | [docs/release-notes/](./docs/release-notes/) | the notes of every published version |
 | [devlog/](./devlog/) | the development log |
 | [CLAUDE.md](./CLAUDE.md) | the operating rules for AI-assisted development in this repo |
