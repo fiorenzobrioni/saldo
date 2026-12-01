@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-01 - La CI passa dal mirror di Google di Maven Central
+
+**Fatto:** richiesta del committente, dopo due giri di CI della famiglia fermati lo stesso giorno dal 429 di Maven Central prima che partisse un test (qui il primo giro di `aa57289`, con l'immagine Android di Robolectric; su un'altra app un jar di Robolectric): «fai quelle modifiche così chiudiamo quel fastidioso problema alla radice. Fallo per tutti i repo». Un passo nuovo in `ci.yml`, `release.yml` e `instrumented-tests.yml` copia `gradle/google-maven-mirror.init.gradle.kts` nella cartella `init.d` di Gradle: ogni giro di Gradle del job chiede prima al mirror di Google, per i jar della build e per l'immagine che Robolectric scarica da sé. Nessun comando può dimenticarlo.
+
+**Decisioni:** lo script nella cartella `init.d` e non il flag `--init-script` su ogni comando: vale anche per i comandi aggiunti dopo e per quello lanciato dall'emulatore nei test strumentati. I trigger non cambiano: nelle altre app un ramo con una pull request girava due volte a ogni push, qui `ci.yml` parte solo su `push` e ha già un gruppo di concorrenza.
+
+**Problemi:** nessuno.
+
+**Verifica:** modifica ai workflow e alla documentazione, nessun bump di versione (regola in CLAUDE.md). Provato in locale prima del push: con lo script, una risoluzione con le dipendenze rilette ha fatto 306 richieste al mirror e nessuna a `repo.maven.apache.org`. I tre workflow letti come YAML dopo la modifica.
+
+**Prossimo:** il giro di CI di questo push, il primo che passa dal mirror.
+
+---
+
 ## 2026-12-01 - L'archivio del piano, e il diario archiviato
 
 **Fatto:** richiesta del committente: «portare la regola di archiviazione anche in Saldo se è possibile», quella con cui le app sorelle tengono corto il piano. `PLANNING.md` è ora il piano vivo: due sezioni nuove in testa, «Come è fatto» e «Stato», poi convenzioni, ADR, la roadmap v3.0 con le fasi che hanno una casella aperta, le fasi da valutare, le note e i bug. Le fasi chiuse sono in `docs/planning/01-fasi-0-48.md`, congelato: le roadmap v1.0 e v2.0 intere e le fasi della v3.0 chiuse fino a oggi (dalla 36 alla 40, la 42, dalla 46 alla 48). `tools/planning_index.py` scrive l'indice `docs/planning/README.md` (78 titoli), con `--check` e con `--chiuse`, che elenca e pesa le fasi chiuse rimaste nel piano. `PLANNING.md` passa da 328 a 137 KB. La regola è riportata in `CLAUDE.md` e in `docs/CLAUDE.md`, la cartella nel README. Archiviato anche il diario, che con le due voci del 1 dicembre aveva passato le 1000 righe della sua regola (1019): `devlog-2026-12-01.md`.

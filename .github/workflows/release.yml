@@ -32,6 +32,16 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Maven Central answers 429 (Too Many Requests) to the runners now and then, and a run
+      # fails on a download before a single test has started (1 Dec 2026). Gradle applies every
+      # init script it finds in its home's init.d: with this one there, each Gradle run of the
+      # job asks Google's mirror of Maven Central first, for the build's own jars and for the
+      # Android image Robolectric fetches by itself.
+      - name: Resolve through Google's mirror of Maven Central
+        run: |
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          cp gradle/google-maven-mirror.init.gradle.kts "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/"
+
       # Same gate as CI: a red suite must never become a published release.
       - name: Lint and test
         run: ./gradlew testDebugUnitTest lint detekt

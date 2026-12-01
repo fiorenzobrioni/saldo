@@ -4,7 +4,8 @@
 // Code cloud environment does: Gradle fires many parallel requests and repo.maven.apache.org
 // rate-limits them, so resolution fails at random. Google's mirror of Maven Central serves the
 // same artifacts without the limit. It is put ahead of the repositories in settings.gradle.kts,
-// after Google's own; the checked-in build, CI and Android Studio are unchanged.
+// after Google's own. The checked-in build and Android Studio are unchanged; the workflows in
+// .github drop it in Gradle's init.d, so every run of theirs goes through it (1 Dec 2026).
 val mavenCentralMirror = "https://maven-central.storage-download.googleapis.com/maven2/"
 
 beforeSettings {
