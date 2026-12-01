@@ -17,7 +17,7 @@
 
 - **Rilasciata**: 2.3.0 (1 ottobre 2026, `v2.3.0`), dopo la 2.0.0 (5 agosto 2026) e la 1.0.0 (28 luglio 2026). Le note di ogni versione sono in `docs/release-notes/`.
 - **Archiviate** (archivio 01, 1 dicembre 2026, [`docs/planning/01-fasi-0-48.md`](./docs/planning/01-fasi-0-48.md)): le roadmap v1.0 e v2.0 intere, dalla Fase 0 alla Fase 23 con le fasi anticipate 10.x e 11.x, e le fasi della v3.0 chiuse fino a quel giorno (dalla 36 alla 40, la 42, dalla 46 alla 48).
-- **Roadmap attiva**: la v3.0. Non iniziate: le Fasi 24, 25, 26, 34 e 35. Consegnate, con la sola verifica su device non spuntata: le Fasi 41, 43, 44 e 45.
+- **Roadmap attiva**: la v3.0. Non iniziate: le Fasi 24, 25, 26, 34 e 35. Consegnate, con la sola verifica su device non spuntata: le Fasi 41, 43, 44, 45 e 49.
 - **Play Store**: non percorso. La procedura da rileggere alla prima release che lo adotta è nell'archivio 01, Fase 23, «Strada B».
 - **Fuori dalle roadmap**: le fasi da valutare, le note e i bug conosciuti, in fondo a questo file.
 
@@ -221,6 +221,16 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] Test: `MonthWidgetDataTest` (prossimo addebito, frase), `MonthWidgetLayoutTest`, `WidgetFitTest` esteso ai due widget in sei situazioni, `WidgetSizeMapTest`, `WidgetRefreshWatcherTest` (segnali del mese, il PIN, i movimenti ancora fuori dal widget di aggiunta); `WidgetGallery` disegna le forme
 - [x] Guida nell'app, guida utente, README e `widgets.png` aggiornati
 - [ ] Verifica su device: aggiornamento dopo un movimento, dopo la mezzanotte e dopo l'attivazione del PIN; anello e percentuale sul launcher vero
+
+## Fase 49 - I widget seguono le loro impostazioni (1 dicembre 2026)
+
+> Richiesta del committente, per tutta la famiglia: «quando modifico un widget, nelle dimensioni o nelle impostazioni (colore, opacità, finitura), uscendo poi con "Fatto" o con back, non sempre aggiorna il widget subito. Spesso devo aspettare molti secondi o magari il risveglio dallo stand-by. Il codice corrente di ridisegno è corretto o no?». Letto prima in Passo, sul sorgente di Glance, corretto lì e provato dal committente («non è istantaneo ma comunque meglio di prima»), poi «replica la correzione sulle altre quattro app». Saldo disegna i widget da sé, senza le sessioni di Glance che spiegano il ritardo nelle altre app, e una scrittura iniziata finiva già anche a schermata chiusa. Restava un caso: la scelta fatta mentre la precedente era ancora in scrittura aspettava nello scope della schermata e si perdeva con lei.
+
+- [x] `SettingsWork` e `WidgetSettingsWork` (`feature/widget/SettingsWork.kt`): le scelte delle impostazioni di un widget passano al processo (`@ApplicationScope`), che le scrive una alla volta nell'ordine in cui sono fatte e ridisegna il widget; nessuna scrittura aspetta un ridisegno
+- [x] `QuickAddWidgetConfigActivity` consegna ogni scelta appena fatta, per i tre widget, senza trattenerla nel proprio scope; l'errore di salvataggio resta un avviso a schermo
+- [x] Il widget è ridisegnato una volta in più all'uscita dalle impostazioni (`onPause`: «Fatto», back, gesto home), dopo ogni scrittura in corso, se la visita ha cambiato qualcosa
+- [x] Test: `SettingsWorkTest` (JUnit 5: la scelta fatta mentre la schermata si chiude, l'ordine delle scritture anche prima di ogni dispatch, la scrittura che non aspetta un ridisegno, il ridisegno di chiusura dopo ogni scrittura, la scrittura che fallisce)
+- [ ] Verifica su device: una scelta e subito «Fatto»; due scelte di fila e subito back; l'opacità trascinata e poi il gesto home; ogni volta il widget sulla home è quello mostrato dalle impostazioni
 
 ---
 

@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-01 - I widget seguono le loro impostazioni (Fase 49)
+
+**Fatto:** richiesta del committente, per tutta la famiglia: un widget che dopo una modifica alle impostazioni non si aggiorna subito, «spesso devo aspettare molti secondi o magari il risveglio dallo stand-by». La correzione è nata in Passo, letta sul sorgente di Glance e provata dal committente sul telefono («non è istantaneo ma comunque meglio di prima»), poi riletta e portata qui. In Saldo le scelte delle impostazioni di un widget passano ora al processo (`SettingsWork`, `WidgetSettingsWork`, sullo scope dell'applicazione): scritte una alla volta nell'ordine in cui sono fatte, ognuna seguita dal ridisegno del suo widget, e il widget ridisegnato una volta in più all'uscita dalla schermata (`onPause`), dopo ogni scrittura in corso. Versione 2.3.19 (209).
+
+**Decisioni:** Saldo parte da un punto diverso dalle altre app. I widget sono disegnati direttamente (RemoteViews), senza le sessioni di Glance che nelle altre app spiegano la maggior parte del ritardo, e la schermata proteggeva già una scrittura iniziata (`NonCancellable`). Il caso che restava: la scrittura successiva aspettava la precedente nello scope della schermata, quindi una scelta fatta mentre l'altra era ancora in scrittura e in disegno, con «Fatto» subito dopo, non veniva scritta. Ora la schermata non trattiene niente: consegna la scelta appena fatta. L'ordine delle scritture non dipende dal dispatcher: ogni lavoro parte nel thread di chi lo chiede e prende il suo turno prima di sospendersi (`CoroutineStart.UNDISPATCHED`), perché lo scope dell'applicazione gira su più thread. L'avviso a schermo per un salvataggio fallito resta; il ridisegno di chiusura, se fallisce, non dice niente: con lui non si perde nessuna scelta.
+
+**Problemi:** nessuno.
+
+**Verifica:** `./gradlew assembleDebug testDebugUnitTest lint detekt`. `SettingsWorkTest`, sei casi. Non provato su device: la casella della Fase 49 è aperta.
+
+**Prossimo:** la verifica su device del committente.
+
+---
+
 ## 2026-12-01 - La CI passa dal mirror di Google di Maven Central
 
 **Fatto:** richiesta del committente, dopo due giri di CI della famiglia fermati lo stesso giorno dal 429 di Maven Central prima che partisse un test (qui il primo giro di `aa57289`, con l'immagine Android di Robolectric; su un'altra app un jar di Robolectric): «fai quelle modifiche così chiudiamo quel fastidioso problema alla radice. Fallo per tutti i repo». Un passo nuovo in `ci.yml`, `release.yml` e `instrumented-tests.yml` copia `gradle/google-maven-mirror.init.gradle.kts` nella cartella `init.d` di Gradle: ogni giro di Gradle del job chiede prima al mirror di Google, per i jar della build e per l'immagine che Robolectric scarica da sé. Nessun comando può dimenticarlo.
