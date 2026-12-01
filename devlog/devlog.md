@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-01 - Le finiture provate sul telefono, e la CI rilanciata
+
+**Fatto:** il committente ha provato l'APK del commit `aa57289` (PR #102): «Ho fatto tutte le prove indicate per tutte le app. Puoi chiudere tutti i punti dei test sul telefono». Le prove indicate per Saldo erano quelle della casella della Fase 48, comprese le due nate dalla revisione: una card passata da Piatta a una finitura e ritorno senza toglierla dalla home, e il filo del Vetro lungo l'angolo senza giunture. Casella spuntata in PLANNING.
+
+**Decisioni:** nessuna.
+
+**Problemi:** il primo giro della CI su quel commit è fallito ed è stato rilanciato dal committente, verde al secondo. Non era un test del codice: le cinque classi che girano su Robolectric (`FinishChoicesTest`, `GroundPainterTest`, `WidgetFitTest`, `WidgetGallery`, `WidgetSizeMapTest`) sono fallite all'inizializzazione, con un errore HTTP mentre Robolectric scaricava la sua immagine di Android (`MavenArtifactFetcher`), prima di eseguire qualunque asserzione (1112 test completati, 5 falliti, tutti e cinque così). Due delle cinque classi sono nuove di questo ramo, ma lo scaricamento è uno per giro ed è lo stesso di prima. `gradle/google-maven-mirror.init.gradle.kts` esiste per questo caso e il workflow non lo usa: se il fallimento torna spesso, è una scelta del committente.
+
+**Verifica:** modifica di sola documentazione, nessun bump di versione (regola in CLAUDE.md).
+
+**Prossimo:** il merge della PR, che è del committente.
+
+---
+
 ## 2026-12-01 - Le finiture riviste: Aurora a due luci, il filo in tre pezzi, la card ridipinta
 
 **Fatto:** richiesta del committente: una revisione delle finiture dei widget in tutta la famiglia, del codice (correttezza e bug) e della resa grafica (se possono essere «migliori e più incisive, mantenendo un design premium e pulito»), cominciando da Passo; dopo la sua prova dell'APK di Passo («tutto ok») lo stesso lavoro portato qui, «minuzie comprese, se presenti». In Saldo c'erano tutte, più due sue. Aurora: dal rosso al verde un angolo gira di tinta e l'altro è la luce propria del colore, mai più scuro (una terracotta va dall'ambra al rosso, non più al rosa). Vetro: il piede di una card chiara nella tinta dell'app, non grigio. Il filo del Vetro portato in tre pezzi per bordo. La finitura è una sola immagine a ogni opacità. I riquadri delle impostazioni in una fila da 360 dp. Emendamento dell'ADR 58, caselle nuove nella Fase 48.
