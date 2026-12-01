@@ -15,7 +15,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.annotation.ColorInt
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import com.callbackdev.saldo.core.designsystem.theme.WidgetGround
 import androidx.core.graphics.createBitmap
 import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
 import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
@@ -256,19 +259,30 @@ internal fun FinishChoices(
 ) {
     val night = isSystemInDarkTheme()
     val density = LocalDensity.current
-    BoxWithConstraints(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
-        val count = WidgetFinishChoices.size
-        val four = (maxWidth - FinishTileGap * (count - 1)) / count
-        val perRow = if (four >= FinishTileMinWidth * density.fontScale) count else 2
+    BoxWithConstraints(Modifier.padding(horizontal = FinishGroupInset, vertical = FinishGroupInset)) {
+        val perRow = finishTilesPerRow(WidgetFinishChoices.size, maxWidth, density.fontScale)
         val tileWidth = (maxWidth - FinishTileGap * (perRow - 1)) / perRow
-        val ground = DpSize(tileWidth - FinishTileRing * 2, FinishTileHeight)
+        val pictureSize = DpSize(tileWidth - FinishTileRing * 2, FinishTileHeight)
         // Rows of equal weights, so rounding can never push the last tile onto a line of its own.
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(FinishTileGap)) {
             WidgetFinishChoices.chunked(perRow).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(FinishTileGap)) {
                     row.forEach { (option, label) ->
-                        val picture = remember(option, background, cardColor, dress, night, density.density, ground) {
-                            finishSwatch(option, background, cardColor, dress, night, density.density, ground)
+                        // The finish itself, whole: a tile does not thin with the card's opacity.
+                        val palette = widgetPalette(
+                            dress,
+                            background,
+                            cardColor,
+                            FullOpacity,
+                            wallpaperCarriesDarkInk = false,
+                            option,
+                        )
+                        // Keyed by what is painted, not by the dress: the wallpaper's schemes are
+                        // new objects at every composition, and would repaint all four each time.
+                        val ground = palette.finished?.let { if (night) it.night else it.day }
+                        val fill = if (night) palette.background.dark else palette.background.light
+                        val picture = remember(ground, fill, density.density, pictureSize) {
+                            finishSwatch(ground, fill, density.density, pictureSize)
                         }
                         FinishTile(picture, stringResource(label), finish == option, Modifier.weight(1f)) {
                             onPick(option)
@@ -317,24 +331,17 @@ private fun FinishTile(picture: ImageBitmap, label: String, chosen: Boolean, mod
     }
 }
 
-/** The card's ground with [finish] at [size], painted as the card's is, thread included. */
-private fun finishSwatch(
-    finish: WidgetFinish,
-    background: WidgetBackground,
-    cardColor: WidgetCardColor,
-    dress: WidgetDress,
-    night: Boolean,
-    density: Float,
-    size: DpSize,
-): ImageBitmap {
+/**
+ * A tile's picture at [size]: [finished], painted as the card's ground is, thread included; or
+ * [fill] alone, the flat card.
+ */
+private fun finishSwatch(finished: WidgetGround?, @ColorInt fill: Int, density: Float, size: DpSize): ImageBitmap {
     val width = (size.width.value * density).roundToInt().coerceAtLeast(1)
     val height = (size.height.value * density).roundToInt().coerceAtLeast(1)
     val bitmap = createBitmap(width, height)
     val canvas = android.graphics.Canvas(bitmap)
-    val palette = widgetPalette(dress, background, cardColor, FullOpacity, wallpaperCarriesDarkInk = false, finish)
-    val finished = palette.finished?.let { if (night) it.night else it.day }
     if (finished == null) {
-        canvas.drawColor(if (night) palette.background.dark else palette.background.light)
+        canvas.drawColor(fill)
     } else {
         val painted = GroundPainter.paintGround(finished, width, height, 1f)
         canvas.drawBitmap(painted, null, Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
@@ -353,5 +360,22 @@ private val FinishTileCorner = 12.dp
 private val FinishTileRing = 3.dp
 private val FinishTileGap = 8.dp
 
-/** The narrowest a tile may be at the default text size before the four go two over two. */
-private val FinishTileMinWidth = 72.dp
+/** The air between the group's edge and its tiles, on every side. */
+private val FinishGroupInset = 12.dp
+
+/**
+ * The narrowest a tile may be at the default text size before the four go two over two: room for
+ * the longest name with air on both sides, and the 70 dp a 360 dp phone, the narrowest in use,
+ * leaves each of four.
+ */
+private val FinishTileMinWidth = 64.dp
+
+/**
+ * How many of [count] finishes stand in a row [width] wide: all of them where each keeps
+ * [FinishTileMinWidth] at the reader's text size ([fontScale]), else two, so that four are two
+ * over two and never three and one.
+ */
+internal fun finishTilesPerRow(count: Int, width: Dp, fontScale: Float): Int {
+    val each = (width - FinishTileGap * (count - 1)) / count
+    return if (each >= FinishTileMinWidth * fontScale) count else 2
+}

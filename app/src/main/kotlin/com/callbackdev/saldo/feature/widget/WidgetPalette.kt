@@ -127,14 +127,22 @@ internal fun widgetPalette(
 ): WidgetPalette {
     val day = side(dress, background, cardColor, opacityPct, night = false, wallpaperCarriesDarkInk)
     val night = side(dress, background, cardColor, opacityPct, night = true, wallpaperCarriesDarkInk)
-    // On a solid card the ground carries its two inks; on a see-through one it is the wallpaper.
-    val binds = opacityPct >= InkTrustFloorPct
-    fun finished(side: Side): WidgetGround? = widgetGround(
-        finish,
-        Color(side.ground),
-        if (binds) listOf(Color(side.ink), Color(side.quietInk)) else emptyList(),
-        oklchHue(dress.scheme(side.darkGround).primary),
-    )
+    // The ground's finish is computed for the two inks it carries when it is solid, at any
+    // opacity: a see-through card may write in others (the wallpaper's say), which no ground can
+    // answer for, and a finish computed for them changed its colours as the opacity crossed
+    // [InkTrustFloorPct], under the reader's finger and unlike its tile in the settings. So a
+    // finish is one picture, and the opacity only thins it. At no opacity there is no ground left
+    // to finish: its images would be bitmaps of nothing, sent at every repaint.
+    fun finished(night: Boolean): WidgetGround? {
+        if (opacityPct <= 0) return null
+        val solid = side(dress, background, cardColor, FullOpacity, night, wallpaperCarriesDarkInk = false)
+        return widgetGround(
+            finish,
+            Color(solid.ground),
+            listOf(Color(solid.ink), Color(solid.quietInk)),
+            oklchHue(dress.scheme(solid.darkGround).primary),
+        )
+    }
     fun pair(pick: (Side) -> Int) = WidgetColor(pick(day), pick(night))
     return WidgetPalette(
         background = pair(Side::ground),
@@ -149,7 +157,9 @@ internal fun widgetPalette(
         neutralWash = pair(Side::neutral),
         moreInk = pair(Side::accent),
         categoryLift = day.categoryLift to night.categoryLift,
-        finished = finished(day)?.let { lit -> FinishedGrounds(day = lit, night = checkNotNull(finished(night))) },
+        finished = finished(night = false)?.let { lit ->
+            FinishedGrounds(day = lit, night = checkNotNull(finished(night = true)))
+        },
     )
 }
 

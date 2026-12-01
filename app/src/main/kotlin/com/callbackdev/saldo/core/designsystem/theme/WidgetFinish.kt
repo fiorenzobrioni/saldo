@@ -70,8 +70,10 @@ data class WidgetGround(
  * it is brought back to the last lightness that keeps it. That binds the light side of a finish
  * on a dark card (white on the seven colours has 1 to 6 points of OKLCH lightness to give), so a
  * finish is seen by other means: the dark side, which costs a light ink nothing, and colour, a
- * light made fuller rather than paler, hues turned far enough to read as two. An empty [inks]
- * binds nothing: a see-through card's ground is the wallpaper, which no rule here can read.
+ * light made fuller rather than paler, hues turned far enough to read as two. An ink the flat
+ * card itself carries under the bar is owed what the flat card gives it, no less. [inks] are the
+ * inks of the card at full solidity, whatever its opacity, so that a finish is one picture that
+ * only thins as the card does; an empty list binds nothing.
  *
  * Shades move in OKLCH, where a step of lightness looks the same size on every hue, and come back
  * into sRGB by losing chroma, never by changing hue. The light and dark surfaces have almost no
@@ -83,7 +85,7 @@ fun widgetGround(finish: WidgetFinish, base: Color, inks: List<Color>, appHue: F
     return when (finish) {
         WidgetFinish.FLAT -> null
         WidgetFinish.GLOW -> glow(base, shades, appHue)
-        WidgetFinish.GLASS -> glass(base, shades)
+        WidgetFinish.GLASS -> glass(base, shades, appHue)
         WidgetFinish.AURORA -> aurora(base, shades, appHue)
     }
 }
@@ -126,7 +128,7 @@ private fun glow(base: Color, shades: Shades, appHue: Float): WidgetGround {
 }
 
 /** Light from above, and a thread along the edge the light reaches. */
-private fun glass(base: Color, shades: Shades): WidgetGround = WidgetGround(
+private fun glass(base: Color, shades: Shades, appHue: Float): WidgetGround = WidgetGround(
     base,
     linear = WidgetGround.Linear(
         180f,
@@ -134,7 +136,13 @@ private fun glass(base: Color, shades: Shades): WidgetGround = WidgetGround(
             0f to shades.moved(0.09, chromaTimes = 1.1),
             0.32f to shades.moved(0.02),
             0.5f to base,
-            1f to shades.moved(-0.1),
+            // A white pane's foot takes the app's hue, as Glow's deep corner does: left to its
+            // own grey it reads as a shadow under the card, not as glass.
+            1f to if (shades.neutral && shades.lightGround) {
+                shades.at(-0.1, appHue, GLASS_FOOT_TINT)
+            } else {
+                shades.moved(-0.1)
+            },
         ),
     ),
     edge = when {
@@ -156,12 +164,21 @@ private fun aurora(base: Color, shades: Shades, appHue: Float): WidgetGround {
         shades.neutral -> shades.at(0.08, appHue - 40, 0.10) to shades.at(0.05, appHue + 45, 0.11)
 
         shades.hue in TURNS_TOWARD_OLIVE -> {
-            // From orange to green, a turn either way could land on yellow-olive, which goes
+            // From red to green, a turn either way could land on yellow-olive, which goes
             // muddy when dark, and two turns away from it would leave the colour behind (a
-            // green card all teal, a terracotta one all rose): one corner turns away from
-            // olive, the other is the colour itself, deeper and fuller.
-            val away = if (shades.hue >= OLIVE) 1.0 else -1.0
-            shades.moved(0.04, away * 35, 1.5) to shades.moved(-0.06, 0.0, 1.6)
+            // green card all teal, a terracotta one all rose). So one corner turns, away from
+            // olive (a green's as far as a sea blue) or, where a red has room before it, toward
+            // amber; and the other is the card's own colour as a light, fuller and as light as
+            // the inks allow: Glow's source, in the opposite corner. Never deeper: depth is
+            // Glow's, and an aurora that deepened was Glow with a tint.
+            val turn = when {
+                shades.hue <= EMBER -> 24.0
+                shades.hue < OLIVE -> -42.0
+                else -> 52.0
+            }
+            // A terracotta's own light leans to red, so that amber and it read as two.
+            val own = if (shades.hue <= EMBER) -8.0 else 0.0
+            shades.moved(0.04, turn, 1.5) to shades.moved(0.12, own, 1.55)
         }
 
         else -> shades.moved(0.04, -45.0, 1.45) to shades.moved(-0.02, 50.0, 1.45)
@@ -188,6 +205,9 @@ fun oklabDistance(a: Color, b: Color): Float {
 /** The hue of [color] in OKLCH, in degrees from 0 to 360: the app's hue a finish lends a neutral ground. */
 fun oklchHue(color: Color): Float = Oklch.of(color).h.toFloat()
 
+/** The lightness of [color] in OKLCH, from 0 to 1: a step of it looks the same size on every hue. */
+fun oklchLightness(color: Color): Float = Oklch.of(color).l.toFloat()
+
 /** The chroma of [color] in OKLCH: how much colour it has, whatever its lightness. */
 fun oklchChroma(color: Color): Float = Oklch.of(color).c.toFloat()
 
@@ -210,12 +230,19 @@ fun contrastRatio(a: Color, b: Color): Float {
  */
 private const val NEUTRAL_CHROMA = 0.04
 
+/** The chroma of the app's hue at the foot of a white pane of glass: a tint, not a colour. */
+private const val GLASS_FOOT_TINT = 0.03
+
 private val WARM_HUES = 20.0..130.0
+
 private val TURNS_TOWARD_OLIVE = 7.0..187.0
 private const val OLIVE = 97.0
 
+/** Up to this hue a colour is a red or a terracotta, with room to turn toward amber before olive. */
+private const val EMBER = 60.0
+
 /** The shades of one ground, each kept legible for its inks. */
-private class Shades(base: Color, private val inks: List<Color>) {
+private class Shades(private val base: Color, private val inks: List<Color>) {
     private val lch = Oklch.of(base)
     val lightness: Double get() = lch.l
     val chroma: Double get() = lch.c
@@ -225,8 +252,9 @@ private class Shades(base: Color, private val inks: List<Color>) {
     val neutral: Boolean get() = lch.c < NEUTRAL_CHROMA
     val lightGround: Boolean get() = lch.l > 0.5
 
-    // A base that does not carry its own inks (not a case any dress has) binds nothing either.
-    private val bound = inks.isNotEmpty() && legible(base)
+    // What each ink is owed: the bar, or what the flat card gives it where that is already less
+    // (no dress has such a card; a wallpaper's scheme may). A finish never costs an ink more.
+    private val owed = inks.map { min(MIN_INK_CONTRAST, contrastRatio(it.compositeOver(base), base)) }
     private val lightInks = inks.isNotEmpty() && inks.first().compositeOver(base).luminance() > base.luminance()
 
     fun moved(dL: Double, dH: Double = 0.0, chromaTimes: Double = 1.0): Color = at(dL, hue + dH, chroma * chromaTimes)
@@ -236,10 +264,12 @@ private class Shades(base: Color, private val inks: List<Color>) {
         val chroma = c.toDouble()
         val target = (lch.l + dL).coerceIn(0.0, 1.0)
         val wanted = Oklch(target, chroma, hue).toColor()
-        if (!bound || legible(wanted)) return wanted
+        if (legible(wanted)) return wanted
         // The nearest lightness that keeps every ink, between the target and the far end where
         // they read for sure (black under light inks, white under dark ones).
         var good = if (lightInks) 0.0 else 1.0
+        // Inks on both sides of the ground leave no such end: the flat colour, which owes nothing.
+        if (!legible(Oklch(good, chroma, hue).toColor())) return base
         var bad = target
         repeat(SEARCH_STEPS) {
             val mid = (good + bad) / 2
@@ -249,7 +279,7 @@ private class Shades(base: Color, private val inks: List<Color>) {
     }
 
     private fun legible(ground: Color): Boolean =
-        inks.all { contrastRatio(it.compositeOver(ground), ground) >= MIN_INK_CONTRAST }
+        inks.indices.all { contrastRatio(inks[it].compositeOver(ground), ground) >= owed[it] }
 }
 
 private const val SEARCH_STEPS = 24

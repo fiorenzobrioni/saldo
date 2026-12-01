@@ -55,10 +55,12 @@ class WidgetFinishTest {
     }
 
     @Test
-    fun `every finish is told from the flat card, on every ground`() {
+    fun `every finish reaches a colour told from the flat card, on every ground`() {
         // A first version moved a colour by 0.03 to 0.05 and could not be told from the flat card
-        // on the phone (1 Dec 2026); a finish now moves it by 0.06 at least, three times what an
-        // eye tells apart side by side.
+        // on the phone (1 Dec 2026); a finish now reaches 0.06 at least, three times what an eye
+        // tells apart side by side. This is the palette's reach, a colour that may stand at full
+        // strength in one corner only: what the whole card shows is measured on the painted
+        // bitmap (`GroundPainterTest`).
         for (ground in colourGrounds + surfaceGrounds) {
             for (finish in finishes) {
                 val painted = requireNotNull(widgetGround(finish, ground.base, ground.inks, ground.appHue))
@@ -76,6 +78,73 @@ class WidgetFinishTest {
                 val hue = oklchHue(wash.color)
                 assertTrue(hue !in 100f..130f, "the aurora on ${ground.name} turns to $hue°")
             }
+        }
+    }
+
+    @Test
+    fun `the aurora turns no colour to yellow-olive, whatever its hue`() {
+        // The seven are a table today; the rule is for any colour. A base that is olive itself
+        // keeps its own hue in one corner, so only the others are asked.
+        for (degrees in 0 until 360 step 3) {
+            val base = Color.hsv(degrees.toFloat(), 0.75f, 0.42f)
+            if (oklchChroma(base) < 0.05f || oklchHue(base) in 96f..134f) continue
+            val washes = requireNotNull(widgetGround(WidgetFinish.AURORA, base, whiteInks, 260f)).washes
+            for (wash in washes) {
+                val hue = oklchHue(wash.color)
+                assertTrue(hue !in 100f..130f, "the aurora on a colour at ${oklchHue(base)}° turns to $hue°")
+            }
+        }
+    }
+
+    @Test
+    fun `the aurora lights a card colour, it never deepens it`() {
+        // Depth is Glow's. On green, terracotta and ochre one corner was the card's own colour,
+        // deeper: the aurora was the faintest of the three finishes on a green card, and the
+        // nearest to Glow (review of 1 Dec 2026, measured on the gallery's pictures). That corner
+        // is now the colour's own light, fuller than the card.
+        for (ground in colourGrounds) {
+            val washes = requireNotNull(widgetGround(WidgetFinish.AURORA, ground.base, ground.inks, ground.appHue)).washes
+            for (wash in washes) {
+                val deeper = oklchLightness(ground.base) - oklchLightness(wash.color)
+                assertTrue(deeper <= 0.03f, "the aurora on ${ground.name} deepens it by $deeper")
+            }
+            assertTrue(
+                washes.maxOf { oklchChroma(it.color) } > oklchChroma(ground.base) * 1.05f,
+                "the aurora's own light on ${ground.name} is no fuller",
+            )
+        }
+    }
+
+    @Test
+    fun `an ink the flat card carries under the bar is owed what the flat card gives it`() {
+        // No dress has such a card; a wallpaper's scheme may. The inks that read are still kept,
+        // and the one that does not is never made worse: a finish used to give up on all of them.
+        val base = widgetCardContainer(WidgetCardColor.AZURE)
+        val faint = Color.White.copy(alpha = 0.45f)
+        val flat = contrastRatio(faint.compositeOver(base), base)
+        assertTrue(flat < 4.5f, "the faint ink is under the bar on the flat card: $flat")
+        for (finish in finishes) {
+            val painted = requireNotNull(widgetGround(finish, base, whiteInks + faint, 260f))
+            for (color in painted.colors) {
+                val faintThere = contrastRatio(faint.compositeOver(color), color)
+                assertTrue(faintThere >= flat - 0.02f, "$finish costs the faint ink: $faintThere under $flat")
+                for (ink in whiteInks) {
+                    val ratio = contrastRatio(ink.compositeOver(color), color)
+                    assertTrue(ratio >= 4.5f, "$finish: $ink on $color is $ratio:1")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a white pane of glass deepens toward the app's hue, never grey`() {
+        // Its foot was the surface's own near-grey a tenth darker: a shadow, where Glow's deep
+        // corner on the same card was already the app's colour.
+        for (ground in surfaceGrounds.filter { it.base.luminance() > 0.5f }) {
+            val glass = requireNotNull(widgetGround(WidgetFinish.GLASS, ground.base, ground.inks, ground.appHue)?.linear)
+            val foot = glass.stops.last().second
+            assertTrue(oklchChroma(foot) >= 0.02f, "the glass on ${ground.name} deepens to grey: $foot")
+            assertEquals(ground.appHue, oklchHue(foot), 8f, ground.name)
         }
     }
 

@@ -28,7 +28,8 @@ import kotlin.math.sin
  * by the launcher's bilinear filtering stays smooth, so it is painted at a quarter of the card's
  * pixels ([GROUND_SCALE]): about 110 KB for a four-by-two card, where the full size would be
  * 1.8 MB sent at every repaint. The glass's thread is one pixel sharp, so it is painted at full
- * size, but only in a strip as tall as the corner ([paintEdge]).
+ * size, in a strip as tall as the corner ([paintEdge]), of which a card carries only the two
+ * ends and a sliver of the run between them ([paintThread]).
  */
 internal object GroundPainter {
     /** The ground is painted at 1/4 of the card's pixels on each side. */
@@ -92,6 +93,32 @@ internal object GroundPainter {
     /** The strip [paintEdge] paints: the corner's height and the stroke. */
     fun edgeStripHeight(radiusPx: Float, strokePx: Float): Int =
         ceil(radiusPx + strokePx).toInt().coerceAtLeast(MIN_SIDE)
+
+    /**
+     * The glass's thread as a card carries it: the two ends of [paintEdge]'s strip, where it turns
+     * down the corners, and between them a sliver of its straight run for the launcher to stretch.
+     * Along the run every column of the strip is the same, so three small bitmaps draw what the
+     * whole strip would, at about a sixth of its weight on a four-cell card: the whole strip
+     * weighs more than the ground it lies on, and a card's bitmaps are sent at every repaint.
+     */
+    fun paintThread(
+        edge: WidgetGround.Edge,
+        widthPx: Int,
+        radiusPx: Float,
+        strokePx: Float,
+        alpha: Float,
+    ): EdgeThread {
+        val corner = edgeStripHeight(radiusPx, strokePx).coerceAtMost((widthPx / 2).coerceAtLeast(1))
+        val strip = paintEdge(edge, 2 * corner + MIN_SIDE, radiusPx, strokePx, alpha)
+        return EdgeThread(
+            start = Bitmap.createBitmap(strip, 0, 0, corner, strip.height),
+            run = Bitmap.createBitmap(strip, corner, 0, MIN_SIDE, strip.height),
+            end = Bitmap.createBitmap(strip, corner + MIN_SIDE, 0, corner, strip.height),
+        )
+    }
+
+    /** [paintThread]'s three pieces, from the card's left to its right, each as tall as the strip. */
+    class EdgeThread(val start: Bitmap, val run: Bitmap, val end: Bitmap)
 
     /**
      * A gradient at [WidgetGround.Linear.angleDegrees] read as a page reads one: the line runs

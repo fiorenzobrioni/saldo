@@ -49,6 +49,7 @@ internal object WidgetRendering {
         card: WidgetCardColor = WidgetCardColor.BLUE,
         finish: WidgetFinish = WidgetFinish.FLAT,
         background: WidgetBackground = WidgetBackground.COLOR,
+        opacityPct: Int = 100,
     ): WidgetPalette = widgetPalette(
         dress = WidgetDress(
             lightScheme = BrandLightColorScheme,
@@ -58,7 +59,7 @@ internal object WidgetRendering {
         ),
         background = background,
         cardColor = card,
-        opacityPct = 100,
+        opacityPct = opacityPct,
         wallpaperCarriesDarkInk = false,
         finish = finish,
     )

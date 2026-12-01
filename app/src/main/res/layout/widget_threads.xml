@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The glass's thread (ADR 58), on every layout of both widgets: a row at the top of a dark
+    card and one at the foot of a light one, each shown only where a branch draws a thread.
+
+    A row is the two ends of the thread as they are painted, where it turns down the card's
+    corners, and between them a sliver of its straight run, which the row stretches: three small
+    images in place of one as wide as the card, which weighed more than the ground under it.
+
+    A row is laid out left to right whatever the phone's language: its ends are a left corner
+    and a right one, and a row that ran from the right would set each in the other's place,
+    turned the wrong way.
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:id="@+id/widget_edge_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:baselineAligned="false"
+        android:importantForAccessibility="noHideDescendants"
+        android:layoutDirection="ltr"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/widget_edge_top_start"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/widget_edge_top_run"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/widget_edge_top_end"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_edge_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:baselineAligned="false"
+        android:importantForAccessibility="noHideDescendants"
+        android:layoutDirection="ltr"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/widget_edge_bottom_start"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/widget_edge_bottom_run"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/widget_edge_bottom_end"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+</merge>
