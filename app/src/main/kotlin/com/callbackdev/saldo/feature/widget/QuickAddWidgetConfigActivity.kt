@@ -161,6 +161,7 @@ class QuickAddWidgetConfigActivity : ComponentActivity() {
                 config.background,
                 config.cardColor,
                 config.opacityPct,
+                config.finish,
             )
         }
         MonthWidgetConfigScreen(
@@ -169,6 +170,7 @@ class QuickAddWidgetConfigActivity : ComponentActivity() {
             theme = theme,
             placed = remember { placedWidgetSize(this@QuickAddWidgetConfigActivity, appWidgetId) },
             onLookChanged = monthViewModel::onLookChanged,
+            onFinishChanged = monthViewModel::onFinishChanged,
             onOpacityDrag = monthViewModel::onOpacityDragged,
             onOpacityDone = monthViewModel::onOpacityDone,
             onShowAmountsChanged = monthViewModel::onShowAmountsChanged,

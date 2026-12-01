@@ -86,7 +86,7 @@ internal object MonthWidgetRenderer {
         val text = MonthText(context, data, config.showAmounts)
         val measure = MonthTextMeasure(context)
         val tall = form == WordsForm.PANEL
-        paintBackground(palette)
+        paintCardGround(context, palette, size)
         setInt(R.id.widget_words_column, "setGravity", if (tall) Gravity.TOP else Gravity.CENTER_VERTICAL)
         if (!tall) setRowPadding(context, R.id.widget_words_column)
         val width = size.width - 2 * MonthInset
@@ -168,7 +168,7 @@ internal object MonthWidgetRenderer {
         val resource = if (square) R.layout.widget_month_ring_square else R.layout.widget_month_ring
         return RemoteViews(context.packageName, resource)
             .apply {
-                paintBackground(palette)
+                paintCardGround(context, palette, size)
                 if (layout.form == RingForm.ROW) setRowPadding(context, R.id.widget_month_content)
                 // A row with no room for words is the ring alone, in the middle.
                 if (layout.form == RingForm.ROW && !layout.showText) {
@@ -293,7 +293,7 @@ internal object MonthWidgetRenderer {
         message: Int,
         tap: PendingIntent,
     ): RemoteViews = RemoteViews(context.packageName, R.layout.widget_quick_setup).apply {
-        paintBackground(palette)
+        paintCardGround(context, palette, size)
         val compact = size.height < MonthTallMin
         setInt(
             R.id.widget_setup_column,
@@ -313,11 +313,6 @@ internal object MonthWidgetRenderer {
     }
 
     // ---- Shared ----
-
-    private fun RemoteViews.paintBackground(palette: WidgetPalette) {
-        setColor(R.id.widget_background, "setColorFilter", palette.background)
-        setInt(R.id.widget_background, "setImageAlpha", palette.backgroundAlpha)
-    }
 
     private fun RemoteViews.setColor(viewId: Int, method: String, color: WidgetColor) {
         setColorInt(viewId, method, color.light, color.dark)

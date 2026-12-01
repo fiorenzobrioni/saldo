@@ -1,5 +1,24 @@
 package com.callbackdev.saldo.feature.widget
 
+import android.graphics.Paint
+import android.graphics.Rect
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
+import androidx.core.graphics.createBitmap
+import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -212,3 +231,127 @@ internal fun ConfigDoneButton(onDone: () -> Unit) {
         Text(stringResource(R.string.widget_config_done))
     }
 }
+
+/** The finishes, from the quietest to the liveliest (ADR 58). Every [WidgetFinish] has its tile. */
+internal val WidgetFinishChoices: List<Pair<WidgetFinish, Int>> = listOf(
+    WidgetFinish.FLAT to R.string.widget_finish_flat,
+    WidgetFinish.GLOW to R.string.widget_finish_glow,
+    WidgetFinish.GLASS to R.string.widget_finish_glass,
+    WidgetFinish.AURORA to R.string.widget_finish_aurora,
+)
+
+/**
+ * Flat, or one of the three lights over the ground picked (ADR 58), as four tiles side by side,
+ * each this card's own ground so finished and large enough to show it (owner, 1 Dec 2026: at a
+ * swatch's size the four "seem almost the same"), the name under each. Four to a row where a
+ * tile keeps its width at the reader's text size, else two over two.
+ */
+@Composable
+internal fun FinishChoices(
+    finish: WidgetFinish,
+    background: WidgetBackground,
+    cardColor: WidgetCardColor,
+    dress: WidgetDress,
+    onPick: (WidgetFinish) -> Unit,
+) {
+    val night = isSystemInDarkTheme()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+        val count = WidgetFinishChoices.size
+        val four = (maxWidth - FinishTileGap * (count - 1)) / count
+        val perRow = if (four >= FinishTileMinWidth * density.fontScale) count else 2
+        val tileWidth = (maxWidth - FinishTileGap * (perRow - 1)) / perRow
+        val ground = DpSize(tileWidth - FinishTileRing * 2, FinishTileHeight)
+        // Rows of equal weights, so rounding can never push the last tile onto a line of its own.
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(FinishTileGap)) {
+            WidgetFinishChoices.chunked(perRow).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(FinishTileGap)) {
+                    row.forEach { (option, label) ->
+                        val picture = remember(option, background, cardColor, dress, night, density.density, ground) {
+                            finishSwatch(option, background, cardColor, dress, night, density.density, ground)
+                        }
+                        FinishTile(picture, stringResource(label), finish == option, Modifier.weight(1f)) {
+                            onPick(option)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One finish: its picture in a ring (the chosen one's in the accent) and its name under it. */
+@Composable
+private fun FinishTile(picture: ImageBitmap, label: String, chosen: Boolean, modifier: Modifier, onPick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(FinishTileCorner + FinishTileRing))
+            .selectable(selected = chosen, onClick = onPick, role = Role.RadioButton)
+            .padding(bottom = 4.dp),
+    ) {
+        Image(
+            bitmap = picture,
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(
+                    width = if (chosen) 2.dp else 1.dp,
+                    color = if (chosen) scheme.primary else scheme.outlineVariant,
+                    shape = RoundedCornerShape(FinishTileCorner + FinishTileRing),
+                )
+                .padding(FinishTileRing)
+                .height(FinishTileHeight)
+                .clip(RoundedCornerShape(FinishTileCorner)),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal,
+            color = if (chosen) scheme.primary else scheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+/** The card's ground with [finish] at [size], painted as the card's is, thread included. */
+private fun finishSwatch(
+    finish: WidgetFinish,
+    background: WidgetBackground,
+    cardColor: WidgetCardColor,
+    dress: WidgetDress,
+    night: Boolean,
+    density: Float,
+    size: DpSize,
+): ImageBitmap {
+    val width = (size.width.value * density).roundToInt().coerceAtLeast(1)
+    val height = (size.height.value * density).roundToInt().coerceAtLeast(1)
+    val bitmap = createBitmap(width, height)
+    val canvas = android.graphics.Canvas(bitmap)
+    val palette = widgetPalette(dress, background, cardColor, FullOpacity, wallpaperCarriesDarkInk = false, finish)
+    val finished = palette.finished?.let { if (night) it.night else it.day }
+    if (finished == null) {
+        canvas.drawColor(if (night) palette.background.dark else palette.background.light)
+    } else {
+        val painted = GroundPainter.paintGround(finished, width, height, 1f)
+        canvas.drawBitmap(painted, null, Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
+        finished.edge?.let { edge ->
+            val strip = GroundPainter.paintEdge(edge, width, FinishTileCorner.value * density, density, 1f)
+            canvas.drawBitmap(strip, 0f, if (edge.top) 0f else (height - strip.height).toFloat(), null)
+        }
+    }
+    return bitmap.asImageBitmap()
+}
+
+private val FinishTileHeight = 52.dp
+private val FinishTileCorner = 12.dp
+
+/** The ring a tile wears: the chosen one's border, and the air between it and the picture. */
+private val FinishTileRing = 3.dp
+private val FinishTileGap = 8.dp
+
+/** The narrowest a tile may be at the default text size before the four go two over two. */
+private val FinishTileMinWidth = 72.dp

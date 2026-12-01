@@ -3,6 +3,7 @@ package com.callbackdev.saldo.feature.widget
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,6 +75,10 @@ class MonthWidgetConfigViewModel @Inject constructor(
 
     fun onLookChanged(background: WidgetBackground, cardColor: WidgetCardColor) {
         config.update { it.copy(background = background, cardColor = cardColor) }
+    }
+
+    fun onFinishChanged(finish: WidgetFinish) {
+        config.update { it.copy(finish = finish) }
     }
 
     fun onOpacityDragged(pct: Int) {

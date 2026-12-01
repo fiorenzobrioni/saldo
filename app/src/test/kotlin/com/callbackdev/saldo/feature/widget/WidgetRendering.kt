@@ -17,6 +17,7 @@ import com.callbackdev.saldo.core.database.seed.DefaultCategories
 import com.callbackdev.saldo.core.designsystem.theme.BrandDarkColorScheme
 import com.callbackdev.saldo.core.designsystem.theme.BrandLightColorScheme
 import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategoryType
@@ -44,17 +45,22 @@ internal object WidgetRendering {
     val Widths = listOf(159f, 250f, 340f)
     val Heights = listOf(85f, 189f, 293f, 397f, 501f)
 
-    fun palette(card: WidgetCardColor = WidgetCardColor.BLUE): WidgetPalette = widgetPalette(
+    fun palette(
+        card: WidgetCardColor = WidgetCardColor.BLUE,
+        finish: WidgetFinish = WidgetFinish.FLAT,
+        background: WidgetBackground = WidgetBackground.COLOR,
+    ): WidgetPalette = widgetPalette(
         dress = WidgetDress(
             lightScheme = BrandLightColorScheme,
             darkScheme = BrandDarkColorScheme,
             lightMoney = moneyColors(BrandLightColorScheme, darkTheme = false),
             darkMoney = moneyColors(BrandDarkColorScheme, darkTheme = true),
         ),
-        background = WidgetBackground.COLOR,
+        background = background,
         cardColor = card,
         opacityPct = 100,
         wallpaperCarriesDarkInk = false,
+        finish = finish,
     )
 
     /** The default expense categories, in the device's language, as a fresh install has them. */
@@ -135,11 +141,12 @@ internal object WidgetRendering {
         height: Float,
         stretch: Float = 1f,
         config: MonthWidgetConfig = MonthWidgetConfig(),
+        palette: WidgetPalette = palette(),
     ): View {
         val density = context.resources.displayMetrics.density
         val sizes = if (kind == MonthWidgetKind.RING) RingSizes else WordsSizes
         val breakpoint = pickBreakpoint(sizes, width, height)
-        val views = MonthWidgetRenderer.render(context, kind, data, config, palette(), breakpoint)
+        val views = MonthWidgetRenderer.render(context, kind, data, config, palette, breakpoint)
         val host = FrameLayout(context)
         host.addView(views.apply(context, host))
         if (stretch != 1f) texts(host).forEach { it.textScaleX = stretch }
@@ -170,10 +177,11 @@ internal object WidgetRendering {
         width: Float,
         height: Float,
         stretch: Float = 1f,
+        palette: WidgetPalette = palette(),
     ): View {
         val density = context.resources.displayMetrics.density
         val breakpoint = pickBreakpoint(sizes, width, height)
-        val views = WidgetRenderer.render(context, 1, data, palette(), breakpoint)
+        val views = WidgetRenderer.render(context, 1, data, palette, breakpoint)
         val host = FrameLayout(context)
         host.addView(views.apply(context, host))
         if (stretch != 1f) texts(host).forEach { it.textScaleX = stretch }

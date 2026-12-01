@@ -74,7 +74,7 @@ Italian). The phone's status bar is not in the pictures. The command that redraw
 - 📈 **Statistics**: spending by category, monthly trend, income against expenses, balance over time.
 - ✨ **Saldo Wrapped**: the story of the month just closed, shareable as an image.
 - 🌍 **Multi-currency**: every transaction in its own currency, converted with the ECB reference rates.
-- 🏠 **Widgets and Quick Settings**: an expense recorded without opening the app, even typed in one line ("12.50 pizza yesterday"); the month on the home screen, in one sentence or as the budget's ring.
+- 🏠 **Widgets and Quick Settings**: an expense recorded without opening the app, even typed in one line ("12.50 pizza yesterday"); the month on the home screen, in one sentence or as the budget's ring; every card in seven colours or light or dark, flat or with a finish (Glow, Glass, Aurora).
 - 💾 **Backup**: to a file of yours, optionally encrypted with a passphrase, with an optional reminder.
 - 📥 **CSV**: export of the filtered transactions, import with format detection or manual column mapping.
 - 🔒 **App lock**: PIN, fingerprint or face, content hidden in recent apps.

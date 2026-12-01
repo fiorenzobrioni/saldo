@@ -9,6 +9,7 @@ import com.callbackdev.saldo.core.common.prefs.ThemePreferences
 import com.callbackdev.saldo.core.designsystem.theme.BrandDarkColorScheme
 import com.callbackdev.saldo.core.designsystem.theme.BrandLightColorScheme
 import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 
 /**
@@ -25,6 +26,8 @@ data class QuickAddWidgetTheme(
     val cardColor: WidgetCardColor,
     val opacityPct: Int,
     val wallpaperCarriesDarkInk: Boolean = false,
+    /** The light over the ground (ADR 58). */
+    val finish: WidgetFinish = WidgetFinish.FLAT,
 ) {
 
     /**
@@ -34,7 +37,7 @@ data class QuickAddWidgetTheme(
      * `get()` here would rebuild the same palette a dozen times per refresh.
      */
     internal val palette: WidgetPalette by lazy(LazyThreadSafetyMode.NONE) {
-        widgetPalette(dress, background, cardColor, opacityPct, wallpaperCarriesDarkInk)
+        widgetPalette(dress, background, cardColor, opacityPct, wallpaperCarriesDarkInk, finish)
     }
 }
 
@@ -65,7 +68,7 @@ fun resolveWidgetTheme(
     preferences: ThemePreferences,
     config: QuickAddWidgetConfig,
 ): QuickAddWidgetTheme =
-    resolveWidgetTheme(context, preferences, config.background, config.cardColor, config.opacityPct)
+    resolveWidgetTheme(context, preferences, config.background, config.cardColor, config.opacityPct, config.finish)
 
 /** The same resolution for any card's look: the month widgets' (ADR 54) as the quick-add one's. */
 fun resolveWidgetTheme(
@@ -74,12 +77,14 @@ fun resolveWidgetTheme(
     background: WidgetBackground,
     cardColor: WidgetCardColor,
     opacityPct: Int,
+    finish: WidgetFinish = WidgetFinish.FLAT,
 ): QuickAddWidgetTheme = QuickAddWidgetTheme(
     dress = widgetDressFor(context, preferences),
     background = background,
     cardColor = cardColor,
     opacityPct = opacityPct,
     wallpaperCarriesDarkInk = inkAsksWallpaper(background, opacityPct) && wallpaperWantsDarkInk(context),
+    finish = finish,
 )
 
 /**

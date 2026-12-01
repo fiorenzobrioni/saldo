@@ -22,6 +22,26 @@
         android:scaleType="fitXY"
         android:src="@drawable/widget_bg" />
 
+    <!-- The glass's thread (ADR 58): shown only on a card finished as Glass, at the top of a
+         dark card and at the foot of a light one, and painted at bind time. -->
+    <ImageView
+        android:id="@+id/widget_edge_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/widget_edge_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/widget_setup_column"
         android:layout_width="match_parent"

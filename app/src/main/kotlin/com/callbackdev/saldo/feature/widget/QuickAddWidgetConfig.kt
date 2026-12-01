@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 import com.callbackdev.saldo.core.domain.model.TransactionType
 
 /**
@@ -55,6 +56,8 @@ data class QuickAddWidgetConfig(
     val cardColor: WidgetCardColor = WidgetCardColor.TEAL,
     /** How solid the card is, 0 to 100 in steps of 5; the ink never thins. */
     val opacityPct: Int = FullOpacity,
+    /** The light over the card's ground (ADR 58): flat by default, as every card was. */
+    val finish: WidgetFinish = WidgetFinish.FLAT,
     val buttons: WidgetActionButtons = WidgetActionButtons.BOTH,
     /**
      * The app icon beside the two buttons of the single-row layout. On by
@@ -116,6 +119,7 @@ object QuickAddWidgetPrefs {
      */
     fun background(appWidgetId: Int) = stringPreferencesKey(key(APPEARANCE, appWidgetId))
     fun cardColor(appWidgetId: Int) = stringPreferencesKey(key(CARD_COLOR, appWidgetId))
+    fun finish(appWidgetId: Int) = stringPreferencesKey(key(FINISH, appWidgetId))
     fun opacity(appWidgetId: Int) = intPreferencesKey(key(OPACITY, appWidgetId))
     fun buttons(appWidgetId: Int) = stringPreferencesKey(key(BUTTONS, appWidgetId))
     fun showAppShortcut(appWidgetId: Int) = booleanPreferencesKey(key(SHORTCUT, appWidgetId))
@@ -135,6 +139,7 @@ object QuickAddWidgetPrefs {
     private const val SHORTCUT = "quick_add_show_app_shortcut"
     private const val CURRENT_TYPE = "quick_add_current_type"
     private const val CARD_COLOR = "quick_add_card_color"
+    private const val FINISH = "quick_add_finish"
     private const val OPACITY = "quick_add_opacity"
 
     /** The pre-slider "transparent" appearance, which a widget may still store. */
@@ -142,7 +147,16 @@ object QuickAddWidgetPrefs {
 
     private fun key(name: String, appWidgetId: Int) = "${name}_$appWidgetId"
 
-    fun read(preferences: Preferences, appWidgetId: Int): QuickAddWidgetConfig = decode(
+    fun read(preferences: Preferences, appWidgetId: Int): QuickAddWidgetConfig = decodeQuick(
+        preferences,
+        appWidgetId,
+    ).copy(
+        finish = preferences[finish(appWidgetId)]
+            ?.let { stored -> WidgetFinish.entries.firstOrNull { it.name == stored } }
+            ?: WidgetFinish.FLAT,
+    )
+
+    private fun decodeQuick(preferences: Preferences, appWidgetId: Int): QuickAddWidgetConfig = decode(
         background = preferences[background(appWidgetId)],
         cardColor = preferences[cardColor(appWidgetId)],
         opacity = preferences[opacity(appWidgetId)],
@@ -175,6 +189,7 @@ object QuickAddWidgetPrefs {
             config.pinnedCategoryIds.joinToString(SEPARATOR)
         preferences[background(appWidgetId)] = config.background.name
         preferences[cardColor(appWidgetId)] = config.cardColor.name
+        preferences[finish(appWidgetId)] = config.finish.name
         preferences[opacity(appWidgetId)] = config.opacityPct.coerceIn(0, FullOpacity)
         preferences[buttons(appWidgetId)] = config.buttons.name
         preferences[showAppShortcut(appWidgetId)] = config.showAppShortcut
@@ -187,6 +202,7 @@ object QuickAddWidgetPrefs {
         preferences.remove(pinnedCategoryIds(appWidgetId))
         preferences.remove(background(appWidgetId))
         preferences.remove(cardColor(appWidgetId))
+        preferences.remove(finish(appWidgetId))
         preferences.remove(opacity(appWidgetId))
         preferences.remove(buttons(appWidgetId))
         preferences.remove(showAppShortcut(appWidgetId))

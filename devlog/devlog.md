@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-01 - La finitura dello sfondo dei widget
+
+**Fatto:** richiesta del committente per tutta la famiglia: uno sfondo dei widget meno piatto e più vivace, premium e pulito. Dopo le proposte su una tavola di design e la prova sul telefono in Passo, in Saldo le card (Aggiunta rapida, In parole, Il mese) possono avere una finitura: Piatta (il default), Luce, Vetro o Aurora, su ogni sfondo. Gruppo «Finitura» nelle impostazioni di entrambi i widget, con quattro riquadri affiancati (ADR 58, Fase 48).
+
+**Decisioni:** la finitura è calcolata in OKLCH dal colore della card, non una tabella, così vale per i sette colori, il chiaro, lo scuro e i colori dinamici; ogni colore dipinto tiene l'inchiostro e quello al 75% ad almeno 4,6:1. Saldo passa i colori al launcher come coppie giorno/notte: la finitura fa lo stesso, con due immagini (`setIcon` giorno/notte), ritagliate sull'angolo del launcher con `setClipToOutline`, l'opacità come alpha dell'immagine come prima. Il fondo è dipinto a un quarto dei pixel per ogni misura del layout; il filo del Vetro, che deve restare netto, ha due viste sue in ognuno dei sette layout, a piena risoluzione.
+
+**Problemi:** detekt: la funzione delle finiture superava le 80 righe e la complessità 20, divisa in una funzione per finitura; righe oltre i 120 caratteri spezzate. La galleria dei widget, disegnata in software, mostra gli angoli del fondo finito squadrati: il ritaglio sull'angolo lo fa solo un render node, cioè il launcher. Da guardare sul telefono.
+
+**Verifica:** `./gradlew assembleDebug testDebugUnitTest lint detekt`; `WidgetFinishTest` nuovo (JUnit 5); `WidgetGallery.finishes` guardata (ogni finitura su Aggiunta rapida, l'anello e In parole, su un colore e sul chiaro).
+
+**Prossimo:** verifica su device del committente (la casella della Fase 48): gli angoli arrotondati, il filo del Vetro, il passaggio giorno/notte con «Come il telefono».
+
+---
+
 ## 2026-11-16 - Il settimo colore dei widget e il verde acqua come default
 
 **Fatto:** richiesta del committente: le preferenze dei widget delle app sorelle hanno un colore in più, in Saldo mancava. Ripreso da Passo (commit `138aa05`) valore per valore: `WidgetCardColor.OCHRE` (`#5C4A0E`) dopo la terracotta, nome «Ocra» / «Ochre», per i tre widget. La striscia dei colori parte sotto i pallini di scelta invece che sotto le etichette, e dove i sette non stanno su una riga le righe sono bilanciate (`swatchesPerRow`: quattro sopra tre a 360 dp, una riga da 384 dp). Il campione singolo è estratto in `ColorSwatch`. Guida nell'app e guida utente dicono «sette colori». Poi, dal committente: il default della card passa dal blu al verde acqua (`0F5B5B`), anche per le card mai configurate; anteprime del picker e fondo iniziale della card in verde acqua. Emendamento all'ADR 52, Fase 47.

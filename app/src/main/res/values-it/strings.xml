@@ -1291,6 +1291,11 @@
     <string name="widget_opacity_full">Pieno</string>
     <string name="widget_opacity_transparent">Trasparente</string>
     <string name="widget_opacity_percent">%1$d%%</string>
+    <string name="widget_config_finish">Finitura</string>
+    <string name="widget_finish_flat">Piatta</string>
+    <string name="widget_finish_glow">Luce</string>
+    <string name="widget_finish_glass">Vetro</string>
+    <string name="widget_finish_aurora">Aurora</string>
     <string name="widget_config_content">Contenuto</string>
     <string name="widget_config_save_error">Impossibile salvare le impostazioni del widget</string>
     <string name="widget_config_preview_a11y">Anteprima del widget con le impostazioni correnti</string>
@@ -1533,7 +1538,7 @@
     <string name="guide_quick_text_title">Scriverla in una riga</string>
     <string name="guide_quick_text_body">«12,50 pizza ieri» diventa importo, descrizione e data, e la categoria viene proposta da quello che hai già scritto in passato. Il testo compila e non salva mai da solo; quando non è sicuro, tace invece di indovinare.</string>
     <string name="guide_quick_widget_title">I widget</string>
-    <string name="guide_quick_widget_body">Aggiunta rapida è una griglia di categorie che, rimpicciolita a una riga, diventa Spesa ed Entrata. Non mostra saldi e non si ridisegna quando registri un movimento, così non consuma niente a chi la tiene sulla home. In parole e Il mese invece leggono il mese: quanto puoi ancora spendere, il prossimo addebito, l\'anello del budget mensile. Si aggiornano quando registri un movimento e a mezzanotte, e con il blocco dell\'app attivo non mostrano cifre. Tutti stanno su una card chiara, scura, come il telefono o in uno dei sette colori, con l\'opacità che scegli.</string>
+    <string name="guide_quick_widget_body">Aggiunta rapida è una griglia di categorie che, rimpicciolita a una riga, diventa Spesa ed Entrata. Non mostra saldi e non si ridisegna quando registri un movimento, così non consuma niente a chi la tiene sulla home. In parole e Il mese invece leggono il mese: quanto puoi ancora spendere, il prossimo addebito, l\'anello del budget mensile. Si aggiornano quando registri un movimento e a mezzanotte, e con il blocco dell\'app attivo non mostrano cifre. Tutti stanno su una card chiara, scura, come il telefono o in uno dei sette colori, con l\'opacità che scegli, piatta o con una finitura: Luce, Vetro o Aurora.</string>
 
     <string name="guide_notifications_title">Notifiche</string>
     <string name="guide_notifications_p1" formatted="false">Saldo ti scrive solo per le cose che hai chiesto o che ti riguardano: un movimento ricorrente registrato o da confermare, un budget all\'80% o superato, l\'estratto della carta, un rinnovo in arrivo, il promemoria del backup.</string>

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 
 /**
  * A month widget's settings (ADR 54), in the family's order: the card at the
@@ -39,6 +40,7 @@ fun MonthWidgetConfigScreen(
     theme: QuickAddWidgetTheme,
     placed: DpSize?,
     onLookChanged: (WidgetBackground, WidgetCardColor) -> Unit,
+    onFinishChanged: (WidgetFinish) -> Unit,
     onOpacityDrag: (Int) -> Unit,
     onOpacityDone: () -> Unit,
     onShowAmountsChanged: (Boolean) -> Unit,
@@ -80,6 +82,11 @@ fun MonthWidgetConfigScreen(
                     BackgroundChoices(config.background, config.cardColor, theme.dress, onLookChanged)
                     ConfigDivider()
                     OpacityRow(config.opacityPct, onOpacityDrag, onOpacityDone)
+                }
+
+                ConfigHeader(stringResource(R.string.widget_config_finish))
+                ConfigGroup {
+                    FinishChoices(config.finish, config.background, config.cardColor, theme.dress, onFinishChanged)
                 }
 
                 ConfigHeader(stringResource(R.string.widget_config_content))

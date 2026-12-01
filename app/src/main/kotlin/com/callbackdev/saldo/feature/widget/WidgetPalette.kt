@@ -6,6 +6,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.callbackdev.saldo.core.designsystem.theme.MoneyColors
 import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.saldo.core.designsystem.theme.widgetGround
+import com.callbackdev.saldo.core.designsystem.theme.oklchHue
+import com.callbackdev.saldo.core.designsystem.theme.WidgetGround
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 import com.callbackdev.saldo.core.designsystem.theme.widgetCardContainer
 import kotlin.math.roundToInt
 
@@ -89,6 +93,11 @@ internal data class WidgetPalette(
     val moreInk: WidgetColor,
     /** How far a category's own colour is lifted towards white on each branch. */
     private val categoryLift: Pair<Float, Float>,
+    /**
+     * The ground with the reader's finish on each branch (ADR 58), painted as images in place of
+     * the tinted shape; null for a flat card, painted as it always was.
+     */
+    val finished: FinishedGrounds? = null,
 ) {
 
     /**
@@ -114,9 +123,18 @@ internal fun widgetPalette(
     cardColor: WidgetCardColor,
     opacityPct: Int,
     wallpaperCarriesDarkInk: Boolean,
+    finish: WidgetFinish = WidgetFinish.FLAT,
 ): WidgetPalette {
     val day = side(dress, background, cardColor, opacityPct, night = false, wallpaperCarriesDarkInk)
     val night = side(dress, background, cardColor, opacityPct, night = true, wallpaperCarriesDarkInk)
+    // On a solid card the ground carries its two inks; on a see-through one it is the wallpaper.
+    val binds = opacityPct >= InkTrustFloorPct
+    fun finished(side: Side): WidgetGround? = widgetGround(
+        finish,
+        Color(side.ground),
+        if (binds) listOf(Color(side.ink), Color(side.quietInk)) else emptyList(),
+        oklchHue(dress.scheme(side.darkGround).primary),
+    )
     fun pair(pick: (Side) -> Int) = WidgetColor(pick(day), pick(night))
     return WidgetPalette(
         background = pair(Side::ground),
@@ -131,8 +149,12 @@ internal fun widgetPalette(
         neutralWash = pair(Side::neutral),
         moreInk = pair(Side::accent),
         categoryLift = day.categoryLift to night.categoryLift,
+        finished = finished(day)?.let { lit -> FinishedGrounds(day = lit, night = checkNotNull(finished(night))) },
     )
 }
+
+/** A finished ground on each branch, the launcher picking the one for its theme. */
+internal data class FinishedGrounds(val day: WidgetGround, val night: WidgetGround)
 
 /** One branch of the palette, resolved against the ground it really has. */
 private data class Side(
@@ -146,6 +168,7 @@ private data class Side(
     val neutral: Int,
     val accent: Int,
     val categoryLift: Float,
+    val darkGround: Boolean,
 )
 
 @Suppress("LongParameterList")
@@ -172,6 +195,7 @@ private fun side(
             neutral = White,
             accent = White,
             categoryLift = CategoryLiftOverColor,
+            darkGround = true,
         )
 
         WidgetInk.ON_LIGHT, WidgetInk.ON_DARK -> {
@@ -193,6 +217,7 @@ private fun side(
                 neutral = scheme.onSurfaceVariant.toArgb(),
                 accent = scheme.primary.toArgb(),
                 categoryLift = 0f,
+                darkGround = dark,
             )
         }
     }
