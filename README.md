@@ -177,9 +177,9 @@ saldo/
 │   ├── feature/            # one folder per screen: dashboard, transactions, accounts, ...
 │   ├── navigation/         # NavKey routes, scaffold, bottom bar
 │   └── notifications/      # the shared notification style
-├── docs/                   # user guide, release notes, screenshots
+├── docs/                   # user guide, release notes, screenshots, the plan's archive
 ├── devlog/                 # the development log
-├── tools/                  # the launcher icon script
+├── tools/                  # the launcher icon script, the plan's index
 └── keystore/               # the shared debug key (deliberately committed)
 ```
 
@@ -191,6 +191,7 @@ The project documents are in Italian.
 |---|---|
 | [VISION.md](./VISION.md) | the product: what it is, who it is for, and why |
 | [PLANNING.md](./PLANNING.md) | the phased roadmap, the architecture decisions (ADRs), progress |
+| [docs/planning/](./docs/planning/) | the plan's closed phases, frozen, with an index of their titles |
 | [docs/release-notes/](./docs/release-notes/) | the notes of every published version |
 | [devlog/](./devlog/) | the development log |
 | [CLAUDE.md](./CLAUDE.md) | the operating rules for AI-assisted development in this repo |
