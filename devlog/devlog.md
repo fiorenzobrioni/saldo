@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-09 - 2.4.0 rilasciata
+
+**Fatto:** su indicazione del committente («tagga tu i repo»), tag `v2.4.0` su `main` al merge della PR #103. Il workflow di release è verde in ogni passo e la release è pubblicata come «Latest», con l'APK, il suo `.sha256` e il mapping R8. «Stato» in `PLANNING.md` dice «Rilasciata: 2.4.0».
+
+**Decisioni:** nessuna.
+
+**Problemi:** nessuno.
+
+**Verifica:** l'APK pubblicato scaricato e controllato: il `.sha256` corrisponde, `versionCode` 210 e `versionName` 2.4.0, firmato dalla chiave di release (`CN=callbackdev`, l'impronta pubblicata nel README), gli stessi permessi della 2.3.0. Il corpo della release è il file delle note con i link riscritti in assoluto sul tag `v2.4.0`, nessun link relativo rimasto.
+
+**Prossimo:** la roadmap v3.0.
+
+---
+
 ## 2026-12-09 - Release 2.4.0: versione e note di rilascio
 
 **Fatto:** versione approvata dal committente. `versionName` 2.4.0, `versionCode` 210. Note di rilascio in `docs/release-notes/v2.4.0.md`, in inglese, nella forma della 2.3.0 (installazione, nuovo, cambiato, corretto): i widget del mese, un solo widget di aggiunta, le finiture e l'ocra, il carattere da scegliere; le impostazioni dei widget, le card che tengono più dati, il verde acqua predefinito, l'icona nuova e le scorciatoie, l'onboarding in quattro pagine, le informazioni in fondo alle Impostazioni; il fuso del telefono seguito e l'ora di un movimento tenuta ai cambi d'ora, la riga del widget che non taglia le parole. Schema delle build di test in `CLAUDE.md` portato a `2.4.<incremento>`. «Stato» in `PLANNING.md` dice la 2.4.0 «in rilascio».
