@@ -17,7 +17,7 @@
 
 - **Rilasciata**: 2.3.0 (1 ottobre 2026, `v2.3.0`), dopo la 2.0.0 (5 agosto 2026) e la 1.0.0 (28 luglio 2026). Le note di ogni versione sono in `docs/release-notes/`.
 - **Archiviate** (archivio 01, 1 dicembre 2026, [`docs/planning/01-fasi-0-48.md`](./docs/planning/01-fasi-0-48.md)): le roadmap v1.0 e v2.0 intere, dalla Fase 0 alla Fase 23 con le fasi anticipate 10.x e 11.x, e le fasi della v3.0 chiuse fino a quel giorno (dalla 36 alla 40, la 42, dalla 46 alla 48).
-- **Roadmap attiva**: la v3.0. Non iniziate: le Fasi 24, 25, 26, 34 e 35. Consegnate, con la sola verifica su device non spuntata: le Fasi 41, 43, 44, 45 e 49.
+- **Roadmap attiva**: la v3.0. Non iniziate: le Fasi 24, 25, 26, 34 e 35. Consegnate e verificate su device (confermato dal committente il 9 dicembre 2026), da archiviare alla release 2.4.0: le Fasi 41, 43, 44, 45 e 49.
 - **Play Store**: non percorso. La procedura da rileggere alla prima release che lo adotta è nell'archivio 01, Fase 23, «Strada B».
 - **Fuori dalle roadmap**: le fasi da valutare, le note e i bug conosciuti, in fondo a questo file.
 
@@ -171,7 +171,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] Screenshot: `widgets.png` rigenerato, `widget-settings.png` e `guide.png` aggiunti con la loro cella nel README
 - [x] Proposte per l'icona dell'app nello stile di famiglia (quattro proposte, poi varianti della C senza rosso puro)
 - [x] Icona scelta (D3, ADR 53) applicata: `tools/draw_launcher_icon.py` scrive primo piano, monocromatica, i due pezzi dell'animazione del benvenuto e `ic_stat_saldo`; fondo `#F7F4EE`, accento delle notifiche verde acqua, badge dell'onboarding nei colori delle due metà, animazione del benvenuto rifatta (l'anello gira in posizione, la moneta cade nel suo spazio)
-- [ ] Verifica su device: widget su due launcher in chiaro, scuro e trasparente; notifiche chiuse ed espanse, barre del budget; guida; nuova icona su più launcher e come icona a tema, animazione del benvenuto
+- [x] Verifica su device: widget su due launcher in chiaro, scuro e trasparente; notifiche chiuse ed espanse, barre del budget; guida; nuova icona su più launcher e come icona a tema, animazione del benvenuto. Fatta dal committente, confermata il 9 dicembre 2026
 
 ## Fase 43 - Widget: scala tipografica e angolo del launcher (13 ottobre 2026)
 
@@ -190,7 +190,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] **D. Barra senza parole tagliate**: due larghezze per altezza (`actionSizes`): a 110 dp solo le frecce, le parole da `wordsMinWidth`, calcolata alla dimensione del testo corrente (240 dp a testo 1, 272 a 1,3 per l'altezza di 64). I fornitori passano la funzione, il renderer la risolve con la `fontScale` del render. Chiude il bug noto della Fase 43; `WidgetFitTest` non ha più eccezioni. Limite dichiarato, lo stesso del budget delle righe della griglia: un cambio della dimensione del testo vale dal render successivo del widget (nessun osservatore, ADR 37)
 - [x] Screenshot del README rigenerati e guardati; guida utente (`aggiunta-rapida.md`): la barra stretta mostra solo le frecce
 - [x] **Fix: la griglia non si disegnava** (segnalato dal committente su device dopo il merge della PR #94): con D la griglia passava al launcher 21 misure, e la piattaforma ne accetta al massimo 16 in un `RemoteViews` (`MAX_INIT_VIEW_COUNT`, oltre lancia un'eccezione); il provider la intercetta per non far cadere l'app e il widget restava sul layout iniziale, con tessere e selettore vuoti. La griglia schiacciata a una riga tiene ora la sola altezza più bassa con le sue due larghezze (2 + 8 + 5 = 15 misure); la barra, che ha un suo provider, tiene le 8. `WidgetSizeMapTest` costruisce la mappa di ogni provider a cinque dimensioni del testo e fallisce oltre 16; i test esistenti disegnavano una misura per volta e non potevano vederlo
-- [ ] Verifica su device: card e anteprima del picker con l'angolo del launcher, nomi delle tessere e pulsanti della barra a 13, messaggio a 16
+- [x] Verifica su device: card e anteprima del picker con l'angolo del launcher, nomi delle tessere e pulsanti della barra a 13, messaggio a 16. Fatta dal committente, confermata il 9 dicembre 2026
 
 ## Fase 44 - Impostazioni del widget: la grammatica di famiglia (16 ottobre 2026)
 
@@ -205,7 +205,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] **"Ripristina questo widget"** sopra "Fatto": rimette la configurazione di un widget appena piazzato, tranne il conto
 - [x] Titolo "Questo widget" (era "Widget aggiunta rapida"); su un pieghevole aperto la colonna resta larga 640 dp, centrata
 - [x] Guida utente (`aggiunta-rapida.md`) e screenshot del README (`widget-settings.png`) aggiornati
-- [ ] Verifica su device: le scelte arrivano al widget sulla home mentre la schermata è aperta, e il trascinamento dell'opacità resta fluido
+- [x] Verifica su device: le scelte arrivano al widget sulla home mentre la schermata è aperta, e il trascinamento dell'opacità resta fluido. Fatta dal committente, confermata il 9 dicembre 2026
 
 ## Fase 45 - Widget del mese e un solo widget di aggiunta (16 ottobre 2026)
 
@@ -220,7 +220,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] Impostazioni dei due widget nella grammatica di famiglia (Fase 44): anteprima con le misure, Sfondo e opacità, Contenuto (Gli importi; Il prossimo addebito per "In parole"), Ripristina, Fatto
 - [x] Test: `MonthWidgetDataTest` (prossimo addebito, frase), `MonthWidgetLayoutTest`, `WidgetFitTest` esteso ai due widget in sei situazioni, `WidgetSizeMapTest`, `WidgetRefreshWatcherTest` (segnali del mese, il PIN, i movimenti ancora fuori dal widget di aggiunta); `WidgetGallery` disegna le forme
 - [x] Guida nell'app, guida utente, README e `widgets.png` aggiornati
-- [ ] Verifica su device: aggiornamento dopo un movimento, dopo la mezzanotte e dopo l'attivazione del PIN; anello e percentuale sul launcher vero
+- [x] Verifica su device: aggiornamento dopo un movimento, dopo la mezzanotte e dopo l'attivazione del PIN; anello e percentuale sul launcher vero. Fatta dal committente, confermata il 9 dicembre 2026
 
 ## Fase 49 - I widget seguono le loro impostazioni (1 dicembre 2026)
 
@@ -230,7 +230,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] `QuickAddWidgetConfigActivity` consegna ogni scelta appena fatta, per i tre widget, senza trattenerla nel proprio scope; l'errore di salvataggio resta un avviso a schermo
 - [x] Il widget è ridisegnato una volta in più all'uscita dalle impostazioni (`onPause`: «Fatto», back, gesto home), dopo ogni scrittura in corso, se la visita ha cambiato qualcosa
 - [x] Test: `SettingsWorkTest` (JUnit 5: la scelta fatta mentre la schermata si chiude, l'ordine delle scritture anche prima di ogni dispatch, la scrittura che non aspetta un ridisegno, il ridisegno di chiusura dopo ogni scrittura, la scrittura che fallisce)
-- [ ] Verifica su device: una scelta e subito «Fatto»; due scelte di fila e subito back; l'opacità trascinata e poi il gesto home; ogni volta il widget sulla home è quello mostrato dalle impostazioni
+- [x] Verifica su device: una scelta e subito «Fatto»; due scelte di fila e subito back; l'opacità trascinata e poi il gesto home; ogni volta il widget sulla home è quello mostrato dalle impostazioni. Fatta dal committente, confermata il 9 dicembre 2026
 
 ---
 

@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-09 - Le verifiche su device delle Fasi 41, 43, 44, 45 e 49
+
+**Fatto:** il committente ha confermato oggi che le verifiche su device delle Fasi 41, 43, 44, 45 e 49 sono fatte. Spuntate in `PLANNING.md` con la nota «Fatta dal committente, confermata il 9 dicembre 2026»; «Stato» le dice consegnate e verificate, da archiviare alla release 2.4.0.
+
+**Decisioni:** le caselle della Fase 35 restano aperte (giro della checklist QA, secondo device, layout per schermi larghi, collaudo dei widget su RemoteViews, baseline profile): non sono fatte, e la conferma non le riguarda.
+
+**Problemi:** nessuno.
+
+**Verifica:** modifica di sola documentazione, nessun bump di versione (regola in CLAUDE.md).
+
+**Prossimo:** l'archivio 02 con le cinque fasi chiuse e la release 2.4.0.
+
+---
+
 ## 2026-12-01 - I widget seguono le loro impostazioni (Fase 49)
 
 **Fatto:** richiesta del committente, per tutta la famiglia: un widget che dopo una modifica alle impostazioni non si aggiorna subito, «spesso devo aspettare molti secondi o magari il risveglio dallo stand-by». La correzione è nata in Passo, letta sul sorgente di Glance e provata dal committente sul telefono («non è istantaneo ma comunque meglio di prima»), poi riletta e portata qui. In Saldo le scelte delle impostazioni di un widget passano ora al processo (`SettingsWork`, `WidgetSettingsWork`, sullo scope dell'applicazione): scritte una alla volta nell'ordine in cui sono fatte, ognuna seguita dal ridisegno del suo widget, e il widget ridisegnato una volta in più all'uscita dalla schermata (`onPause`), dopo ogni scrittura in corso. Versione 2.3.19 (209).
