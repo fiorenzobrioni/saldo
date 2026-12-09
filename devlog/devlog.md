@@ -14,6 +14,26 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-09 - Release 2.4.0: versione e note di rilascio
+
+**Fatto:** versione approvata dal committente. `versionName` 2.4.0, `versionCode` 210. Note di rilascio in `docs/release-notes/v2.4.0.md`, in inglese, nella forma della 2.3.0 (installazione, nuovo, cambiato, corretto): i widget del mese, un solo widget di aggiunta, le finiture e l'ocra, il carattere da scegliere; le impostazioni dei widget, le card che tengono più dati, il verde acqua predefinito, l'icona nuova e le scorciatoie, l'onboarding in quattro pagine, le informazioni in fondo alle Impostazioni; il fuso del telefono seguito e l'ora di un movimento tenuta ai cambi d'ora, la riga del widget che non taglia le parole. Schema delle build di test in `CLAUDE.md` portato a `2.4.<incremento>`. «Stato» in `PLANNING.md` dice la 2.4.0 «in rilascio».
+
+**Decisioni:**
+
+- **2.4.0 e non 2.3.20**: dalla 2.3.0 ci sono funzionalità nuove (due widget, le finiture, la scelta del carattere), quindi un salto di minor; i nomi 2.3.1-2.3.19 erano già stati usati dalle build di test.
+- **«In rilascio» e non «Rilasciata»**: la riga di «Stato» diventa «Rilasciata: 2.4.0» con il tag, che è del committente dopo il merge.
+- **La «Barra rapida» detta nelle istruzioni di installazione**: chi l'aveva sulla home la perde con l'aggiornamento, e le note dicono come rimetterla («Aggiunta rapida» ridotta a una riga).
+- **Nessuna sezione di limitazioni note**: la 2.3.0 non l'aveva, e i bug conosciuti aperti in `PLANNING.md` non sono nuovi di questa versione.
+- **Nessun test strumentato prima del tag**: lo schema del database resta il v5 della 2.3.0, nessuna migration nuova.
+
+**Problemi:** nessuno.
+
+**Verifica:** link delle note riscritti con le sostituzioni del workflow di release (nessun link relativo superstite), file di destinazione presenti. Nessuna modifica al codice oltre al numero di versione; la CI della PR fa il resto.
+
+**Prossimo:** merge e tag `v2.4.0`, del committente; poi «Stato» passa a «Rilasciata: 2.4.0».
+
+---
+
 ## 2026-12-09 - L'archivio 02 del piano, alla release 2.4.0
 
 **Fatto:** l'archivio alla release, come dice «Come è fatto» in `PLANNING.md`. Le cinque fasi chiuse con le verifiche su device di oggi (la 41, dalla 43 alla 45, la 49) passano in `docs/planning/02-fasi-41-49.md`, congelato, con la testata dell'archivio 01. «Stato» ha la riga dell'archivio 02, e la roadmap attiva resta con le Fasi 24, 25, 26, 34 e 35, nessuna iniziata. `python tools/planning_index.py` riscrive l'indice (84 titoli).
