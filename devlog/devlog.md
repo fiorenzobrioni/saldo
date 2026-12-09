@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-09 - L'archivio 02 del piano, alla release 2.4.0
+
+**Fatto:** l'archivio alla release, come dice «Come è fatto» in `PLANNING.md`. Le cinque fasi chiuse con le verifiche su device di oggi (la 41, dalla 43 alla 45, la 49) passano in `docs/planning/02-fasi-41-49.md`, congelato, con la testata dell'archivio 01. «Stato» ha la riga dell'archivio 02, e la roadmap attiva resta con le Fasi 24, 25, 26, 34 e 35, nessuna iniziata. `python tools/planning_index.py` riscrive l'indice (84 titoli).
+
+**Decisioni:** nessun collegamento da riscrivere: le cinque fasi non ne hanno di relativi, e la testata lo dice al posto della riga sulla riscrittura da `./` a `../../`. Il nome del file segue il primo: le fasi dalla prima all'ultima, anche se la 42 e quelle dalla 46 alla 48 stanno nell'archivio 01, come la testata ricorda.
+
+**Problemi:** nessuno. Lo spostamento è fatto da uno script e verificato: le righe tolte dal piano sono quelle dell'archivio, nello stesso ordine.
+
+**Verifica:** modifica di sola documentazione, nessun bump di versione (regola in CLAUDE.md). `python tools/planning_index.py --check` a posto, `--chiuse` a zero.
+
+**Prossimo:** la release 2.4.0.
+
+---
+
 ## 2026-12-09 - Le verifiche su device delle Fasi 41, 43, 44, 45 e 49
 
 **Fatto:** il committente ha confermato oggi che le verifiche su device delle Fasi 41, 43, 44, 45 e 49 sono fatte. Spuntate in `PLANNING.md` con la nota «Fatta dal committente, confermata il 9 dicembre 2026»; «Stato» le dice consegnate e verificate, da archiviare alla release 2.4.0.

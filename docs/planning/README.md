@@ -91,3 +91,12 @@ rimando per nome e leggere dal punto giusto. Le fasi del piano vivo non ci sono:
   - L920: Fase 46 - L'icona nella serie di famiglia (9 novembre 2026)
   - L933: Fase 47 - Il settimo colore dei widget (16 novembre 2026)
   - L944: Fase 48 - La finitura dello sfondo dei widget (1 dicembre 2026)
+
+## [02-fasi-41-49.md](02-fasi-41-49.md): PLANNING, archivio 02: dalla Fase 41 alla Fase 49, fino al 9 dicembre 2026
+
+- L9: Roadmap v3.0, le fasi chiuse fino al 9 dicembre 2026
+  - L11: Fase 41 - Lo stile di famiglia: widget, notifiche e guida (25 settembre 2026)
+  - L27: Fase 43 - Widget: scala tipografica e angolo del launcher (13 ottobre 2026)
+  - L46: Fase 44 - Impostazioni del widget: la grammatica di famiglia (16 ottobre 2026)
+  - L61: Fase 45 - Widget del mese e un solo widget di aggiunta (16 ottobre 2026)
+  - L76: Fase 49 - I widget seguono le loro impostazioni (1 dicembre 2026)
