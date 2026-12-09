@@ -14,6 +14,54 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-09 - Release 2.4.0: versione e note di rilascio
+
+**Fatto:** versione approvata dal committente. `versionName` 2.4.0, `versionCode` 210. Note di rilascio in `docs/release-notes/v2.4.0.md`, in inglese, nella forma della 2.3.0 (installazione, nuovo, cambiato, corretto): i widget del mese, un solo widget di aggiunta, le finiture e l'ocra, il carattere da scegliere; le impostazioni dei widget, le card che tengono più dati, il verde acqua predefinito, l'icona nuova e le scorciatoie, l'onboarding in quattro pagine, le informazioni in fondo alle Impostazioni; il fuso del telefono seguito e l'ora di un movimento tenuta ai cambi d'ora, la riga del widget che non taglia le parole. Schema delle build di test in `CLAUDE.md` portato a `2.4.<incremento>`. «Stato» in `PLANNING.md` dice la 2.4.0 «in rilascio».
+
+**Decisioni:**
+
+- **2.4.0 e non 2.3.20**: dalla 2.3.0 ci sono funzionalità nuove (due widget, le finiture, la scelta del carattere), quindi un salto di minor; i nomi 2.3.1-2.3.19 erano già stati usati dalle build di test.
+- **«In rilascio» e non «Rilasciata»**: la riga di «Stato» diventa «Rilasciata: 2.4.0» con il tag, che è del committente dopo il merge.
+- **La «Barra rapida» detta nelle istruzioni di installazione**: chi l'aveva sulla home la perde con l'aggiornamento, e le note dicono come rimetterla («Aggiunta rapida» ridotta a una riga).
+- **Nessuna sezione di limitazioni note**: la 2.3.0 non l'aveva, e i bug conosciuti aperti in `PLANNING.md` non sono nuovi di questa versione.
+- **Nessun test strumentato prima del tag**: lo schema del database resta il v5 della 2.3.0, nessuna migration nuova.
+
+**Problemi:** nessuno.
+
+**Verifica:** link delle note riscritti con le sostituzioni del workflow di release (nessun link relativo superstite), file di destinazione presenti. Nessuna modifica al codice oltre al numero di versione; la CI della PR fa il resto.
+
+**Prossimo:** merge e tag `v2.4.0`, del committente; poi «Stato» passa a «Rilasciata: 2.4.0».
+
+---
+
+## 2026-12-09 - L'archivio 02 del piano, alla release 2.4.0
+
+**Fatto:** l'archivio alla release, come dice «Come è fatto» in `PLANNING.md`. Le cinque fasi chiuse con le verifiche su device di oggi (la 41, dalla 43 alla 45, la 49) passano in `docs/planning/02-fasi-41-49.md`, congelato, con la testata dell'archivio 01. «Stato» ha la riga dell'archivio 02, e la roadmap attiva resta con le Fasi 24, 25, 26, 34 e 35, nessuna iniziata. `python tools/planning_index.py` riscrive l'indice (84 titoli).
+
+**Decisioni:** nessun collegamento da riscrivere: le cinque fasi non ne hanno di relativi, e la testata lo dice al posto della riga sulla riscrittura da `./` a `../../`. Il nome del file segue il primo: le fasi dalla prima all'ultima, anche se la 42 e quelle dalla 46 alla 48 stanno nell'archivio 01, come la testata ricorda.
+
+**Problemi:** nessuno. Lo spostamento è fatto da uno script e verificato: le righe tolte dal piano sono quelle dell'archivio, nello stesso ordine.
+
+**Verifica:** modifica di sola documentazione, nessun bump di versione (regola in CLAUDE.md). `python tools/planning_index.py --check` a posto, `--chiuse` a zero.
+
+**Prossimo:** la release 2.4.0.
+
+---
+
+## 2026-12-09 - Le verifiche su device delle Fasi 41, 43, 44, 45 e 49
+
+**Fatto:** il committente ha confermato oggi che le verifiche su device delle Fasi 41, 43, 44, 45 e 49 sono fatte. Spuntate in `PLANNING.md` con la nota «Fatta dal committente, confermata il 9 dicembre 2026»; «Stato» le dice consegnate e verificate, da archiviare alla release 2.4.0.
+
+**Decisioni:** le caselle della Fase 35 restano aperte (giro della checklist QA, secondo device, layout per schermi larghi, collaudo dei widget su RemoteViews, baseline profile): non sono fatte, e la conferma non le riguarda.
+
+**Problemi:** nessuno.
+
+**Verifica:** modifica di sola documentazione, nessun bump di versione (regola in CLAUDE.md).
+
+**Prossimo:** l'archivio 02 con le cinque fasi chiuse e la release 2.4.0.
+
+---
+
 ## 2026-12-01 - I widget seguono le loro impostazioni (Fase 49)
 
 **Fatto:** richiesta del committente, per tutta la famiglia: un widget che dopo una modifica alle impostazioni non si aggiorna subito, «spesso devo aspettare molti secondi o magari il risveglio dallo stand-by». La correzione è nata in Passo, letta sul sorgente di Glance e provata dal committente sul telefono («non è istantaneo ma comunque meglio di prima»), poi riletta e portata qui. In Saldo le scelte delle impostazioni di un widget passano ora al processo (`SettingsWork`, `WidgetSettingsWork`, sullo scope dell'applicazione): scritte una alla volta nell'ordine in cui sono fatte, ognuna seguita dal ridisegno del suo widget, e il widget ridisegnato una volta in più all'uscita dalla schermata (`onPause`), dopo ogni scrittura in corso. Versione 2.3.19 (209).
