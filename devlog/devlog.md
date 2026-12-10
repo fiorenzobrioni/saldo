@@ -22,7 +22,7 @@ Formato suggerito per ogni voce:
 
 **Problemi:** nessuno.
 
-**Verifica:** nessuna build in locale, per indicazione del committente («non eseguire compilazioni qui […] le proviamo direttamente su CI»): la prova è la run della PR, dove la copia deve essere scritta e ripresa dalla run successiva. Dal mirror del 1 dicembre il fallimento non si è più visto, in dieci giorni.
+**Verifica:** nessuna build in locale, per indicazione del committente («non eseguire compilazioni qui […] le proviamo direttamente su CI»): la prova è la run della PR, dove la copia deve essere scritta e ripresa dalla run successiva. Dal mirror del 1 dicembre il fallimento non si è più visto, in dieci giorni. La run della PR (10 dicembre 2026) è verde e non ha scritto nessuna copia: niente di ciò da cui i test dipendono era cambiato, quindi `testDebugUnitTest` è arrivato dalla cache di build di Gradle (`FROM-CACHE`) e nessuna immagine è stata chiesta. La prima copia la scrive la prima run in cui i test girano davvero. Il giro intero, scritta e poi ripresa dalla run successiva, si è visto lo stesso giorno sulla PR di Tetto, che ha gli stessi passi.
 
 **Prossimo:** l'allineamento di Gradle, AGP, Kotlin e SDK, dopo il merge di questa PR.
 
