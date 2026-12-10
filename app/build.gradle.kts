@@ -1,9 +1,9 @@
 import io.gitlab.arturbosch.detekt.Detekt
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -14,14 +14,18 @@ plugins {
 
 android {
     namespace = "com.callbackdev.saldo"
-    compileSdk = 36
+    // 37.2: Android 17's second minor platform, the newest stable one (December 2026). The
+    // Compose of the day asks for 37.1 at least. A target has no minor.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.callbackdev.saldo"
         minSdk = 33
-        targetSdk = 36
-        versionCode = 210
-        versionName = "2.4.0"
+        targetSdk = 37
+        versionCode = 211
+        versionName = "2.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -105,9 +109,16 @@ android {
 
     // Exposes the exported Room schemas to MigrationTestHelper (instrumented tests).
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
+
+    // Kotlin sources live under src/*/kotlin. AGP compiles Kotlin itself since 9, and the
+    // folders are said to it: there is no kotlin-android plugin that would add them.
+    sourceSets.getByName("main").java.directories.add("src/main/kotlin")
+    sourceSets.getByName("test").java.directories.add("src/test/kotlin")
+    sourceSets.getByName("androidTest").java.directories.add("src/androidTest/kotlin")
 }
 
-kotlin {
+// Set on AGP's own Kotlin compile tasks, for the same reason.
+tasks.withType<KotlinJvmCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
         // KT-73255: opt in to the future default target of annotations on
