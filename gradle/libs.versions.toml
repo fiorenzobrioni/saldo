@@ -1,10 +1,13 @@
 [versions]
 # Build
-agp = "8.13.2"
-kotlin = "2.3.21"
-ksp = "2.3.9"
+agp = "9.5.3"
+# AGP 9 compiles Kotlin itself ("built-in Kotlin"): there is no kotlin-android plugin to
+# apply. The compose and serialization compiler plugins put this Kotlin Gradle plugin on the
+# build classpath, and AGP uses it instead of its own.
+kotlin = "2.4.21"
+ksp = "2.3.15"
 detekt = "1.23.8"
-androidJunit5 = "2.0.1"
+androidJunit5 = "2.0.2"
 
 # AndroidX
 coreKtx = "1.18.0"
@@ -22,8 +25,8 @@ work = "2.11.2"
 androidxHilt = "1.3.0"
 
 # Google
-# Hilt 2.59+ requires AGP 9.0 and Gradle 9.1: 2.58 is the latest compatible with AGP 8.x.
-hilt = "2.58"
+# Hilt 2.59+ requires AGP 9.0 and Gradle 9.1.
+hilt = "2.61"
 
 # Kotlinx
 kotlinxCoroutines = "1.11.0"
@@ -114,7 +117,6 @@ androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

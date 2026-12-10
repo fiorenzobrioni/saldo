@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # The Linux runners expose nested virtualisation, so the emulator gets
       # KVM acceleration without paying for a macOS runner. Without this step
@@ -49,13 +49,13 @@ jobs:
       # Same JDK and Gradle setup as ci.yml: the build targets Java 17
       # bytecode but Gradle itself runs on 21.
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       # Maven Central answers 429 (Too Many Requests) to the runners now and then, and a run
       # fails on a download before a single test has started (1 Dec 2026). Gradle applies every
@@ -95,7 +95,7 @@ jobs:
 
       - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: androidtest-reports-api${{ inputs.api-level }}
           path: |

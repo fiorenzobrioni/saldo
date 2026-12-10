@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-10 - Ambiente di compilazione, passo 1: Gradle 9, AGP 9, Kotlin 2.4
+
+**Fatto:** su richiesta del committente («portare tutti i repo […] allineati a gradle, file di progetto, sdk e altro consigliati da Google alla data attuale»; il via: «Ok, parti con questo piano e targetSdk 37 per tutti i repo»). I repo sono i cinque della famiglia; in Saldo il lavoro è in due passi, perché un rosso o una regressione sul telefono dica da dove viene. Questo è il primo, gli attrezzi: Gradle 8.14.3 a 9.8.2 (il jar del wrapper è quello di quella versione, la sua SHA-256 è quella che Gradle pubblica), AGP 8.13.2 a 9.5.3, Kotlin 2.3.21 a 2.4.21, KSP 2.3.9 a 2.3.15, Hilt 2.58 a 2.61 (dalla 2.59 chiede AGP 9, quindi si muove con lui), il plugin android-junit5 2.0.1 a 2.0.2, compileSdk 36 a 37.2. Le action dei workflow passano alla major corrente (checkout v7, setup-java v5, setup-gradle v6, upload-artifact v7). `versionCode` 211, `versionName` 2.4.1.
+
+**Decisioni:** da AGP 9 Kotlin lo compila AGP stesso: il plugin `kotlin-android` esce dal modulo e dal catalogo, le opzioni del compilatore si danno ai suoi task di compilazione e le cartelle `src/*/kotlin` gli si dichiarano. compileSdk 37.2 e non 37: è la seconda piattaforma minore di Android 17 e l'ultima stabile, il Compose di oggi chiede almeno 37.1 e 37.2 è il livello che AGP 9.5.3 stesso nomina. Il targetSdk resta 36 fino al passo 2, con Robolectric. Lasciati dove sono, apposta: Kotlin 2.5.0 (2 dicembre 2026), la cui tabella delle versioni provate si ferma ad AGP 9.4.1 e Gradle 9.8.1 e che né KSP né Hilt nominano ancora; Gradle 9.9.4, perché AGP 9.5 chiede 9.6.0 e AGP 9.6 chiederà 9.8.2. detekt resta alla 1.23.8, l'ultima stabile: è costruito per Kotlin 2.0.21 e AGP 8.8.1 e nessuna 1.x dichiara AGP 9, la 2.0 è ancora alpha; se la run dice che non regge ci si ferma e si decide con il committente.
+
+**Problemi:** quelli che dirà la run della PR; questa voce si aggiorna con il suo esito.
+
+**Verifica:** nessuna build in locale, per indicazione del committente per questa sessione («lasciamo che compili sempre la CI»): la prova della build, dei test, di lint e di detekt è la run della PR. Non è la prova dell'app: l'APK di release esce da un R8 nuovo e nessuna run lo avvia. Va installato sul telefono prima di un tag.
+
+**Prossimo:** il passo 2, le librerie AndroidX, Robolectric 4.18.1 e il targetSdk 37.
+
+---
+
 ## 2026-12-10 - CI: le immagini di Robolectric in cache
 
 **Fatto:** su richiesta del committente («in questi 5 repo capita ogni tanto che la CI generi questo errore ma che se riavvio tutto termina con successo […] vorrei risolverlo una volta per tutte»; i cinque sono quelli della famiglia, qui la parte di Saldo). Letto il log della sola run rilanciata e poi verde (1 dicembre 2026): cinque classi di test fallite all'inizializzazione perché Robolectric non era riuscito a scaricare da Maven Central l'immagine Android su cui gira. `ci.yml` e `release.yml` ora conservano tra una run e l'altra la cartella in cui Robolectric la scarica (`~/.m2/repository/org/robolectric`, fuori dalla cache di Gradle, quindi riscaricata a ogni run) con `actions/cache`.
