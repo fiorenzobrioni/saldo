@@ -153,7 +153,7 @@ README screenshots:
 ## Tech stack
 
 - **Kotlin** 2.4, **Jetpack Compose** with Material 3, Gradle 9.8 and AGP 9.5, minSdk **33**
-  (Android 13), compile SDK **37.2**, target SDK **36**
+  (Android 13), compile SDK **37.2**, target SDK **37**
 - **Room** (persistence), **DataStore** (settings), **Hilt**, **Coroutines** and **Flow**, **KSP**
 - **WorkManager** (recurring transactions, reminders), **RemoteViews** (widgets), **Vico** (charts)
 - **Navigation 3**, MVVM with use cases only where there is real domain logic

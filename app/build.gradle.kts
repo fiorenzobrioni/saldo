@@ -23,7 +23,7 @@ android {
     defaultConfig {
         applicationId = "com.callbackdev.saldo"
         minSdk = 33
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 211
         versionName = "2.4.1"
 
