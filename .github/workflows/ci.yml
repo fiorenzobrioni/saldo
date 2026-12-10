@@ -38,8 +38,39 @@ jobs:
           mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
           cp gradle/google-maven-mirror.init.gradle.kts "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/"
 
+      # Robolectric downloads the Android image its tests run on (android-all, some 190 MB for
+      # each API level) while they run, into ~/.m2, which Gradle's cache does not hold: every
+      # run fetched it again, and a download refused failed the run before a test had started
+      # (10 Dec 2026). The folder is kept between runs instead: the newest copy is taken, this
+      # branch's or main's. Without one the images are downloaded as before, through the mirror.
+      - name: Restore Robolectric's Android images
+        id: robolectric-images
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-images-newest
+          restore-keys: robolectric-images-
+
       - name: Build, lint and test
         run: ./gradlew assembleDebug testDebugUnitTest lint detekt
+
+      # The copy is named after the images it holds, so one is written only when the tests asked
+      # for an image the restored copy did not have (a new API level, a new Robolectric), and
+      # only after tests that passed on it.
+      - name: Name Robolectric's Android images
+        id: robolectric-held
+        run: |
+          images="$HOME/.m2/repository/org/robolectric/android-all-instrumented"
+          if [ -d "$images" ]; then
+            echo "key=robolectric-images-$(ls "$images" | sort | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Keep Robolectric's Android images
+        if: steps.robolectric-held.outputs.key != '' && steps.robolectric-held.outputs.key != steps.robolectric-images.outputs.cache-matched-key
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric-held.outputs.key }}
 
       # Minified and shrunk, so it is the only build where R8 problems (Room,
       # kotlinx.serialization, RemoteViews) can show up at all. Signed with the

@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-10 - CI: le immagini di Robolectric in cache
+
+**Fatto:** su richiesta del committente («in questi 5 repo capita ogni tanto che la CI generi questo errore ma che se riavvio tutto termina con successo […] vorrei risolverlo una volta per tutte»; i cinque sono quelli della famiglia, qui la parte di Saldo). Letto il log della sola run rilanciata e poi verde (1 dicembre 2026): cinque classi di test fallite all'inizializzazione perché Robolectric non era riuscito a scaricare da Maven Central l'immagine Android su cui gira. `ci.yml` e `release.yml` ora conservano tra una run e l'altra la cartella in cui Robolectric la scarica (`~/.m2/repository/org/robolectric`, fuori dalla cache di Gradle, quindi riscaricata a ogni run) con `actions/cache`.
+
+**Decisioni:** la copia ha per nome l'elenco delle immagini che contiene, così se ne scrive una nuova solo quando i test ne hanno chiesta una che mancava (un livello API nuovo, un Robolectric nuovo) e solo dopo test passati; un ramo legge la sua o quella di `main`; `release.yml` legge soltanto. Senza copia l'immagine si scarica come prima, dal mirror di Google (1 dicembre 2026): la cache toglie quasi tutti gli scaricamenti, il mirror resta sotto. Le altre action dei workflow restano alla versione che hanno: il loro aggiornamento fa parte del lavoro successivo sugli ambienti di compilazione.
+
+**Problemi:** nessuno.
+
+**Verifica:** nessuna build in locale, per indicazione del committente («non eseguire compilazioni qui […] le proviamo direttamente su CI»): la prova è la run della PR, dove la copia deve essere scritta e ripresa dalla run successiva. Dal mirror del 1 dicembre il fallimento non si è più visto, in dieci giorni. La run della PR (10 dicembre 2026) è verde e non ha scritto nessuna copia: niente di ciò da cui i test dipendono era cambiato, quindi `testDebugUnitTest` è arrivato dalla cache di build di Gradle (`FROM-CACHE`) e nessuna immagine è stata chiesta. La prima copia la scrive la prima run in cui i test girano davvero. Il giro intero, scritta e poi ripresa dalla run successiva, si è visto lo stesso giorno sulla PR di Tetto, che ha gli stessi passi.
+
+**Prossimo:** l'allineamento di Gradle, AGP, Kotlin e SDK, dopo il merge di questa PR.
+
+---
+
 ## 2026-12-09 - 2.4.0 rilasciata
 
 **Fatto:** su indicazione del committente («tagga tu i repo»), tag `v2.4.0` su `main` al merge della PR #103. Il workflow di release è verde in ogni passo e la release è pubblicata come «Latest», con l'APK, il suo `.sha256` e il mapping R8. «Stato» in `PLANNING.md` dice «Rilasciata: 2.4.0».
