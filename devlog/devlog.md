@@ -14,6 +14,30 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-11 - Dopo il nuovo ambiente di compilazione: il controllo del codice, e WorkManager 2.12.0
+
+**Fatto:** su richiesta del committente («un controllo se è necessario intervenire sul codice dopo l'upgrade dell'ambiente di sviluppo. Verifica se ci sono upgrade, o altro consigliate da fare»), lo stesso lavoro fatto quel giorno su Chiaro, Passo, Tempo e Tetto. Il controllo, poi il primo dei passi concordati: WorkManager 2.11.2 a 2.12.0. `versionCode` 212, `versionName` 2.4.2.
+
+**Cosa ha misurato il controllo**, su rami usa e getta sui runner di GitHub, cancellati dopo; dove c'è un conteggio, senza nulla dalla cache:
+
+- Niente è rotto. `main` compila; 1146 test, lint (0 errori), detekt (0 rilievi) e i due APK verdi. Le 11 schermate del README ridisegnate da un runner sono uguali byte per byte a quelle committate.
+- Gli avvisi del compilatore sono 21, ed erano 4 prima dell'ambiente nuovo (il commit prima, compilato allo stesso modo). I 17 nuovi: `ListItem` in 7 punti e `rememberModalBottomSheetState` in 5 (Material 3 1.5 li depreca), `VisualTransformation` e `PasswordVisualTransformation` in 3 (il campo della passphrase del backup), lo `Slider` dell'opacità dei widget, un argomento del compilatore che Kotlin 2.4 dice ridondante. I 4 di prima: tre cast inutili nei test e l'icona `ManageSearch` non speculare.
+- Lint: 92 avvisi e 2 suggerimenti, da 122: sono usciti quelli sulle versioni vecchie. Uno solo è nuovo (`super.onCleared` vuoto in `BackupViewModel`). Gli altri c'erano prima: plurali senza la forma «many», i layout dei widget, risorse non usate, sette `UseKtx`.
+- Gradle nomina due API deprecate, tutte e due nel plugin di detekt 1.23.8 (`ReportingExtension.file`, che Gradle 10 toglie, e `Configuration.setVisible`, che toglie Gradle 11). La 2.0 di detekt è ancora alpha: oggi non c'è nulla da fare, ma va risolto prima di Gradle 10.
+- Le librerie: tutte all'ultima stabile del giorno, tranne WorkManager (2.12.0), Vico (3.4.0) e le due lasciate il 10 dicembre (Kotlin 2.5.0, Gradle 9.9.4).
+
+**Un errore del 10 dicembre, trovato qui:** quel giorno `robolectric.properties` ha avuto `sdk=36`, e `CLAUDE.md` e questo diario hanno detto che i test di Robolectric girano sull'immagine di Android 16. Non è così: le sei classi che usano Robolectric (`ReadmeScreenshots`, `WidgetFitTest`, `WidgetGallery`, `FinishChoicesTest`, `GroundPainterTest`, `WidgetSizeMapTest`) dichiarano tutte `sdk = [35]` nel proprio `@Config`, che vince sul file. I test giravano e girano sull'immagine di Android 15. Il commento che spiegava il 35 («l'immagine 36 entra in parti del JDK che Java 21 tiene chiuse») non vale più con Robolectric 4.18.1: spostate davvero le sei classi, i 1157 test (le 11 schermate comprese) sono verdi sull'immagine di Android 16 e su quella di Android 17. La correzione è il terzo passo.
+
+**I passi concordati** («Parti con i tre passi più ListItem e vorrei anche aggiornamento a Vico ma solo se non vedi difficoltà critiche»), in ordine, una PR ciascuno: WorkManager 2.12.0; la pulizia che non cambia nulla a schermo; i test sull'immagine di Android 17; le righe `ListItem` sulla variante non deprecata, con le immagini prima e dopo; Vico 3.4.0, se non emergono difficoltà critiche. Il campo della passphrase resta com'è: `SecureTextField` è una riscrittura del campo, e l'avviso non ha una scadenza.
+
+**WorkManager 2.11.2 a 2.12.0:** il 10 dicembre era rimasto fuori perché non è ambiente di compilazione. Saldo gli chiede una cosa sola: il lavoro giornaliero che genera i movimenti ricorrenti scaduti e avvisa (`RecurringGenerationWorker`, periodico, con la factory di Hilt). Le note dalla 2.11.0 alla 2.12.0, lette quel giorno per le app sorelle: il `minSdk` della libreria sale a 24 (quello di Saldo è 33), la configurazione di default esegue il lavoro su `Dispatchers.Default`, correzioni ai vincoli di rete e ai lavori ritentati; niente che tocchi un lavoro periodico senza vincoli.
+
+**Verifica:** nessuna build in locale, come il 10 dicembre. Su un runner, con la 2.12.0: build, 1146 test, lint e l'APK minificato verdi; nell'APK entra davvero la 2.12.0 (`releaseRuntimeClasspath`) e il suo `classes.dex` è 2 KB più grande (5 380 676 byte contro 5 378 496). Quel che una run non mostra è il lavoro sul telefono.
+
+**Prossimo:** sul telefono, con l'APK della run: l'app si apre, e un movimento ricorrente che scade a app chiusa viene generato e notificato dal lavoro giornaliero (si vede il giorno dopo).
+
+---
+
 ## 2026-12-10 - Ambiente di compilazione: Gradle 9, AGP 9, Kotlin 2.4, librerie, targetSdk 37
 
 **Fatto:** su richiesta del committente («portare tutti i repo […] allineati a gradle, file di progetto, sdk e altro consigliati da Google alla data attuale»; il via: «Ok, parti con questo piano e targetSdk 37 per tutti i repo»; i repo sono i cinque della famiglia). Gli attrezzi: Gradle 8.14.3 a 9.8.2 (il jar del wrapper è quello di quella versione, la sua SHA-256 è quella che Gradle pubblica), AGP 8.13.2 a 9.5.3, Kotlin 2.3.21 a 2.4.21, KSP 2.3.9 a 2.3.15, Hilt 2.58 a 2.61 (dalla 2.59 chiede AGP 9), il plugin android-junit5 2.0.1 a 2.0.2, compileSdk 36 a 37.2, targetSdk 36 a 37. Le librerie: Compose BOM 2026.02.01 a 2026.12.00 (Compose 1.13.1, Material 3 1.5.0), core-ktx 1.19.1, activity 1.13.0, lifecycle 2.11.1, Navigation 3 1.2.2, Room 2.8.5, DataStore 1.3.0, androidx.hilt 1.4.0, kotlinx.serialization 1.13.0, Robolectric 4.18.1, JUnit 6.1.3, MockK 1.14.13. Le action dei workflow alla major corrente (checkout v7, setup-java v5, setup-gradle v6, upload-artifact v7). `versionCode` 211, `versionName` 2.4.1. Si chiude così la chore annotata in PLANNING (AGP 9, Gradle 9, SDK 37), e la sua nota è tolta.
