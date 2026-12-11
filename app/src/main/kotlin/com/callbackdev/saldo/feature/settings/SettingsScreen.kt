@@ -184,7 +184,7 @@ fun SettingsScreen(
                     onClick = { showDefaultAccountDialog = true },
                 )
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_first_day_of_week)) },
+                    content = { Text(stringResource(R.string.settings_first_day_of_week)) },
                     supportingContent = { Text(stringResource(R.string.settings_first_day_of_week_hint)) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 )

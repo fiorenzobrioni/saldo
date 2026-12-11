@@ -14,6 +14,24 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-11 - Le righe `ListItem` sulla variante che Material 3 1.5 non depreca
+
+**Fatto:** il quarto dei cinque passi concordati con il committente. I 7 `ListItem` dell'app passano dalla variante con `headlineContent`, deprecata da Material 3 1.5, a quella con il contenuto come `content`: le quattro righe delle impostazioni (`SettingsEntry`, `SettingsSwitchRow`, `SettingsInfoRow`, `SettingsLinkRow`), i due titoli sopra un selettore (primo giorno della settimana, blocco automatico) e le azioni del foglio di un tag. `versionCode` 214, `versionName` 2.4.4.
+
+**Cosa cambia a schermo:** la riga nuova ha le misure di Material 3 1.5, e si è scelto di tenerle, senza rimettere a mano quelle di prima. Misurate sulle immagini prima e dopo (Impostazioni intera, Sicurezza, il foglio di un tag), disegnate da un runner sulla stessa immagine di Android:
+
+- 12 dp al posto di 16 tra l'icona davanti e il testo, e tra il testo e quel che sta in fondo (la freccia, l'interruttore). Il testo guadagna 4 dp per lato: qualche descrizione va a capo una riga prima («Show progress toward your savings goals» sta in una riga, erano due).
+- Le righe a tre linee sono più basse di 4 dp (10 dp sopra e sotto al posto di 12). Quelle a una e due linee hanno l'altezza di prima.
+- Niente è tagliato, nessun colore cambia. Il tocco resta quello di prima: `clickable` e `toggleable` sul `modifier` della riga, non la variante cliccabile del componente.
+
+**Decisioni:** il contenitore della riga nuova ha gli angoli arrotondati di 4 dp; qui è trasparente dentro una scheda, quindi non si vede e resta il default. Nel foglio dei tag i colori passano ai nomi nuovi (`contentColor`, `leadingContentColor`).
+
+**Verifica:** nessuna build in locale. Su un runner: build, lint, detekt e 1157 test verdi; gli avvisi del compilatore scendono a 3, i soli del campo della passphrase. Le 11 schermate del README ridisegnate sono uguali byte per byte a quelle committate (nessuna mostra una di queste righe). Le pagine dei grafici, disegnate prima e dopo, sono identiche.
+
+**Prossimo:** sul telefono: Impostazioni e Sicurezza si leggono come prima, ogni riga risponde al tocco su tutta la larghezza, TalkBack legge un interruttore come una voce sola.
+
+---
+
 ## 2026-12-11 - I test di Robolectric sull'immagine di Android 17, e le schermate del README ridisegnate
 
 **Fatto:** il terzo dei cinque passi concordati con il committente. Le sei classi che usano Robolectric non nominano più un'immagine: la dice `robolectric.properties`, che passa a `sdk=37`, l'Android che l'app ha come target. Le 11 schermate del README sono ridisegnate su quell'immagine. Nessun cambio all'app, quindi nessun cambio di versione.

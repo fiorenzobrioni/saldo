@@ -166,7 +166,7 @@ private fun SecuritySettingsList(
                     )
                 }
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.security_auto_lock_title)) },
+                    content = { Text(stringResource(R.string.security_auto_lock_title)) },
                     supportingContent = { Text(stringResource(R.string.security_auto_lock_hint)) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 )

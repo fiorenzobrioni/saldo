@@ -114,12 +114,12 @@ private fun SheetAction(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     ListItem(
-        headlineContent = { Text(label) },
+        content = { Text(label) },
         leadingContent = { Icon(imageVector = icon, contentDescription = null) },
         colors = ListItemDefaults.colors(
             containerColor = Color.Transparent,
-            headlineColor = contentColor,
-            leadingIconColor = contentColor,
+            contentColor = contentColor,
+            leadingContentColor = contentColor,
         ),
         modifier = modifier.clickable(onClick = onClick),
     )
