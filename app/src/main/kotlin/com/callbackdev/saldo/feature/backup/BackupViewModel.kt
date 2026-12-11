@@ -312,7 +312,6 @@ class BackupViewModel @Inject constructor(
 
     override fun onCleared() {
         clearExportPassphrase()
-        super.onCleared()
     }
 
     private suspend fun onInspected(inspection: ImportBackupUseCase.Inspection) {

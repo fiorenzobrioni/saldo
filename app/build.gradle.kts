@@ -24,8 +24,8 @@ android {
         applicationId = "com.callbackdev.saldo"
         minSdk = 33
         targetSdk = 37
-        versionCode = 212
-        versionName = "2.4.2"
+        versionCode = 213
+        versionName = "2.4.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -108,7 +108,7 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 
     // Exposes the exported Room schemas to MigrationTestHelper (instrumented tests).
-    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    sourceSets.getByName("androidTest").assets.directories.add("schemas")
 
     // Kotlin sources live under src/*/kotlin. AGP compiles Kotlin itself since 9, and the
     // folders are said to it: there is no kotlin-android plugin that would add them.
@@ -121,10 +121,6 @@ android {
 tasks.withType<KotlinJvmCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
-        // KT-73255: opt in to the future default target of annotations on
-        // constructor val/var parameters (param + property/field). Our only
-        // affected annotations are Hilt qualifiers, inert on fields.
-        freeCompilerArgs.add("-Xannotation-default-target=param-property")
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.outlined.TrendingDown
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.core.net.toUri
 import com.callbackdev.saldo.MainActivity
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
@@ -544,7 +545,7 @@ internal object WidgetRenderer {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-    private fun uri(path: String): Uri = Uri.parse("$SCHEME://widget/$path")
+    private fun uri(path: String): Uri = "$SCHEME://widget/$path".toUri()
 
     private fun Boolean.asVisibility(): Int = if (this) View.VISIBLE else View.GONE
 

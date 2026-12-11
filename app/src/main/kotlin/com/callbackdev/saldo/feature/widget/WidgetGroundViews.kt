@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.graphics.createBitmap
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.designsystem.theme.WidgetGround
 import kotlin.math.roundToInt
@@ -112,4 +113,4 @@ private fun RemoteViews.paintThread(views: ThreadViews, finished: FinishedGround
 private const val EdgeStrokeDp = 1f
 
 /** A branch with no thread on this edge: one transparent pixel, which takes no room. */
-private val NoEdge: Bitmap by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
+private val NoEdge: Bitmap by lazy { createBitmap(1, 1) }

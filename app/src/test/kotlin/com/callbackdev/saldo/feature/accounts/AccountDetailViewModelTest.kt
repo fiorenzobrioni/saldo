@@ -282,7 +282,7 @@ class AccountDetailViewModelTest {
             viewModel.onAdjustInputChanged("80,00")
             var state = awaitItem()
             while ((state.dialog as? AccountsDialog.AdjustBalance)?.input != "80,00") state = awaitItem()
-            val dialog = state.dialog as AccountsDialog.AdjustBalance
+            val dialog = state.dialog
             assertEquals(BigDecimal("5.50"), dialog.delta)
             cancelAndIgnoreRemainingEvents()
         }
