@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-11 - I cinque passi sul telefono (committente)
+
+**Fatto:** il committente ha installato l'APK della CI #428, l'ultimo commit del quinto passo (`6b9864f`, versione 2.4.5), che contiene tutti e cinque i passi di oggi, e ha fatto le prove chieste: «A parte i test da fare il giorno dopo per il resto ho provato tutto».
+
+**Verifica**, sul telefono, quel che una run non mostra:
+
+- I fogli dal basso si aprono interi e si chiudono trascinandoli, e lo slider dell'opacità di un widget va a passi del 5% (secondo passo).
+- Impostazioni e Sicurezza con le righe nuove: ogni riga risponde al tocco su tutta la larghezza (quarto passo).
+- Nelle Statistiche i due grafici si aprono sull'ultimo mese, scorrono, e il tocco su una colonna apre il mese (quinto passo, Vico 3.4.0).
+
+**Prossimo:** resta una prova sola, quella che ha bisogno di una notte: un movimento ricorrente che scade ad app chiusa viene generato e notificato dal lavoro giornaliero, con WorkManager 2.12.0 (primo passo). Non provati da nessuno, perché non erano nell'elenco dato al committente: TalkBack su una riga con interruttore, e i grafici con le animazioni di sistema spente.
+
+---
+
 ## 2026-12-11 - Vico 3.4.0
 
 **Fatto:** l'ultimo dei cinque passi concordati con il committente («vorrei anche aggiornamento a Vico ma solo se non vedi difficoltà critiche»): Vico 3.2.3 a 3.4.0. Difficoltà critiche non ne sono emerse. `versionCode` 215, `versionName` 2.4.5.
