@@ -93,11 +93,8 @@ import javax.inject.Inject
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-// SDK 35: Robolectric's SDK 36 image reaches into JDK internals that Java 21 keeps
-// closed. The screens draw the same on both.
 @Config(
     application = HiltTestApplication::class,
-    sdk = [35],
     qualifiers = "en-rGB-w393dp-h852dp-xhdpi",
 )
 class ReadmeScreenshots {

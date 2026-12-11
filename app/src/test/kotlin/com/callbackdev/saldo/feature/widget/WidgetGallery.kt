@@ -24,7 +24,7 @@ import java.io.File
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(application = Application::class, sdk = [35], qualifiers = "en-rGB-w411dp-h891dp-xhdpi")
+@Config(application = Application::class, qualifiers = "en-rGB-w411dp-h891dp-xhdpi")
 class WidgetGallery {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val out = File("build/screenshots")
