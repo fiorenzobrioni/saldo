@@ -26,8 +26,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-// SDK 35, as the README screenshots: Robolectric's SDK 36 image needs JDK internals Java 21 keeps closed.
-@Config(application = Application::class, sdk = [35])
+@Config(application = Application::class)
 class WidgetFitTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 

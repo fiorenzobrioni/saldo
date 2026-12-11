@@ -14,6 +14,22 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-11 - I test di Robolectric sull'immagine di Android 17, e le schermate del README ridisegnate
+
+**Fatto:** il terzo dei cinque passi concordati con il committente. Le sei classi che usano Robolectric non nominano più un'immagine: la dice `robolectric.properties`, che passa a `sdk=37`, l'Android che l'app ha come target. Le 11 schermate del README sono ridisegnate su quell'immagine. Nessun cambio all'app, quindi nessun cambio di versione.
+
+**L'errore del 10 dicembre, corretto:** quel giorno il file ha avuto `sdk=36` e `CLAUDE.md` ha detto «i test Robolectric girano sull'immagine di Android 16». I test giravano sull'immagine di Android 15, perché ogni classe aveva `sdk = [35]` nel proprio `@Config`, che vince sul file. La voce di quel giorno resta com'è; la riga di `CLAUDE.md` e la decisione 51 di `PLANNING.md` («Robolectric fissato a SDK 35») dicono ora quel che è vero. Tolti anche i due commenti che spiegavano il 35 con le parti del JDK che Java 21 tiene chiuse: con Robolectric 4.18.1 non vale più.
+
+**Decisioni:** l'immagine sta in un posto solo. Un `sdk` scritto in una classe è il modo in cui file e test si sono contraddetti per un giorno senza che un test cadesse: una classe lo scrive solo se l'immagine è l'oggetto del test, e oggi nessuna lo fa.
+
+**Cosa cambia nelle schermate:** guardate una per una accanto a quelle di prima, con la mappa dei pixel diversi. Il testo è alto un pixel o due in più per riga (il carattere di sistema dell'immagine nuova), e nelle pagine lunghe la differenza si somma: 8 pixel in fondo alle schede della dashboard e alla guida, 4 nelle ricorrenze, 1 o nessuno nelle altre. Niente è tagliato, nessuna riga va a capo in un punto diverso. I widget cambiano solo nel bordo degli angoli. Lo stesso spostamento visto quel giorno nelle app sorelle; se un telefono con Android 17 disegni il testo così non si sa da qui.
+
+**Verifica:** nessuna build in locale. Su un runner: build, lint (0 errori, 83 avvisi), detekt e 1157 test verdi sull'immagine di Android 17, le 11 schermate comprese. Due run separate hanno disegnato le 11 immagini uguali byte per byte tra loro. Gli stessi test erano verdi anche sull'immagine di Android 16 (prova del primo passo).
+
+**Prossimo:** il quarto passo, le righe `ListItem`.
+
+---
+
 ## 2026-12-11 - La pulizia dopo il nuovo ambiente: le chiamate deprecate che non cambiano lo schermo
 
 **Fatto:** il secondo dei cinque passi concordati con il committente. Tolti gli avvisi del compilatore e di lint che si chiudono senza cambiare quel che si vede. `versionCode` 213, `versionName` 2.4.3.

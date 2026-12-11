@@ -31,7 +31,7 @@ import kotlin.math.roundToInt
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(application = Application::class, sdk = [35], qualifiers = "en-rGB-w411dp-h891dp-xhdpi")
+@Config(application = Application::class, qualifiers = "en-rGB-w411dp-h891dp-xhdpi")
 class GroundPainterTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val finishes = WidgetFinish.entries - WidgetFinish.FLAT
