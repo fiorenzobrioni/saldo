@@ -39,6 +39,7 @@ import com.callbackdev.saldo.core.designsystem.component.rememberMotionEnabled
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
+import com.patrykandpatrick.vico.compose.cartesian.CartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.Scroll
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
@@ -103,7 +104,7 @@ internal fun MonthlyBarsChart(
         }
     }
     ProvideVicoTheme(rememberM3VicoTheme()) {
-        CartesianChartHost(
+        MonthsChartHost(
             chart = rememberCartesianChart(
                 rememberColumnCartesianLayer(
                     columnProvider = ColumnCartesianLayer.ColumnProvider.series(
@@ -131,9 +132,6 @@ internal fun MonthlyBarsChart(
                 },
             ),
             modelProducer = modelProducer,
-            // The series ends on the current month: open there, not 12 months back.
-            scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End),
-            animateIn = rememberMotionEnabled(),
             modifier = modifier
                 .fillMaxWidth()
                 .height(CHART_HEIGHT)
@@ -182,7 +180,7 @@ internal fun BalanceLineChart(
     }
     val lineColor = MaterialTheme.colorScheme.primary
     ProvideVicoTheme(rememberM3VicoTheme()) {
-        CartesianChartHost(
+        MonthsChartHost(
             chart = rememberCartesianChart(
                 rememberLineCartesianLayer(
                     lineProvider = LineCartesianLayer.LineProvider.series(
@@ -213,14 +211,41 @@ internal fun BalanceLineChart(
                 marker = moneyMarker(currency),
             ),
             modelProducer = modelProducer,
-            // The series ends on the current month: open there, not 12 months back.
-            scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End),
-            animateIn = rememberMotionEnabled(),
             modifier = modifier
                 .fillMaxWidth()
                 .height(CHART_HEIGHT)
                 // The chart draws on a silent canvas: give TalkBack a summary.
                 .semantics { contentDescription = chartDescription },
+        )
+    }
+}
+
+/**
+ * The host the two month charts share. It opens on the last month, and it skips the
+ * reveal animation, not the chart, when the reader has turned animations off.
+ */
+@Composable
+private fun MonthsChartHost(
+    chart: CartesianChart,
+    modelProducer: CartesianChartModelProducer,
+    modifier: Modifier = Modifier,
+) {
+    // The series ends on the current month: open there, not 12 months back.
+    val scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End)
+    if (rememberMotionEnabled()) {
+        CartesianChartHost(
+            chart = chart,
+            modelProducer = modelProducer,
+            modifier = modifier,
+            scrollState = scrollState,
+        )
+    } else {
+        CartesianChartHost(
+            chart = chart,
+            modelProducer = modelProducer,
+            modifier = modifier,
+            scrollState = scrollState,
+            initialAnimationSpec = null,
         )
     }
 }

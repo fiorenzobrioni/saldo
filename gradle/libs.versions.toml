@@ -34,7 +34,7 @@ kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
 
 # Charts
-vico = "3.2.3"
+vico = "3.4.0"
 
 # Test
 junitJupiter = "6.1.3"

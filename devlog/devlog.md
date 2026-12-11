@@ -14,6 +14,22 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-11 - Vico 3.4.0
+
+**Fatto:** l'ultimo dei cinque passi concordati con il committente («vorrei anche aggiornamento a Vico ma solo se non vedi difficoltà critiche»): Vico 3.2.3 a 3.4.0. Difficoltà critiche non ne sono emerse. `versionCode` 215, `versionName` 2.4.5.
+
+**Cosa chiede la 3.4.0 al codice:** una cosa sola. Vico disegna i due grafici a mesi delle Statistiche (le colonne di spese ed entrate, la linea del saldo); la ciambella delle categorie è un Canvas dell'app (ADR 29) e non lo tocca. Le note della 3.3.0 e della 3.4.0 dicono «nessun cambio incompatibile» fuori dai grafici a torta, e la prova lo conferma: con la sola versione cambiata tutto compila, con due avvisi nuovi, i due `CartesianChartHost` con `animateIn`, deprecato per `initialAnimationSpec` (`null` salta l'animazione d'ingresso).
+
+**Decisioni:** il valore di default di quell'animazione è interno a Vico, quindi non si può scrivere «il default se le animazioni sono accese, `null` se no» in una chiamata sola. I due grafici condividono ora un host, `MonthsChartHost`, che fa le due chiamate: quella senza argomento, che anima come prima, e quella con `null` per chi ha spento le animazioni di sistema. Stesso comportamento di `animateIn = rememberMotionEnabled()`, senza copiare un valore della libreria. La decisione 29 di `PLANNING.md` nominava `animateIn`: aggiornata con il nome nuovo.
+
+**Cosa cambia a schermo:** nulla che si veda. Le pagine delle Statistiche disegnate da un runner con la 3.2.3 e con la 3.4.0, sulla stessa immagine di Android: uguali byte per byte, tranne 32 pixel in un grafico solo, quello di entrate e spese: la sfumatura della prima e dell'ultima tacca del suo asse verticale, spostate di una frazione di pixel. Il grafico delle spese e quello del saldo sono identici. Assi, etichette, colonne, linea e area sono dove erano. Delle altre novità: la 3.3.0 dà un'altezza propria all'area del grafico quando nessuno la fissa (qui la fissa `Modifier.height`, 220 dp), le correzioni ai formati dei numeri riguardano i formattatori di default (Saldo usa i suoi), il `minSdk` della libreria sale a 24 (quello di Saldo è 33).
+
+**Verifica:** nessuna build in locale. Su un runner, con la 3.4.0: build, 1157 test, detekt e l'APK minificato verdi; gli avvisi del compilatore restano i 3 del campo della passphrase; lint a 82 avvisi (esce quello sulla versione di Vico); le 11 schermate del README uguali byte per byte a quelle committate. L'APK minificato è 16 KB più grande (7 168 154 byte contro 7 151 968).
+
+**Prossimo:** sul telefono: nelle Statistiche i due grafici si aprono sull'ultimo mese con la loro animazione, scorrono, il tocco su una colonna mostra il marcatore e apre il dettaglio del mese; con le animazioni di sistema spente compaiono senza animazione. Restano fuori, per scelta: il campo della passphrase su `SecureTextField`, Kotlin 2.5.0 e Gradle 9.9.4 (lasciati il 10 dicembre), le due API di Gradle che il plugin di detekt 1.23.8 usa ancora.
+
+---
+
 ## 2026-12-11 - Le righe `ListItem` sulla variante che Material 3 1.5 non depreca
 
 **Fatto:** il quarto dei cinque passi concordati con il committente. I 7 `ListItem` dell'app passano dalla variante con `headlineContent`, deprecata da Material 3 1.5, a quella con il contenuto come `content`: le quattro righe delle impostazioni (`SettingsEntry`, `SettingsSwitchRow`, `SettingsInfoRow`, `SettingsLinkRow`), i due titoli sopra un selettore (primo giorno della settimana, blocco automatico) e le azioni del foglio di un tag. `versionCode` 214, `versionName` 2.4.4.
