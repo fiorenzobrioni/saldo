@@ -7,7 +7,6 @@ import android.content.res.ColorStateList
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.text.LineBreaker
-import android.net.Uri
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.format.DateFormat
@@ -16,8 +15,11 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.net.toUri
 import com.callbackdev.saldo.MainActivity
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.common.money.MoneyFormatter
+import com.callbackdev.saldo.core.domain.model.BudgetLevel
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -26,8 +28,6 @@ import java.time.temporal.ChronoUnit
 import java.util.Currency
 import java.util.Locale
 import kotlin.math.ceil
-import com.callbackdev.saldo.core.common.money.MoneyFormatter
-import com.callbackdev.saldo.core.domain.model.BudgetLevel
 
 /** The two month widgets (ADR 54). */
 enum class MonthWidgetKind { WORDS, RING }
@@ -331,7 +331,7 @@ internal object MonthWidgetRenderer {
         context,
         requestKey,
         Intent(context, MainActivity::class.java)
-            .setData(Uri.parse("saldo://widget/month/$requestKey"))
+            .setData("saldo://widget/month/$requestKey".toUri())
             .addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
             ),
@@ -344,7 +344,7 @@ internal object MonthWidgetRenderer {
         OPEN_BUDGETS,
         Intent(context, MainActivity::class.java)
             .setAction(MainActivity.ACTION_OPEN_BUDGETS)
-            .setData(Uri.parse("saldo://widget/month/budgets"))
+            .setData("saldo://widget/month/budgets".toUri())
             .addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
             ),

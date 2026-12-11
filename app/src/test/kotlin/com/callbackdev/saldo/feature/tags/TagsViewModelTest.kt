@@ -142,7 +142,7 @@ class TagsViewModelTest {
             viewModel.onRenameInputChange(" TRIPS ")
             var renamed = awaitItem()
             while ((renamed.dialog as? TagsDialog.Rename)?.collision == null) renamed = awaitItem()
-            assertEquals(6L, (renamed.dialog as TagsDialog.Rename).collision?.id)
+            assertEquals(6L, renamed.dialog.collision?.id)
             viewModel.confirmRename()
             cancelAndIgnoreRemainingEvents()
         }
@@ -189,7 +189,7 @@ class TagsViewModelTest {
             viewModel.onRenameInputChange("Spesa")
             var renamed = awaitItem()
             while (renamed.dialog !is TagsDialog.Rename) renamed = awaitItem()
-            val dialog = renamed.dialog as TagsDialog.Rename
+            val dialog = renamed.dialog
             assertNull(dialog.collision)
             assertTrue(dialog.canConfirm)
             viewModel.confirmRename()

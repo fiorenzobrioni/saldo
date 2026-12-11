@@ -14,6 +14,29 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-11 - La pulizia dopo il nuovo ambiente: le chiamate deprecate che non cambiano lo schermo
+
+**Fatto:** il secondo dei cinque passi concordati con il committente. Tolti gli avvisi del compilatore e di lint che si chiudono senza cambiare quel che si vede. `versionCode` 213, `versionName` 2.4.3.
+
+**Cosa cambia:**
+
+- I cinque fogli dal basso passano da `rememberModalBottomSheetState` a `rememberBottomSheetState`, che Material 3 1.5 mette al suo posto. I quattro che si aprivano interi (`DeleteFilteredSheet`, `FilterDateRangeSheet`, `QuickEntrySheet`, `QuickEntryLockSheet`) dichiarano i due stati che hanno, nascosto e aperto; quello dei movimenti in arrivo tiene anche il mezzo aperto, come prima.
+- Lo `Slider` dell'opacità dei widget (`WidgetConfigKit`) usa `SliderState`: stessi passi del 5%, stesso intervallo, lo stesso arrotondamento nel `onValueChange`.
+- L'icona `ManageSearch` è quella speculare (`Icons.AutoMirrored`): in una lingua da destra a sinistra si gira, in italiano e in inglese è la stessa.
+- `BackupViewModel.onCleared` non chiama più un `super` vuoto. `createBitmap`, `withSave` e `toUri` di `core-ktx` nei widget, al posto delle chiamate lunghe (i sette `UseKtx` di lint).
+- Tre cast inutili tolti dai test. Il test strumentato della navigazione usa la regola `junit4.v2`, come i test JVM dal 10 dicembre.
+- `app/build.gradle.kts`: tolto `-Xannotation-default-target=param-property`, che Kotlin 2.4 dice ridondante (è il suo default), e gli schemi di Room entrano negli asset di `androidTest` con `assets.directories.add("schemas")` al posto di `srcDir`, che AGP 9.5 depreca. Questo avviso si vede solo quando lo script viene ricompilato: il conteggio del primo passo non lo aveva.
+
+**Decisioni:** restano, per i passi che seguono o per scelta: i 7 `ListItem` (quarto passo, cambia le misure delle righe), i 3 avvisi del campo della passphrase (`SecureTextField` è una riscrittura del campo), gli avvisi di lint che c'erano prima dell'ambiente nuovo (i plurali senza «many», i layout dei widget, le risorse non usate) e i tre sulle versioni (Kotlin 2.5.0, Gradle 9.9.4, Vico 3.4.0).
+
+**Problemi:** la prima prova è caduta su detekt: una riga di 125 caratteri in `UpcomingComponents` dopo il cambio di nome (`MaxLineLength` è 120). Spezzata.
+
+**Verifica:** nessuna build in locale. Su un runner, senza cache: gli avvisi del compilatore da 21 a 10 (i 7 `ListItem` e i 3 della passphrase), lint da 92 a 83 avvisi con 0 errori, detekt a 0, 1157 test verdi, e le 11 schermate del README ridisegnate uguali byte per byte a quelle committate. L'APK di `androidTest` porta gli stessi cinque schemi di Room prima e dopo il cambio dello script (elenco degli asset confrontato). I test strumentati sull'emulatore (API 34, workflow manuale) non giravano dal primo ottobre, quindi mai con l'ambiente nuovo: lanciati su questo ramo, verdi (87 test in 16 classi, le migrazioni di Room comprese).
+
+**Prossimo:** sul telefono, un minuto: un foglio dal basso si apre intero e si chiude trascinandolo (il filtro per date, l'inserimento rapido dal widget), e lo slider dell'opacità nella configurazione di un widget si muove a passi del 5%.
+
+---
+
 ## 2026-12-11 - Dopo il nuovo ambiente di compilazione: il controllo del codice, e WorkManager 2.12.0
 
 **Fatto:** su richiesta del committente («un controllo se è necessario intervenire sul codice dopo l'upgrade dell'ambiente di sviluppo. Verifica se ci sono upgrade, o altro consigliate da fare»), lo stesso lavoro fatto quel giorno su Chiaro, Passo, Tempo e Tetto. Il controllo, poi il primo dei passi concordati: WorkManager 2.11.2 a 2.12.0. `versionCode` 212, `versionName` 2.4.2.

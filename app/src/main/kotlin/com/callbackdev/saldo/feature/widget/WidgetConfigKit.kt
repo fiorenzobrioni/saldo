@@ -2,32 +2,19 @@ package com.callbackdev.saldo.feature.widget
 
 import android.graphics.Paint
 import android.graphics.Rect
+import androidx.annotation.ColorInt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.annotation.ColorInt
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
-import com.callbackdev.saldo.core.designsystem.theme.WidgetGround
-import androidx.core.graphics.createBitmap
-import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
-import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -37,17 +24,31 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
+import com.callbackdev.saldo.core.designsystem.theme.WidgetGround
 import kotlin.math.roundToInt
 
 /*
@@ -175,6 +176,12 @@ internal fun ConfigSwitchRow(label: String, note: String, checked: Boolean, onTo
  */
 @Composable
 internal fun OpacityRow(pct: Int, onChange: (Int) -> Unit, onDone: () -> Unit) {
+    // The thumb stands where the caller says, not where the finger left it: the value is
+    // told to the state at every composition.
+    val slider = remember {
+        SliderState(steps = FullOpacity / OpacityStep - 1, trackRange = 0f..FullOpacity.toFloat())
+    }
+    slider.value = pct.toFloat()
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -193,11 +200,9 @@ internal fun OpacityRow(pct: Int, onChange: (Int) -> Unit, onDone: () -> Unit) {
             )
         }
         Slider(
-            value = pct.toFloat(),
+            state = slider,
             onValueChange = { raw -> onChange((raw / OpacityStep).roundToInt() * OpacityStep) },
             onValueChangeFinished = onDone,
-            valueRange = 0f..FullOpacity.toFloat(),
-            steps = FullOpacity / OpacityStep - 1,
         )
     }
 }

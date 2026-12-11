@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorNode
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.toPath
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withSave
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 
 /**
@@ -64,7 +66,7 @@ object CategoryIconBitmaps {
      */
     fun glyph(vector: ImageVector, sizePx: Int): Bitmap =
         cached("glyph|${vector.name}|$sizePx") {
-            val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ALPHA_8)
+            val bitmap = createBitmap(sizePx, sizePx, Bitmap.Config.ALPHA_8)
             val canvas = Canvas(bitmap)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = android.graphics.Color.WHITE
@@ -95,7 +97,7 @@ object CategoryIconBitmaps {
      */
     fun appMark(context: Context, resId: Int, sizePx: Int): Bitmap =
         cached("appmark|$resId|$sizePx") {
-            val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(sizePx, sizePx)
             val canvas = Canvas(bitmap)
             context.getDrawable(resId)?.let { drawable ->
                 val side = (sizePx * SAFE_ZONE_SCALE).toInt()
@@ -113,10 +115,10 @@ object CategoryIconBitmaps {
         when (node) {
             is VectorPath -> drawPath(canvas, paint, node)
             is VectorGroup -> {
-                canvas.save()
-                canvas.concat(node.matrix())
-                node.forEach { drawNode(canvas, paint, it) }
-                canvas.restore()
+                canvas.withSave {
+                    canvas.concat(node.matrix())
+                    node.forEach { drawNode(canvas, paint, it) }
+                }
             }
         }
     }
