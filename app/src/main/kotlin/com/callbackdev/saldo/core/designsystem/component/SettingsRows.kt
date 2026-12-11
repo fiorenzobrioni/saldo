@@ -66,7 +66,7 @@ fun SettingsEntry(
     modifier: Modifier = Modifier,
 ) {
     ListItem(
-        headlineContent = { Text(title) },
+        content = { Text(title) },
         supportingContent = { Text(hint) },
         leadingContent = {
             Icon(
@@ -101,7 +101,7 @@ fun SettingsSwitchRow(
     modifier: Modifier = Modifier,
 ) {
     ListItem(
-        headlineContent = { Text(title) },
+        content = { Text(title) },
         supportingContent = { Text(hint) },
         trailingContent = {
             Switch(checked = checked, onCheckedChange = null)
@@ -123,7 +123,7 @@ fun SettingsInfoRow(
     modifier: Modifier = Modifier,
 ) {
     ListItem(
-        headlineContent = { Text(title) },
+        content = { Text(title) },
         supportingContent = { Text(value) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier,
@@ -139,7 +139,7 @@ fun SettingsLinkRow(
     modifier: Modifier = Modifier,
 ) {
     ListItem(
-        headlineContent = { Text(title) },
+        content = { Text(title) },
         supportingContent = { Text(value) },
         trailingContent = {
             Icon(
