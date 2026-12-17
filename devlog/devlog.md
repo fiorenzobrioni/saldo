@@ -14,6 +14,16 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-17 - Tolti i nomi dei progetti annullati (committente)
+
+**Fatto:** tre progetti della serie sono annullati e i loro repository cancellati; il committente ha chiesto di togliere i riferimenti rimasti nei repository vivi. In `PLANNING.md` le decisioni 46 e 47 non li nominano più: la 47 dice «le app sorelle», la 46 «un'app sorella». Nessun file di codice cambia.
+
+**Decisioni:** i devlog archiviati e `docs/planning/` restano come sono, perché sono congelati: lì i nomi restano.
+
+**Verifica:** una ricerca dei tre nomi nei file tracciati, fuori dagli archivi, non trova più nulla.
+
+---
+
 ## 2026-12-11 - I cinque passi sul telefono (committente)
 
 **Fatto:** il committente ha installato l'APK della CI #428, l'ultimo commit del quinto passo (`6b9864f`, versione 2.4.5), che contiene tutti e cinque i passi di oggi, e ha fatto le prove chieste: «A parte i test da fare il giorno dopo per il resto ho provato tutto».
