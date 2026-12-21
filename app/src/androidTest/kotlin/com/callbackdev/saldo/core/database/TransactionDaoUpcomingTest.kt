@@ -162,7 +162,8 @@ class TransactionDaoUpcomingTest {
         val monthStart = windows.monthStart.toEpochDay()
         val cutoff = windows.todayEnd.toEpochDay()
 
-        val statsTotal = transactionDao.observeStatsSpendTotal(monthStart, cutoff, "EUR").first()
+        val statsTotal = database.foreignFlowDao().observeSpendByCurrencyDay(monthStart, cutoff).first()
+            .sumOf { it.totalMinor }
         val monthly = transactionDao.observeMonthlyTotals(monthStart, cutoff, "EUR").first()
 
         assertEquals(-25_00L, statsTotal)

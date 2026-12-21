@@ -115,12 +115,6 @@ class LocalDayWindowsTest {
         assertMonths("categories") { s, e -> repository.observeCategoryTotals(s, e, eur).only().total }
         assertMonths("accounts") { s, e -> repository.observeAccountSpendTotals(s, e, eur).only().total }
         assertMonths("months") { s, e -> repository.observeMonthlyTotals(s, e, eur).only().expense }
-        assertMonths("budget") { s, e -> repository.observeStatsSpendTotal(s, e, eur).first() }
-        assertMonths("budget, one shot") { s, e -> repository.getStatsSpendTotal(s, e, eur) }
-        assertMonths("category budgets") { s, e -> repository.observeCategorySpendTotals(s, e, eur).only().total }
-        assertMonths("category budgets, one shot") { s, e ->
-            repository.getCategorySpendTotals(s, e, eur).single().total
-        }
     }
 
     @Test
@@ -137,7 +131,7 @@ class LocalDayWindowsTest {
         assertMonths("accounts") { s, e -> repository.observeForeignAccountSpendTotals(s, e, eur).only().total }
         assertMonths("months") { s, e -> repository.observeForeignMonthlyTotals(s, e, eur).only().expense }
         assertMonths("budget") { s, e ->
-            repository.observeSpendByCurrencyDay(s, e).first().single { it.currency == usd }.total
+            repository.observeSpendByCurrencyDay(s, e).first().map { it.total }.distinct().single()
         }
         assertMonths("budget, one shot") { s, e ->
             repository.getSpendByCurrencyDay(s, e).single { it.currency == usd }.total

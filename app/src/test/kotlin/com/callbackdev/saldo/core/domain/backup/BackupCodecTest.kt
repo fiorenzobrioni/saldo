@@ -195,6 +195,21 @@ class BackupCodecTest {
     }
 
     @Test
+    fun `a budget with an impossible period or carry-over is rejected at decode time`() {
+        val file = fullyPopulatedBackupFile()
+        val weekly = file.data.budgets.first { it.periodType == "WEEK" }
+        listOf(
+            weekly.copy(periodAnchor = 8),
+            weekly.copy(periodType = "FORTNIGHT"),
+            weekly.copy(carryOverSinceEpochDay = -1L),
+        ).forEach { tampered ->
+            assertThrows(BackupDecodeException.Corrupted::class.java) {
+                BackupCodec.decode(BackupCodec.encode(file.copy(data = file.data.copy(budgets = listOf(tampered)))))
+            }
+        }
+    }
+
+    @Test
     fun `summary counts every collection`() {
         val summary = fullyPopulatedBackupFile().summary()
 
@@ -385,8 +400,12 @@ internal fun fullyPopulatedBackupFile(): BackupFile = BackupFile(
                 categoryId = 10L,
                 amountMinor = 25_000L,
                 currency = "EUR",
-                lastNotified80EpochMonth = 24_318L,
-                lastNotified100EpochMonth = 24_318L,
+                periodType = "WEEK",
+                periodAnchor = 7,
+                carryOverSinceEpochDay = 20_600L,
+                carryOverOpeningMinor = -1_250L,
+                lastNotified80EpochDay = 20_635L,
+                lastNotified100EpochDay = 20_635L,
             ),
         ),
         savingsGoals = listOf(

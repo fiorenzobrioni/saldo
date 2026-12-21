@@ -1,5 +1,6 @@
 package com.callbackdev.saldo.notifications
 
+import com.callbackdev.saldo.core.domain.model.BudgetPeriod
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -15,40 +16,50 @@ import java.util.Currency
  * every notification keeps: what the expanded body says has to be right on the
  * short months and the last day, where it is easiest to get wrong.
  */
-class BudgetMonthTest {
+class BudgetPaceTest {
 
     private val euro = Currency.getInstance("EUR")
     private val yen = Currency.getInstance("JPY")
 
+    private fun monthPace(today: LocalDate) = BudgetPace.of(BudgetPeriod.calendarMonthOf(today), today)
+
+    @Test
+    fun `a week counts its own days, not the month's`() {
+        val week = BudgetPeriod(LocalDate.of(2026, 9, 28), LocalDate.of(2026, 10, 5))
+        val pace = BudgetPace.of(week, LocalDate.of(2026, 10, 1))
+        assertEquals(4, pace.daysLeft)
+        assertEquals(57, pace.elapsedPercent)
+    }
+
     @Test
     fun `the days left count today, down to the last day`() {
-        assertEquals(30, BudgetMonth.of(LocalDate.of(2026, 9, 1)).daysLeft)
-        assertEquals(7, BudgetMonth.of(LocalDate.of(2026, 9, 24)).daysLeft)
-        assertEquals(1, BudgetMonth.of(LocalDate.of(2026, 9, 30)).daysLeft)
-        assertEquals(1, BudgetMonth.of(LocalDate.of(2028, 2, 29)).daysLeft)
+        assertEquals(30, monthPace(LocalDate.of(2026, 9, 1)).daysLeft)
+        assertEquals(7, monthPace(LocalDate.of(2026, 9, 24)).daysLeft)
+        assertEquals(1, monthPace(LocalDate.of(2026, 9, 30)).daysLeft)
+        assertEquals(1, monthPace(LocalDate.of(2028, 2, 29)).daysLeft)
     }
 
     @Test
     fun `the month gone by includes today and ends at 100`() {
-        assertEquals(3, BudgetMonth.of(LocalDate.of(2026, 9, 1)).elapsedPercent)
-        assertEquals(80, BudgetMonth.of(LocalDate.of(2026, 9, 24)).elapsedPercent)
-        assertEquals(100, BudgetMonth.of(LocalDate.of(2026, 2, 28)).elapsedPercent)
+        assertEquals(3, monthPace(LocalDate.of(2026, 9, 1)).elapsedPercent)
+        assertEquals(80, monthPace(LocalDate.of(2026, 9, 24)).elapsedPercent)
+        assertEquals(100, monthPace(LocalDate.of(2026, 2, 28)).elapsedPercent)
     }
 
     /** Rounded down: an allowance that rounded up would promise money the budget does not have. */
     @Test
     fun `the daily allowance rounds down to the currency's minor unit`() {
-        val month = BudgetMonth.of(LocalDate.of(2026, 9, 24))
-        assertEquals(BigDecimal("14.28"), month.dailyAllowance(BigDecimal("100.00"), euro))
-        assertEquals(BigDecimal("142"), month.dailyAllowance(BigDecimal("1000"), yen))
+        val pace = monthPace(LocalDate.of(2026, 9, 24))
+        assertEquals(BigDecimal("14.28"), pace.dailyAllowance(BigDecimal("100.00"), euro))
+        assertEquals(BigDecimal("142"), pace.dailyAllowance(BigDecimal("1000"), yen))
     }
 
     @Test
     fun `nothing left means no allowance, never a zero or a negative one`() {
-        val month = BudgetMonth.of(LocalDate.of(2026, 9, 24))
-        assertNull(month.dailyAllowance(BigDecimal.ZERO, euro))
-        assertNull(month.dailyAllowance(BigDecimal("-5.00"), euro))
-        assertNull(month.dailyAllowance(BigDecimal("0.03"), euro))
+        val pace = monthPace(LocalDate.of(2026, 9, 24))
+        assertNull(pace.dailyAllowance(BigDecimal.ZERO, euro))
+        assertNull(pace.dailyAllowance(BigDecimal("-5.00"), euro))
+        assertNull(pace.dailyAllowance(BigDecimal("0.03"), euro))
     }
 
     @Test

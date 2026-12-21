@@ -1,6 +1,7 @@
 package com.callbackdev.saldo.core.domain.backup
 
 import com.callbackdev.saldo.core.domain.model.AccountType
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.domain.model.RecurrenceFrequency
 import com.callbackdev.saldo.core.domain.model.RecurrenceMode
@@ -50,7 +51,17 @@ internal fun BackupData.validatePayload() {
             }
         }
     }
-    budgets.forEach { budget -> requireKnownCurrency(budget.currency) }
+    budgets.forEach { budget ->
+        requireKnownCurrency(budget.currency)
+        require(budget.periodAnchor in BudgetPeriodType.valueOf(budget.periodType).anchors) {
+            "Budget ${budget.id} has an invalid period start"
+        }
+        // The carry-over is worked out period by period from this day on: a
+        // day out of any real ledger would make that walk endless.
+        budget.carryOverSinceEpochDay?.let {
+            require(it >= 0L) { "Budget ${budget.id} has an invalid carry-over start" }
+        }
+    }
     require(budgets.count { it.categoryId == null } <= 1) {
         "More than one overall budget"
     }

@@ -2,11 +2,14 @@ package com.callbackdev.saldo.core.database.mapper
 
 import com.callbackdev.saldo.core.database.entity.BudgetEntity
 import com.callbackdev.saldo.core.domain.model.Budget
+import com.callbackdev.saldo.core.domain.model.BudgetCarryOver
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodRule
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
-import java.time.YearMonth
+import java.time.LocalDate
 import java.util.Currency
 
 class BudgetMapperTest {
@@ -46,8 +49,10 @@ class BudgetMapperTest {
             categoryId = null,
             amount = BigDecimal("450.50"),
             currency = Currency.getInstance("EUR"),
-            lastNotified80Month = YearMonth.of(2026, 7),
-            lastNotified100Month = YearMonth.of(2026, 6),
+            periodRule = BudgetPeriodRule(BudgetPeriodType.WEEK, 7),
+            carryOver = BudgetCarryOver(since = LocalDate.of(2026, 6, 28), opening = BigDecimal("-12.30")),
+            lastNotified80Period = LocalDate.of(2026, 7, 5),
+            lastNotified100Period = LocalDate.of(2026, 6, 28),
         )
 
         assertEquals(domain, domain.toEntity().toDomain())
@@ -60,23 +65,6 @@ class BudgetMapperTest {
 
         assertEquals(true, overall.toDomain().isOverall)
         assertEquals(false, scoped.toDomain().isOverall)
-        assertNull(overall.toDomain().lastNotified80Month)
-    }
-
-    @Test
-    fun `epoch month round trips across year boundaries`() {
-        listOf(
-            YearMonth.of(2026, 1),
-            YearMonth.of(2026, 12),
-            YearMonth.of(1969, 12),
-            YearMonth.of(1970, 1),
-        ).forEach { month ->
-            assertEquals(month, yearMonthOfEpochMonth(month.toEpochMonth()))
-        }
-    }
-
-    @Test
-    fun `epoch month is the proleptic month`() {
-        assertEquals(2026L * 12 + 6, YearMonth.of(2026, 7).toEpochMonth())
+        assertNull(overall.toDomain().lastNotified80Period)
     }
 }

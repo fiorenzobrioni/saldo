@@ -108,52 +108,6 @@ class RoomTransactionRepository @Inject constructor(
             currency.currencyCode,
         ).map { rows -> rows.map { it.toDomain(currency) } }
 
-    override fun observeStatsSpendTotal(
-        start: LocalDate,
-        endExclusive: LocalDate,
-        currency: Currency,
-    ): Flow<BigDecimal> =
-        transactionDao.observeStatsSpendTotal(
-            start.toEpochDay(),
-            endExclusive.toEpochDay(),
-            currency.currencyCode,
-        ).map { MoneyMapper.toAmount(it ?: 0L, currency) }
-
-    override suspend fun getStatsSpendTotal(
-        start: LocalDate,
-        endExclusive: LocalDate,
-        currency: Currency,
-    ): BigDecimal = MoneyMapper.toAmount(
-        transactionDao.getStatsSpendTotal(
-            start.toEpochDay(),
-            endExclusive.toEpochDay(),
-            currency.currencyCode,
-        ) ?: 0L,
-        currency,
-    )
-
-    override fun observeCategorySpendTotals(
-        start: LocalDate,
-        endExclusive: LocalDate,
-        currency: Currency,
-    ): Flow<List<CategoryTotal>> =
-        transactionDao.observeCategorySpendTotals(
-            start.toEpochDay(),
-            endExclusive.toEpochDay(),
-            currency.currencyCode,
-        ).map { rows -> rows.map { it.toDomain(currency) } }
-
-    override suspend fun getCategorySpendTotals(
-        start: LocalDate,
-        endExclusive: LocalDate,
-        currency: Currency,
-    ): List<CategoryTotal> =
-        transactionDao.getCategorySpendTotals(
-            start.toEpochDay(),
-            endExclusive.toEpochDay(),
-            currency.currencyCode,
-        ).map { it.toDomain(currency) }
-
     override fun observeMonthlyNetChanges(currency: Currency): Flow<List<MonthlyNet>> =
         transactionDao.observeMonthlyNetChanges(currency.currencyCode)
             .map { rows -> rows.map { it.toDomain(currency) } }

@@ -5,7 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.common.coroutines.suspendRunCatching
 import com.callbackdev.saldo.core.common.money.MoneyInput
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
+import com.callbackdev.saldo.core.domain.budget.BudgetPeriodCalculator
 import com.callbackdev.saldo.core.domain.model.Budget
+import com.callbackdev.saldo.core.domain.model.BudgetPeriod
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodRule
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.domain.model.fallbackCurrency
@@ -16,6 +20,7 @@ import com.callbackdev.saldo.core.domain.repository.BudgetRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.undo.UndoDeleteCoordinator
 import com.callbackdev.saldo.core.domain.undo.UndoableDelete
+import com.callbackdev.saldo.core.domain.usecase.SaveBudgetUseCase
 import com.callbackdev.saldo.navigation.BudgetEditorRoute
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -33,10 +38,11 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
+import java.time.Clock
+import java.time.LocalDate
 import java.util.Currency
 
-/** What a budget caps: the whole month or a single expense category. */
+/** What a budget caps: all the spending or a single expense category. */
 sealed interface BudgetScope {
     data object Overall : BudgetScope
     data class ForCategory(val category: Category) : BudgetScope
@@ -52,10 +58,22 @@ data class BudgetEditorUiState(
     /** Scopes still available in create mode (existing budgets are excluded). */
     val scopeOptions: List<BudgetScope> = emptyList(),
     val amountInput: String = "",
+    val periodRule: BudgetPeriodRule = BudgetPeriodRule(),
+    val carryOver: Boolean = false,
+    val today: LocalDate = LocalDate.now(),
+    /** The rule a running carry-over was measured with; null when there is none to lose. */
+    val carriedPeriodRule: BudgetPeriodRule? = null,
     /** Set on a failed save attempt to surface field errors. */
     val showValidation: Boolean = false,
 ) {
     val isScopeValid: Boolean get() = scope != null
+
+    /** The period in progress under [periodRule]: the preview of the choice. */
+    val currentPeriod: BudgetPeriod get() = BudgetPeriodCalculator.periodContaining(today, periodRule)
+
+    /** True when saving throws away what had been carried so far (ADR 59). */
+    val restartsCarryOver: Boolean
+        get() = carryOver && carriedPeriodRule != null && carriedPeriodRule != periodRule
     val isAmountValid: Boolean get() = (MoneyInput.parse(amountInput)?.signum() ?: 0) > 0
 }
 
@@ -72,11 +90,12 @@ sealed interface BudgetEditorEvent {
 }
 
 /**
- * Plain CRUD on [BudgetRepository] (ADR 12, no pass-through use case). In
+ * Reads straight from [BudgetRepository]; the write goes through
+ * [SaveBudgetUseCase], which decides where a carry-over starts from (ADR 59). In
  * create mode the scope picker offers the overall budget (when not set yet)
  * and every expense-capable category without a budget; in edit mode the scope
- * is fixed and only the amount changes, which preserves the row id and its
- * notification watermarks.
+ * is fixed, which preserves the row id; the period, the amount and the
+ * carry-over can change.
  */
 @HiltViewModel(assistedFactory = BudgetEditorViewModel.Factory::class)
 @Suppress("TooManyFunctions") // An editor naturally has one handler per field plus the delete flow.
@@ -87,6 +106,8 @@ class BudgetEditorViewModel @AssistedInject constructor(
     private val accountRepository: AccountRepository,
     private val userPreferences: UserPreferencesRepository,
     private val undoCoordinator: UndoDeleteCoordinator,
+    private val saveBudget: SaveBudgetUseCase,
+    private val clock: Clock,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -94,7 +115,7 @@ class BudgetEditorViewModel @AssistedInject constructor(
         fun create(route: BudgetEditorRoute): BudgetEditorViewModel
     }
 
-    private val _uiState = MutableStateFlow(BudgetEditorUiState())
+    private val _uiState = MutableStateFlow(BudgetEditorUiState(today = LocalDate.now(clock)))
     val uiState: StateFlow<BudgetEditorUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<BudgetEditorEvent>(Channel.BUFFERED)
@@ -168,6 +189,9 @@ class BudgetEditorViewModel @AssistedInject constructor(
                 currency = budget.currency,
                 scope = scope,
                 amountInput = budget.amount.stripTrailingZeros().toPlainString(),
+                periodRule = budget.periodRule,
+                carryOver = budget.carryOver != null,
+                carriedPeriodRule = budget.periodRule.takeIf { budget.carryOver != null },
             )
         }
         captureBaseline()
@@ -196,6 +220,31 @@ class BudgetEditorViewModel @AssistedInject constructor(
         }
     }
 
+    /**
+     * A new type starts where it usually does: a week on the day the app's weeks
+     * start, a month on the 1st, a year in January. Going back to the type the
+     * budget has gives back its own start.
+     */
+    fun onPeriodTypeSelected(type: BudgetPeriodType) {
+        if (_uiState.value.periodRule.type == type) return
+        viewModelScope.launch {
+            val rule = existing?.periodRule?.takeIf { it.type == type }
+                ?: when (type) {
+                    BudgetPeriodType.WEEK -> BudgetPeriodRule(type, userPreferences.firstDayOfWeek.first().value)
+                    BudgetPeriodType.MONTH, BudgetPeriodType.YEAR -> BudgetPeriodRule(type)
+                }
+            _uiState.update { it.copy(periodRule = rule) }
+        }
+    }
+
+    fun onPeriodAnchorSelected(anchor: Int) {
+        _uiState.update { it.copy(periodRule = it.periodRule.copy(anchor = anchor)) }
+    }
+
+    fun onCarryOverChanged(enabled: Boolean) {
+        _uiState.update { it.copy(carryOver = enabled) }
+    }
+
     fun save() {
         val state = _uiState.value
         if (state.isLoading || isSaving) return
@@ -207,19 +256,19 @@ class BudgetEditorViewModel @AssistedInject constructor(
         }
         isSaving = true
         viewModelScope.launch {
-            val result = suspendRunCatching { persist(scope, amount, state.currency) }
+            val result = suspendRunCatching {
+                saveBudget(
+                    categoryId = (scope as? BudgetScope.ForCategory)?.category?.id,
+                    amount = amount,
+                    currency = state.currency,
+                    periodRule = state.periodRule,
+                    carryOver = state.carryOver,
+                )
+            }
             isSaving = false
             _events.send(
                 if (result.isSuccess) BudgetEditorEvent.Saved else BudgetEditorEvent.WriteFailed,
             )
-        }
-    }
-
-    private suspend fun persist(scope: BudgetScope, amount: BigDecimal, currency: Currency) {
-        when (scope) {
-            BudgetScope.Overall -> budgetRepository.setOverallBudget(amount, currency)
-            is BudgetScope.ForCategory ->
-                budgetRepository.upsertCategoryBudget(scope.category.id, amount, currency)
         }
     }
 
@@ -249,11 +298,15 @@ class BudgetEditorViewModel @AssistedInject constructor(
     private data class FormSnapshot(
         val scope: BudgetScope?,
         val amountInput: String,
+        val periodRule: BudgetPeriodRule,
+        val carryOver: Boolean,
     )
 
     private fun BudgetEditorUiState.snapshot() = FormSnapshot(
         scope = scope,
         amountInput = amountInput,
+        periodRule = periodRule,
+        carryOver = carryOver,
     )
 
     private companion object {

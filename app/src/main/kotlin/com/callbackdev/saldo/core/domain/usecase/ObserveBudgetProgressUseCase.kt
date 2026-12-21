@@ -1,29 +1,30 @@
 package com.callbackdev.saldo.core.domain.usecase
 
+import com.callbackdev.saldo.core.domain.budget.BudgetProgressCalculator
 import com.callbackdev.saldo.core.domain.model.Budget
-import com.callbackdev.saldo.core.domain.model.BudgetLevel
 import com.callbackdev.saldo.core.domain.model.BudgetProgress
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategorySpendDayTotal
-import com.callbackdev.saldo.core.domain.model.CategoryTotal
-import com.callbackdev.saldo.core.domain.model.DashboardWindows
 import com.callbackdev.saldo.core.domain.model.SpendDayTotal
-import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.callbackdev.saldo.core.domain.rates.ConversionState
-import com.callbackdev.saldo.core.domain.rates.CurrencyConverter
+import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.BudgetRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import java.math.BigDecimal
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.LocalDate
 import java.util.Currency
 import javax.inject.Inject
 
 /**
- * Joins every budget with the current month's statistics spend (refunds
+ * Joins every budget with the statistics spend of its current period (refunds
  * netted, transfers/adjustments/excluded/pending never counted, like the
  * statistics screens; the dashboard's month card is a cash figure and can
  * legitimately differ). Pending recurring movements are money already
@@ -40,8 +41,9 @@ import javax.inject.Inject
  *
  * The overall budget comes first, then category budgets by descending
  * fraction (the closest to its cap on top), breaking ties by category name so
- * the list stays alphabetical when nothing has been spent yet. The month window is resolved from
- * [clock] when the flow is created, matching the dashboard's lifetime.
+ * the list stays alphabetical when nothing has been spent yet. The periods are
+ * resolved from [clock] when the flow is created: a screen that stays open
+ * across midnight asks for a new one.
  */
 class ObserveBudgetProgressUseCase @Inject constructor(
     private val budgetRepository: BudgetRepository,
@@ -50,123 +52,68 @@ class ObserveBudgetProgressUseCase @Inject constructor(
     private val clock: Clock,
 ) {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(
         currency: Currency,
         conversion: ConversionState = ConversionState.INACTIVE,
     ): Flow<List<BudgetProgress>> {
-        val windows = DashboardWindows.around(LocalDate.now(clock))
-        return if (conversion.active) {
-            combine(
-                budgetRepository.observeBudgets(),
-                transactionRepository.observeSpendByCurrencyDay(windows.monthStart, windows.todayEnd),
-                transactionRepository
-                    .observeCategorySpendByCurrencyDay(windows.monthStart, windows.todayEnd),
-                categoryRepository.observeCategories(),
-            ) { budgets, spendRows, categoryRows, categories ->
-                buildConvertedProgress(budgets, spendRows, categoryRows, categories, conversion)
+        val today = LocalDate.now(clock)
+        return budgetRepository.observeBudgets()
+            .map { budgets -> budgets.filter { conversion.active || it.currency == currency } }
+            .distinctUntilChanged()
+            .flatMapLatest { budgets ->
+                val start = BudgetProgressCalculator.firstDay(budgets, today)
+                    ?: return@flatMapLatest flowOf(emptyList())
+                combine(
+                    overallSpend(budgets, start, today.plusDays(1)),
+                    categorySpend(budgets, start, today.plusDays(1)),
+                    categoryRepository.observeCategories(),
+                ) { overall, byCategory, categories ->
+                    val rates = if (conversion.active) conversion.rates else RateTable.EMPTY
+                    val categoryById = categories.associateBy { it.id }
+                    val spendByCategory = byCategory.groupBy { it.categoryId }
+                    sorted(
+                        budgets.mapNotNull { budget ->
+                            BudgetProgressCalculator
+                                .progressOf(budget, today, overall, spendByCategory, rates)
+                                .withCategory(categoryById)
+                        },
+                    )
+                }
             }
+    }
+
+    private fun overallSpend(budgets: List<Budget>, start: LocalDate, end: LocalDate): Flow<List<SpendDayTotal>> =
+        if (budgets.any { it.isOverall }) {
+            transactionRepository.observeSpendByCurrencyDay(start, end)
         } else {
-            combine(
-                budgetRepository.observeBudgets(),
-                transactionRepository
-                    .observeStatsSpendTotal(windows.monthStart, windows.todayEnd, currency),
-                transactionRepository
-                    .observeCategorySpendTotals(windows.monthStart, windows.todayEnd, currency),
-                categoryRepository.observeCategories(),
-            ) { budgets, totalSpend, categorySpends, categories ->
-                buildProgress(
-                    budgets = budgets.filter { it.currency == currency },
-                    totalSpend = totalSpend,
-                    categorySpends = categorySpends,
-                    categories = categories,
-                )
-            }
+            flowOf(emptyList())
         }
-    }
 
-    private fun buildProgress(
+    private fun categorySpend(
         budgets: List<Budget>,
-        totalSpend: BigDecimal,
-        categorySpends: List<CategoryTotal>,
-        categories: List<Category>,
-    ): List<BudgetProgress> {
-        val categoryById = categories.associateBy { it.id }
-        val spendByCategory = categorySpends.associate { it.categoryId to it.total }
-        val progresses = budgets.mapNotNull { budget ->
-            val category = budget.categoryId?.let { id ->
-                // A vanishing category cascades its budget away; skip the
-                // orphan if the two flows emit out of step for a moment.
-                categoryById[id] ?: return@mapNotNull null
-            }
-            val signedSpend = if (budget.isOverall) {
-                totalSpend
-            } else {
-                spendByCategory[budget.categoryId] ?: BigDecimal.ZERO
-            }
-            progressOf(budget, category, signedSpend, includesConverted = false)
+        start: LocalDate,
+        end: LocalDate,
+    ): Flow<List<CategorySpendDayTotal>> =
+        if (budgets.any { !it.isOverall }) {
+            transactionRepository.observeCategorySpendByCurrencyDay(start, end)
+        } else {
+            flowOf(emptyList())
         }
-        return sorted(progresses)
-    }
 
     /**
-     * The conversion-aware join: one pass over the per-(currency, day) spend
-     * rows per budget, each row entering in the budget's own currency.
+     * Null when the category is gone: deleting it cascades its budget away, and
+     * the two flows can emit out of step for a moment.
      */
-    private fun buildConvertedProgress(
-        budgets: List<Budget>,
-        spendRows: List<SpendDayTotal>,
-        categoryRows: List<CategorySpendDayTotal>,
-        categories: List<Category>,
-        conversion: ConversionState,
-    ): List<BudgetProgress> {
-        val categoryById = categories.associateBy { it.id }
-        val categoryRowsById = categoryRows.groupBy { it.categoryId }
-        val progresses = budgets.mapNotNull { budget ->
-            val category = budget.categoryId?.let { id ->
-                categoryById[id] ?: return@mapNotNull null
-            }
-            val rows = if (budget.isOverall) {
-                spendRows
-            } else {
-                categoryRowsById[budget.categoryId].orEmpty()
-                    .map { SpendDayTotal(it.currency, it.day, it.total) }
-            }
-            val (signedSpend, converted) = spendInto(budget.currency, rows, conversion)
-            progressOf(budget, category, signedSpend, includesConverted = converted)
-        }
-        return sorted(progresses)
-    }
-
-    /**
-     * Folds the rows into [target]: same-currency rows enter exactly, the
-     * others at the rate of their own day; rows with no usable rate stay out.
-     * Returns the signed spend and whether any estimate entered it.
-     */
-    private fun spendInto(
-        target: Currency,
-        rows: List<SpendDayTotal>,
-        conversion: ConversionState,
-    ): Pair<BigDecimal, Boolean> {
-        var total = BigDecimal.ZERO
-        var converted = false
-        rows.forEach { row ->
-            if (row.currency == target) {
-                total = total.add(row.total)
-            } else {
-                CurrencyConverter.convertOn(row.total, row.currency, target, row.day, conversion.rates)
-                    ?.let {
-                        total = total.add(it.amount)
-                        converted = true
-                    }
-            }
-        }
-        return total to converted
+    private fun BudgetProgress.withCategory(categoryById: Map<Long, Category>): BudgetProgress? {
+        val categoryId = budget.categoryId ?: return this
+        return categoryById[categoryId]?.let { copy(category = it) }
     }
 
     /**
      * Category budgets: closest to the cap first. When fractions tie (every
-     * budget sits at zero at the start of the month) fall back to the
-     * category name, so the list reads alphabetically instead of by id.
+     * budget sits at zero when its period starts) fall back to the category
+     * name, so the list reads alphabetically instead of by id.
      */
     private fun sorted(progresses: List<BudgetProgress>): List<BudgetProgress> {
         val categoryOrder = compareByDescending<BudgetProgress> { it.fraction }
@@ -174,26 +121,5 @@ class ObserveBudgetProgressUseCase @Inject constructor(
             .thenBy { it.budget.id }
         return progresses.filter { it.budget.isOverall } +
             progresses.filterNot { it.budget.isOverall }.sortedWith(categoryOrder)
-    }
-
-    private fun progressOf(
-        budget: Budget,
-        category: Category?,
-        signedSpend: BigDecimal,
-        includesConverted: Boolean,
-    ): BudgetProgress {
-        // Signed convention: expenses negative, refunds positive. A month of
-        // refunds only would go positive; budgets read that as zero spent.
-        val spent = signedSpend.negate().max(BigDecimal.ZERO)
-        val spentMinor = MoneyMapper.toMinorUnits(spent, budget.currency)
-        val limitMinor = MoneyMapper.toMinorUnits(budget.amount, budget.currency)
-        return BudgetProgress(
-            budget = budget,
-            category = category,
-            spent = spent,
-            fraction = if (limitMinor > 0) spentMinor.toFloat() / limitMinor.toFloat() else 0f,
-            level = BudgetLevel.of(spentMinor, limitMinor),
-            includesConvertedSpend = includesConverted,
-        )
     }
 }

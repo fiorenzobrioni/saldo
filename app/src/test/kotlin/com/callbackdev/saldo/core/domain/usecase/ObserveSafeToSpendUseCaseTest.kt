@@ -4,6 +4,10 @@ import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
 import com.callbackdev.saldo.core.domain.model.Budget
+import com.callbackdev.saldo.core.domain.model.BudgetCarryOver
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodRule
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
+import com.callbackdev.saldo.core.domain.model.SpendDayTotal
 import com.callbackdev.saldo.core.domain.model.RecurrenceFrequency
 import com.callbackdev.saldo.core.domain.model.RecurringRule
 import com.callbackdev.saldo.core.domain.model.Transaction
@@ -56,8 +60,8 @@ class ObserveSafeToSpendUseCaseTest {
     ): ObserveSafeToSpendUseCase {
         every { budgetRepository.observeBudgets() } returns flowOf(budgets)
         every {
-            transactionRepository.observeStatsSpendTotal(capture(spendWindow), capture(spendWindow), any())
-        } returns flowOf(totalSpend)
+            transactionRepository.observeSpendByCurrencyDay(capture(spendWindow), capture(spendWindow))
+        } returns flowOf(listOf(SpendDayTotal(eur, LocalDate.now(clock), totalSpend)))
         every { transactionRepository.observePendingTransactions() } returns flowOf(pending)
         every { transactionRepository.observeTransactionsFrom(any()) } returns flowOf(future)
         every { recurringRuleRepository.observeRules() } returns flowOf(rules)
@@ -276,5 +280,47 @@ class ObserveSafeToSpendUseCaseTest {
 
         assertEquals(1, safeToSpend.daysLeft)
         assertEquals(BigDecimal("100.00"), safeToSpend.perDay)
+    }
+
+    @Test
+    fun `everything follows the period of the budget, not the calendar month`() = runTest {
+        // A month from the 27th: on July 12th it runs from June 27th to July 26th.
+        val safeToSpend = useCase(
+            budgets = listOf(
+                overallBudget("500.00").copy(periodRule = BudgetPeriodRule(BudgetPeriodType.MONTH, 27)),
+            ),
+            totalSpend = BigDecimal("-200.00"),
+            pending = listOf(
+                pendingExpense("-10.00", day = LocalDate.of(2026, 6, 28)),
+                pendingExpense("-99.00", day = LocalDate.of(2026, 6, 26)),
+            ),
+            future = listOf(
+                futureExpense("-20.00", day = LocalDate.of(2026, 7, 26)),
+                futureExpense("-99.00", day = LocalDate.of(2026, 7, 27)),
+            ),
+            rules = listOf(
+                monthlyExpenseRule("15.00", dayOfMonth = 25),
+                monthlyExpenseRule("99.00", dayOfMonth = 28).copy(id = 6L),
+            ),
+        ).invoke(eur).first()!!
+
+        assertEquals(LocalDate.of(2026, 6, 27), spendWindow[0])
+        assertEquals(BigDecimal("10.00"), safeToSpend.pendingCommitted)
+        assertEquals(BigDecimal("20.00"), safeToSpend.futureCommitted)
+        assertEquals(BigDecimal("15.00"), safeToSpend.upcomingRecurring)
+        assertEquals(15, safeToSpend.daysLeft)
+        assertEquals(BigDecimal("255.00"), safeToSpend.remaining)
+    }
+
+    @Test
+    fun `what was carried over is spendable, and shown apart from the budget`() = runTest {
+        val carried = overallBudget("500.00").copy(
+            carryOver = BudgetCarryOver(since = LocalDate.of(2026, 7, 1), opening = BigDecimal("-50.00")),
+        )
+        val safeToSpend = useCase(budgets = listOf(carried), totalSpend = BigDecimal("-200.00")).invoke(eur).first()!!
+
+        assertEquals(BigDecimal("500.00"), safeToSpend.budget)
+        assertEquals(BigDecimal("-50.00"), safeToSpend.carriedOver)
+        assertEquals(BigDecimal("250.00"), safeToSpend.remaining)
     }
 }

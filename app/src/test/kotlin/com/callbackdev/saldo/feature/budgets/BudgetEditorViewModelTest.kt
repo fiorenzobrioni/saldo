@@ -3,6 +3,9 @@ package com.callbackdev.saldo.feature.budgets
 import app.cash.turbine.test
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.model.Budget
+import com.callbackdev.saldo.core.domain.model.BudgetCarryOver
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodRule
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
@@ -10,6 +13,7 @@ import com.callbackdev.saldo.core.domain.repository.BudgetRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.undo.UndoDeleteCoordinator
 import com.callbackdev.saldo.core.domain.undo.UndoableDelete
+import com.callbackdev.saldo.core.domain.usecase.SaveBudgetUseCase
 import com.callbackdev.saldo.navigation.BudgetEditorRoute
 import com.callbackdev.saldo.testing.MainDispatcherExtension
 import io.mockk.coEvery
@@ -28,6 +32,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import java.math.BigDecimal
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Currency
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -41,6 +50,10 @@ class BudgetEditorViewModelTest {
     private val accountRepository = mockk<AccountRepository>()
     private val userPreferences = mockk<UserPreferencesRepository>(relaxUnitFun = true)
     private val undoCoordinator = UndoDeleteCoordinator()
+    private val saveBudget = mockk<SaveBudgetUseCase>(relaxUnitFun = true)
+
+    /** Sunday July 12th 2026. */
+    private val clock = Clock.fixed(Instant.parse("2026-07-12T09:00:00Z"), ZoneId.of("Europe/Rome"))
 
     private val groceries = Category(
         id = 10L,
@@ -64,6 +77,7 @@ class BudgetEditorViewModelTest {
     ): BudgetEditorViewModel {
         every { accountRepository.observeAccountsWithBalance() } returns flowOf(emptyList())
         every { userPreferences.primaryCurrencyOverride } returns flowOf(eur)
+        every { userPreferences.firstDayOfWeek } returns flowOf(DayOfWeek.SUNDAY)
         coEvery { budgetRepository.getBudgets() } returns budgets
         every { categoryRepository.observeCategories() } returns flowOf(categories)
         return BudgetEditorViewModel(
@@ -73,6 +87,8 @@ class BudgetEditorViewModelTest {
             accountRepository = accountRepository,
             userPreferences = userPreferences,
             undoCoordinator = undoCoordinator,
+            saveBudget = saveBudget,
+            clock = clock,
         )
     }
 
@@ -98,7 +114,7 @@ class BudgetEditorViewModelTest {
     }
 
     @Test
-    fun `saving a category budget goes through the category write path`() = runTest {
+    fun `saving a category budget names its category`() = runTest {
         val viewModel = viewModel()
         collectState(viewModel)
 
@@ -106,7 +122,7 @@ class BudgetEditorViewModelTest {
         viewModel.onAmountChanged("150")
         viewModel.save()
 
-        coVerify { budgetRepository.upsertCategoryBudget(groceries.id, BigDecimal("150"), eur) }
+        coVerify { saveBudget(groceries.id, BigDecimal("150"), eur, BudgetPeriodRule(), carryOver = false) }
         viewModel.events.test {
             assertEquals(BudgetEditorEvent.Saved, awaitItem())
             cancelAndIgnoreRemainingEvents()
@@ -122,8 +138,7 @@ class BudgetEditorViewModelTest {
 
         assertTrue(viewModel.uiState.value.showValidation)
         assertFalse(viewModel.uiState.value.isAmountValid)
-        coVerify(exactly = 0) { budgetRepository.setOverallBudget(any(), any()) }
-        coVerify(exactly = 0) { budgetRepository.upsertCategoryBudget(any(), any(), any()) }
+        coVerify(exactly = 0) { saveBudget(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -158,5 +173,58 @@ class BudgetEditorViewModelTest {
             assertEquals(BudgetEditorEvent.Deleted, awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `the period chosen is previewed, counts as an edit and is saved`() = runTest {
+        val viewModel = viewModel()
+        collectState(viewModel)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.hasUnsavedChanges.collect {} }
+        assertFalse(viewModel.hasUnsavedChanges.value)
+
+        viewModel.onAmountChanged("500")
+        viewModel.onPeriodAnchorSelected(27)
+        viewModel.onCarryOverChanged(true)
+
+        assertEquals(LocalDate.of(2026, 6, 27), viewModel.uiState.value.currentPeriod.start)
+        assertTrue(viewModel.hasUnsavedChanges.value)
+        assertFalse(viewModel.uiState.value.restartsCarryOver)
+        viewModel.save()
+        coVerify {
+            saveBudget(null, BigDecimal("500"), eur, BudgetPeriodRule(BudgetPeriodType.MONTH, 27), carryOver = true)
+        }
+    }
+
+    @Test
+    fun `a week starts on the day the app's weeks start`() = runTest {
+        val viewModel = viewModel()
+        collectState(viewModel)
+
+        viewModel.onPeriodTypeSelected(BudgetPeriodType.WEEK)
+
+        assertEquals(BudgetPeriodRule(BudgetPeriodType.WEEK, 7), viewModel.uiState.value.periodRule)
+    }
+
+    @Test
+    fun `changing the period of a budget that carries over warns, and going back does not`() = runTest {
+        val rule = BudgetPeriodRule(BudgetPeriodType.MONTH, 27)
+        val budget = Budget(
+            id = 3L,
+            categoryId = null,
+            amount = BigDecimal("800.00"),
+            currency = eur,
+            periodRule = rule,
+            carryOver = BudgetCarryOver(since = LocalDate.of(2026, 5, 27)),
+        )
+        val viewModel = viewModel(route = BudgetEditorRoute(3L), budgets = listOf(budget))
+        collectState(viewModel)
+        assertTrue(viewModel.uiState.value.carryOver)
+
+        viewModel.onPeriodTypeSelected(BudgetPeriodType.YEAR)
+        assertTrue(viewModel.uiState.value.restartsCarryOver)
+
+        viewModel.onPeriodTypeSelected(BudgetPeriodType.MONTH)
+        assertEquals(rule, viewModel.uiState.value.periodRule)
+        assertFalse(viewModel.uiState.value.restartsCarryOver)
     }
 }

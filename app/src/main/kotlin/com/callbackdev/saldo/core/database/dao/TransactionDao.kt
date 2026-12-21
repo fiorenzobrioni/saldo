@@ -186,7 +186,8 @@ interface TransactionDao {
     /**
      * Per-category signed spend totals in `[startEpochDay, endEpochDayExclusive)`, restricted
      * to [currency]: expenses plus refunds (INCOME with isRefund = 1), the same
-     * predicate as [observeCategorySpendTotals] and [observeAccountSpendTotals].
+     * predicate as [observeAccountSpendTotals] and the budgets' own queries
+     * ([ForeignFlowDao.observeSpendByCurrencyDay]).
      * Ordinary incomes never enter: a category of type BOTH would otherwise see
      * its incomes offset its expenses and shrink its slice, while the trend bars
      * count the two flows apart. Transfers and adjustments are excluded by the
@@ -362,106 +363,6 @@ interface TransactionDao {
         endEpochDayExclusive: Long,
         currency: String,
     ): Flow<List<AccountTotalRow>>
-
-    /**
-     * Total signed spend in `[startEpochDay, endEpochDayExclusive)`, restricted to
-     * [currency], with the same statistics rules as [observeMonthlyTotals]:
-     * refunds net the spend, transfers/adjustments/excluded/pending never
-     * count. Spend on accounts excluded from the budget (`isIncludedInBudget = 0`)
-     * is also left out. Used for overall budget progress; NULL when nothing matches.
-     */
-    @Query(
-        """
-        SELECT SUM(t.amountMinor)
-        FROM transactions t
-        INNER JOIN accounts a ON a.id = t.accountId
-        WHERE (t.type = 'EXPENSE' OR (t.type = 'INCOME' AND t.isRefund = 1))
-            AND t.isExcludedFromStats = 0
-            AND t.isPending = 0
-            AND t.currency = :currency
-            AND a.isIncludedInBudget = 1
-            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
-            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
-        """,
-    )
-    fun observeStatsSpendTotal(
-        startEpochDay: Long,
-        endEpochDayExclusive: Long,
-        currency: String,
-    ): Flow<Long?>
-
-    /** One-shot variant of [observeStatsSpendTotal] for the budget threshold check. */
-    @Query(
-        """
-        SELECT SUM(t.amountMinor)
-        FROM transactions t
-        INNER JOIN accounts a ON a.id = t.accountId
-        WHERE (t.type = 'EXPENSE' OR (t.type = 'INCOME' AND t.isRefund = 1))
-            AND t.isExcludedFromStats = 0
-            AND t.isPending = 0
-            AND t.currency = :currency
-            AND a.isIncludedInBudget = 1
-            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
-            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
-        """,
-    )
-    suspend fun getStatsSpendTotal(
-        startEpochDay: Long,
-        endEpochDayExclusive: Long,
-        currency: String,
-    ): Long?
-
-    /**
-     * Per-category signed spend totals in `[startEpochDay, endEpochDayExclusive)`, restricted
-     * to [currency]. Unlike [observeCategoryTotals] this keeps the spend filter
-     * only (expenses plus refunds): pure incomes in a BOTH category must not
-     * offset its budget. Spend on accounts excluded from the budget
-     * (`isIncludedInBudget = 0`) is left out. Used for category budget progress.
-     */
-    @Query(
-        """
-        SELECT t.categoryId AS categoryId, SUM(t.amountMinor) AS totalMinor, COUNT(*) AS count
-        FROM transactions t
-        INNER JOIN accounts a ON a.id = t.accountId
-        WHERE t.categoryId IS NOT NULL
-            AND (t.type = 'EXPENSE' OR (t.type = 'INCOME' AND t.isRefund = 1))
-            AND t.isExcludedFromStats = 0
-            AND t.isPending = 0
-            AND t.currency = :currency
-            AND a.isIncludedInBudget = 1
-            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
-            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
-        GROUP BY t.categoryId
-        """,
-    )
-    fun observeCategorySpendTotals(
-        startEpochDay: Long,
-        endEpochDayExclusive: Long,
-        currency: String,
-    ): Flow<List<CategoryTotalRow>>
-
-    /** One-shot variant of [observeCategorySpendTotals] for the budget threshold check. */
-    @Query(
-        """
-        SELECT t.categoryId AS categoryId, SUM(t.amountMinor) AS totalMinor, COUNT(*) AS count
-        FROM transactions t
-        INNER JOIN accounts a ON a.id = t.accountId
-        WHERE t.categoryId IS NOT NULL
-            AND (t.type = 'EXPENSE' OR (t.type = 'INCOME' AND t.isRefund = 1))
-            AND t.isExcludedFromStats = 0
-            AND t.isPending = 0
-            AND t.currency = :currency
-            AND a.isIncludedInBudget = 1
-            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
-            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
-        GROUP BY t.categoryId
-        """,
-    )
-    suspend fun getCategorySpendTotals(
-        startEpochDay: Long,
-        endEpochDayExclusive: Long,
-        currency: String,
-    ): List<CategoryTotalRow>
 
     /**
      * Net effect per local month on the balance of the accounts included in the

@@ -1,6 +1,5 @@
 package com.callbackdev.saldo.feature.budgets
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,14 +35,12 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.callbackdev.saldo.R
-import com.callbackdev.saldo.core.common.date.withLocaleDateCasing
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
 import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
@@ -56,14 +53,14 @@ import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
 import com.callbackdev.saldo.core.designsystem.visuals.indicatorColor
+import com.callbackdev.saldo.core.designsystem.visuals.overallTitleRes
 import com.callbackdev.saldo.core.domain.model.BudgetLevel
 import com.callbackdev.saldo.core.domain.model.BudgetProgress
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /**
- * Budget management: the overall monthly budget as a hero card (or a call to
+ * Budget management: the overall budget as a hero card (or a call to
  * action to set one), then the category budgets sorted by how close each is
  * to its cap. Rows navigate to the editor; creation goes through the FAB.
  */
@@ -141,7 +138,7 @@ private fun BudgetsContent(
             if (overall != null) {
                 OverallBudgetCard(
                     progress = overall,
-                    month = uiState.month,
+                    today = uiState.today,
                     onClick = { onEdit(overall) },
                 )
             } else {
@@ -153,7 +150,7 @@ private fun BudgetsContent(
         items(uiState.otherOverall, key = { "overall-${it.budget.id}" }) { progress ->
             OverallBudgetCard(
                 progress = progress,
-                month = uiState.month,
+                today = uiState.today,
                 onClick = { onEdit(progress) },
             )
         }
@@ -169,6 +166,7 @@ private fun BudgetsContent(
             items(uiState.categoryBudgets, key = { it.budget.id }) { progress ->
                 CategoryBudgetCard(
                     progress = progress,
+                    today = uiState.today,
                     onClick = { onEdit(progress) },
                 )
             }
@@ -176,16 +174,16 @@ private fun BudgetsContent(
     }
 }
 
-/** The hero: how much of the month's overall budget is left. */
+/** The hero: how much of the overall budget is left in its period. */
 @Composable
 private fun OverallBudgetCard(
     progress: BudgetProgress,
-    month: YearMonth,
+    today: LocalDate,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val currency = progress.budget.currency
-    val remaining = progress.budget.amount.subtract(progress.spent)
+    val remaining = progress.remaining
     SaldoCard(
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
@@ -201,11 +199,11 @@ private fun OverallBudgetCard(
             // in the app (decision of 2026-07-13).
             Column {
                 Text(
-                    text = stringResource(R.string.budgets_overall_title),
+                    text = stringResource(progress.budget.periodRule.overallTitleRes()),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    text = formatMonth(month),
+                    text = budgetPeriodLabel(progress.period, today),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -253,7 +251,7 @@ private fun OverallBudgetCard(
                         // "≈" when the spend carries converted foreign movements (ADR 40).
                         (if (progress.includesConvertedSpend) "≈ " else "") +
                             MoneyFormatter.format(progress.spent, currency),
-                        MoneyFormatter.format(progress.budget.amount, currency),
+                        MoneyFormatter.format(progress.limit, currency),
                     ),
                     style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -266,6 +264,7 @@ private fun OverallBudgetCard(
                     color = progress.level.indicatorColor(),
                 )
             }
+            carriedOverLabel(progress)?.let { SecondaryLine(it) }
         }
     }
 }
@@ -302,6 +301,7 @@ private fun SetOverallBudgetCard(onClick: () -> Unit, modifier: Modifier = Modif
 @Composable
 private fun CategoryBudgetCard(
     progress: BudgetProgress,
+    today: LocalDate,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -355,11 +355,16 @@ private fun CategoryBudgetCard(
                         // "≈" when the spend carries converted foreign movements (ADR 40).
                         (if (progress.includesConvertedSpend) "≈ " else "") +
                             MoneyFormatter.format(progress.spent, currency),
-                        MoneyFormatter.format(progress.budget.amount, currency),
+                        MoneyFormatter.format(progress.limit, currency),
                     ),
                     style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                carriedOverLabel(progress)?.let { SecondaryLine(it) }
+                // The calendar month is the ordinary case and goes without saying.
+                if (!progress.period.isCalendarMonth) {
+                    SecondaryLine(budgetPeriodLabel(progress.period, today))
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(horizontalAlignment = Alignment.End) {
@@ -383,6 +388,16 @@ private fun CategoryBudgetCard(
 }
 
 @Composable
+private fun SecondaryLine(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
+@Composable
 private fun BudgetsEmptyState(onCreate: () -> Unit, modifier: Modifier = Modifier) {
     EmptyState(
         icon = Icons.Outlined.Savings,
@@ -392,14 +407,6 @@ private fun BudgetsEmptyState(onCreate: () -> Unit, modifier: Modifier = Modifie
         actionLabel = stringResource(R.string.budgets_empty_cta),
         onAction = onCreate,
     )
-}
-
-@Composable
-private fun formatMonth(month: YearMonth): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val pattern = DateFormat.getBestDateTimePattern(locale, "yMMMM")
-    return month.atDay(1).format(DateTimeFormatter.ofPattern(pattern, locale))
-        .withLocaleDateCasing(locale)
 }
 
 @Composable

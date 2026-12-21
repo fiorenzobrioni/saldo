@@ -19,10 +19,12 @@ import com.callbackdev.saldo.core.domain.backup.TagBackup
 import com.callbackdev.saldo.core.domain.backup.TransactionBackup
 import com.callbackdev.saldo.core.domain.backup.TransactionTagBackup
 import com.callbackdev.saldo.core.domain.model.AccountType
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.domain.model.RecurrenceFrequency
 import com.callbackdev.saldo.core.domain.model.RecurrenceMode
 import com.callbackdev.saldo.core.domain.model.TransactionType
+import java.time.LocalDate
 import java.util.Currency
 
 // Entity <-> backup-schema mapping. Field-by-field on purpose: the backup file
@@ -211,8 +213,12 @@ fun BudgetEntity.toBackup(): BudgetBackup = BudgetBackup(
     categoryId = categoryId,
     amountMinor = amountMinor,
     currency = currency,
-    lastNotified80EpochMonth = lastNotified80EpochMonth,
-    lastNotified100EpochMonth = lastNotified100EpochMonth,
+    periodType = periodType.name,
+    periodAnchor = periodAnchor,
+    carryOverSinceEpochDay = carryOverSinceEpochDay,
+    carryOverOpeningMinor = carryOverOpeningMinor,
+    lastNotified80EpochDay = lastNotified80EpochDay,
+    lastNotified100EpochDay = lastNotified100EpochDay,
 )
 
 fun BudgetBackup.toEntity(): BudgetEntity = BudgetEntity(
@@ -220,9 +226,23 @@ fun BudgetBackup.toEntity(): BudgetEntity = BudgetEntity(
     categoryId = categoryId,
     amountMinor = amountMinor,
     currency = validatedCurrencyCode(currency),
-    lastNotified80EpochMonth = lastNotified80EpochMonth,
-    lastNotified100EpochMonth = lastNotified100EpochMonth,
+    periodType = BudgetPeriodType.valueOf(periodType),
+    periodAnchor = periodAnchor,
+    carryOverSinceEpochDay = carryOverSinceEpochDay,
+    carryOverOpeningMinor = carryOverOpeningMinor,
+    lastNotified80EpochDay = lastNotified80EpochDay ?: lastNotified80EpochMonth?.let(::firstDayOfEpochMonth),
+    lastNotified100EpochDay = lastNotified100EpochDay ?: lastNotified100EpochMonth?.let(::firstDayOfEpochMonth),
 )
+
+/** The epoch day of the 1st of a proleptic month (year * 12 + month - 1), the unit of the old watermarks. */
+private fun firstDayOfEpochMonth(epochMonth: Long): Long =
+    LocalDate.of(
+        Math.floorDiv(epochMonth, MONTHS_PER_YEAR).toInt(),
+        Math.floorMod(epochMonth, MONTHS_PER_YEAR) + 1,
+        1,
+    ).toEpochDay()
+
+private const val MONTHS_PER_YEAR = 12
 
 fun SavingsGoalEntity.toBackup(): SavingsGoalBackup = SavingsGoalBackup(
     id = id,

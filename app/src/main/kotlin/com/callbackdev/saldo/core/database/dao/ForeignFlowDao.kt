@@ -17,9 +17,10 @@ import kotlinx.coroutines.flow.Flow
  * grouped by (currency, local day of the movement, ADR 7). The day
  * granularity is what lets the domain convert each bucket at the rate of the
  * movement's own date. Their own DAO rather than more rows in
- * [TransactionDao]: the family is cohesive (it exists only for conversion)
- * and the twins stay untouched, so the single-currency case never even runs
- * these.
+ * [TransactionDao]: the family is cohesive and the twins stay untouched, so the
+ * single-currency case never even runs these. The exception is the spend by
+ * currency and day at the bottom, which has no twin: every budget reads it, with
+ * conversion or without (ADR 59).
  */
 @Dao
 interface ForeignFlowDao {
@@ -199,10 +200,13 @@ interface ForeignFlowDao {
     ): Flow<List<CurrencyCountRow>>
 
     /**
-     * Budget-relevant spend per (currency, local day), every currency
-     * included: one subscription serves every budget, whatever its currency,
-     * with the domain converting each bucket into the budget's own currency.
-     * Same filters as [TransactionDao.observeStatsSpendTotal].
+     * Budget-relevant signed spend per (currency, local day), every currency
+     * included: one subscription serves every budget, whatever its currency and
+     * its period, with the domain adding up the days of each and converting them
+     * into the budget's own currency. Statistics rules: refunds net the spend,
+     * transfers, adjustments, excluded and pending movements never count. Spend
+     * on accounts excluded from the budget (`isIncludedInBudget = 0`) is left
+     * out too.
      */
     @Query(
         """
@@ -248,8 +252,8 @@ interface ForeignFlowDao {
     ): List<SpendCurrencyDayRow>
 
     /**
-     * Per-category twin of [observeSpendByCurrencyDay]; same filters as
-     * [TransactionDao.observeCategorySpendTotals].
+     * Per-category twin of [observeSpendByCurrencyDay]: expenses plus refunds
+     * only, so pure incomes in a BOTH category never offset its budget.
      */
     @Query(
         """

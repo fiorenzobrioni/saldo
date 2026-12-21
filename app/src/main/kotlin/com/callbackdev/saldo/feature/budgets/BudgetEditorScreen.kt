@@ -51,13 +51,15 @@ import com.callbackdev.saldo.core.designsystem.component.HeroAmountField
 import com.callbackdev.saldo.core.designsystem.component.InfoBanner
 import com.callbackdev.saldo.core.designsystem.component.LoadingState
 import com.callbackdev.saldo.core.designsystem.component.rememberUnsavedChangesGuard
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
+import com.callbackdev.saldo.feature.transactions.EditorSwitchRow
 import com.callbackdev.saldo.navigation.BudgetEditorRoute
 
 /**
- * Create/edit form for a budget: what it caps (the whole month or one expense
- * category; fixed in edit mode) and the monthly limit in the primary
- * currency. Edit mode also hosts the delete flow.
+ * Create/edit form for a budget: what it caps (all the spending or one expense
+ * category; fixed in edit mode), the limit in the primary currency, the period
+ * it covers and whether what is left moves into the next one. Edit mode also hosts the delete flow.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,6 +174,9 @@ fun BudgetEditorScreen(
                 amountTarget = amountTarget,
                 isKeypadOpen = keypadOpen,
                 onActivateAmount = { keypadOpen = true },
+                onPeriodTypeSelected = viewModel::onPeriodTypeSelected,
+                onPeriodAnchorSelected = viewModel::onPeriodAnchorSelected,
+                onCarryOverChanged = viewModel::onCarryOverChanged,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
@@ -189,6 +194,9 @@ private fun EditorForm(
     amountTarget: AmountTarget,
     isKeypadOpen: Boolean,
     onActivateAmount: () -> Unit,
+    onPeriodTypeSelected: (BudgetPeriodType) -> Unit,
+    onPeriodAnchorSelected: (Int) -> Unit,
+    onCarryOverChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -225,9 +233,30 @@ private fun EditorForm(
             isKeypadOpen = isKeypadOpen,
             onActivateAmount = onActivateAmount,
         )
-        Spacer(Modifier.height(24.dp))
+        SectionLabel(stringResource(R.string.budgets_editor_section_period))
+        BudgetPeriodFields(
+            rule = uiState.periodRule,
+            period = uiState.currentPeriod,
+            today = uiState.today,
+            onTypeSelected = onPeriodTypeSelected,
+            onAnchorSelected = onPeriodAnchorSelected,
+        )
+        Spacer(Modifier.height(16.dp))
+        EditorSwitchRow(
+            title = stringResource(R.string.budgets_editor_carry_over),
+            subtitle = stringResource(
+                if (uiState.restartsCarryOver) {
+                    R.string.budgets_editor_carry_over_restarts
+                } else {
+                    R.string.budgets_editor_carry_over_hint
+                },
+            ),
+            checked = uiState.carryOver,
+            onCheckedChange = onCarryOverChanged,
+        )
+        Spacer(Modifier.height(16.dp))
         // How the budget measures spending: the rules are not visible from
-        // the two fields above, so they are spelled out where the cap is set.
+        // the fields above, so they are spelled out where the cap is set.
         InfoBanner(stringResource(R.string.budgets_editor_info))
         Spacer(Modifier.height(32.dp))
     }

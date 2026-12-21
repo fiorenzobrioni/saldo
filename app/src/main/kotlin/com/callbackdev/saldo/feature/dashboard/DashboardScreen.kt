@@ -419,7 +419,7 @@ private fun DashboardContent(
             }
         }
         if (uiState.cardPrefs.showBudget) {
-            item { BudgetCard(budgets = uiState.budgets, onClick = onBudgetsClick) }
+            item { BudgetCard(budgets = uiState.budgets, today = uiState.date, onClick = onBudgetsClick) }
         }
         if (uiState.cardPrefs.showSavingsGoals) {
             item {

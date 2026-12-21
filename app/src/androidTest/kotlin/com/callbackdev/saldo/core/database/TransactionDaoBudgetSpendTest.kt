@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.callbackdev.saldo.core.database.dao.AccountDao
 import com.callbackdev.saldo.core.database.dao.CategoryDao
+import com.callbackdev.saldo.core.database.dao.ForeignFlowDao
 import com.callbackdev.saldo.core.database.dao.TransactionDao
 import com.callbackdev.saldo.core.database.entity.AccountEntity
 import com.callbackdev.saldo.core.database.entity.CategoryEntity
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +38,7 @@ class TransactionDaoBudgetSpendTest {
     private lateinit var accountDao: AccountDao
     private lateinit var categoryDao: CategoryDao
     private lateinit var transactionDao: TransactionDao
+    private lateinit var spendDao: ForeignFlowDao
 
     private var accountId = 0L
     private var categoryId = 0L
@@ -51,6 +52,7 @@ class TransactionDaoBudgetSpendTest {
         accountDao = database.accountDao()
         categoryDao = database.categoryDao()
         transactionDao = database.transactionDao()
+        spendDao = database.foreignFlowDao()
         runBlocking {
             accountId = accountDao.insert(
                 AccountEntity(
@@ -102,7 +104,7 @@ class TransactionDaoBudgetSpendTest {
     private val monthEnd = LocalDate.of(2026, 8, 1).toEpochDay()
 
     @Test
-    fun spendTotalNetsRefundsAndSkipsExcludedPendingAndForeignCurrency() = runBlocking {
+    fun spendNetsRefundsAndSkipsWhatIsNotSpending() = runBlocking {
         transactionDao.insert(movement(TransactionType.EXPENSE, -100_00))
         transactionDao.insert(movement(TransactionType.EXPENSE, -30_00))
         // A refund nets the spend; a pure income never does.
@@ -113,22 +115,22 @@ class TransactionDaoBudgetSpendTest {
         transactionDao.insert(movement(TransactionType.EXPENSE, -25_00, currency = "USD"))
         transactionDao.insert(movement(TransactionType.ADJUSTMENT, -77_00))
 
-        val total = transactionDao.observeStatsSpendTotal(monthStart, monthEnd, "EUR").first()
+        val rows = spendDao.observeSpendByCurrencyDay(monthStart, monthEnd).first()
 
-        // -100 - 30 + 20 = -110
-        assertEquals(-110_00L, total)
-        assertEquals(total, transactionDao.getStatsSpendTotal(monthStart, monthEnd, "EUR"))
+        // -100 - 30 + 20 = -110; the other currency is a row of its own.
+        assertEquals(mapOf("EUR" to -110_00L, "USD" to -25_00L), rows.associate { it.currency to it.totalMinor })
+        assertEquals(rows.toSet(), spendDao.getSpendByCurrencyDay(monthStart, monthEnd).toSet())
     }
 
     @Test
-    fun spendTotalIsNullWhenNothingMatches() = runBlocking {
+    fun spendIsEmptyWhenNothingMatches() = runBlocking {
         transactionDao.insert(movement(TransactionType.INCOME, 999_00))
 
-        assertNull(transactionDao.observeStatsSpendTotal(monthStart, monthEnd, "EUR").first())
+        assertEquals(emptyList<Any>(), spendDao.observeSpendByCurrencyDay(monthStart, monthEnd).first())
     }
 
     @Test
-    fun spendTotalRespectsTheWindow() = runBlocking {
+    fun spendRespectsTheWindow() = runBlocking {
         transactionDao.insert(movement(TransactionType.EXPENSE, -10_00))
         transactionDao.insert(
             movement(TransactionType.EXPENSE, -99_00, timestamp = instantOf(2026, 6, 15)),
@@ -136,7 +138,7 @@ class TransactionDaoBudgetSpendTest {
 
         assertEquals(
             -10_00L,
-            transactionDao.observeStatsSpendTotal(monthStart, monthEnd, "EUR").first(),
+            spendDao.observeSpendByCurrencyDay(monthStart, monthEnd).first().single().totalMinor,
         )
     }
 
@@ -157,12 +159,11 @@ class TransactionDaoBudgetSpendTest {
 
         assertEquals(
             -100_00L,
-            transactionDao.observeStatsSpendTotal(monthStart, monthEnd, "EUR").first(),
+            spendDao.observeSpendByCurrencyDay(monthStart, monthEnd).first().single().totalMinor,
         )
         assertEquals(
             -100_00L,
-            transactionDao.observeCategorySpendTotals(monthStart, monthEnd, "EUR").first()
-                .single().totalMinor,
+            spendDao.observeCategorySpendByCurrencyDay(monthStart, monthEnd).first().single().totalMinor,
         )
     }
 
@@ -178,17 +179,9 @@ class TransactionDaoBudgetSpendTest {
         transactionDao.insert(movement(TransactionType.EXPENSE, -12_00, category = other))
         transactionDao.insert(movement(TransactionType.EXPENSE, -5_00, category = null))
 
-        val rows = transactionDao.observeCategorySpendTotals(monthStart, monthEnd, "EUR").first()
-            .associateBy { it.categoryId }
+        val rows = spendDao.observeCategorySpendByCurrencyDay(monthStart, monthEnd).first()
 
-        assertEquals(2, rows.size)
-        assertEquals(-45_00L, rows.getValue(categoryId).totalMinor)
-        assertEquals(-12_00L, rows.getValue(other).totalMinor)
-        assertEquals(
-            rows.values.map { it.totalMinor }.toSet(),
-            transactionDao.getCategorySpendTotals(monthStart, monthEnd, "EUR")
-                .map { it.totalMinor }
-                .toSet(),
-        )
+        assertEquals(mapOf(categoryId to -45_00L, other to -12_00L), rows.associate { it.categoryId to it.totalMinor })
+        assertEquals(rows.toSet(), spendDao.getCategorySpendByCurrencyDay(monthStart, monthEnd).toSet())
     }
 }

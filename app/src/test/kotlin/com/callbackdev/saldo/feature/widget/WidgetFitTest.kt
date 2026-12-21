@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.domain.model.BudgetPeriod
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,6 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 
 /**
  * Nothing a widget prints is cut, at any reference grant, in English and
@@ -56,6 +58,8 @@ class WidgetFitTest {
             Triple("$kind", kind, WidgetRendering.monthData()),
             Triple("$kind locked", kind, WidgetRendering.monthData(amounts = false)),
             Triple("$kind over", kind, WidgetRendering.monthData(over = true)),
+            Triple("$kind own period", kind, WidgetRendering.monthData(period = OwnPeriod)),
+            Triple("$kind own period locked", kind, WidgetRendering.monthData(amounts = false, period = OwnPeriod)),
             Triple("$kind no budget", kind, WidgetRendering.monthData(budget = false)),
             Triple("$kind no budget locked", kind, WidgetRendering.monthData(budget = false, amounts = false)),
             Triple("$kind setup", kind, WidgetRendering.monthData(ready = false)),
@@ -112,5 +116,8 @@ class WidgetFitTest {
 
         /** One row and the two reference heights the month cards are placed at most. */
         val MonthHeights = listOf(85f, 189f, 293f)
+
+        /** A month from the 27th: its days are longer to say than a month's name. */
+        val OwnPeriod = BudgetPeriod(LocalDate.of(2026, 9, 27), LocalDate.of(2026, 10, 27))
     }
 }

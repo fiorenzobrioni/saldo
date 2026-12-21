@@ -14,6 +14,32 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-21 - Fase 24: periodo e riporto dei budget (2.4.7)
+
+**Fatto:** ogni budget ha il suo periodo (settimana, mese da un giorno qualsiasi, anno) e può riportare al periodo dopo quello che avanza o quello che si è speso in più. Lo seguono la schermata Budget, la card della Dashboard, «Spendibile oggi», le notifiche di soglia e i due widget del mese. Nuova pagina «Budget» nella guida utente, che non l'aveva.
+
+**Analisi rivista prima di scrivere** (richiesta del committente): otto punti corretti o aggiunti, elencati in testa alla fase in `PLANNING.md`. I punti aperti sono chiusi nell'ADR 59.
+
+**Decisioni:**
+
+- Il riporto si calcola dai movimenti e non si salva. Nel DB restano la data da cui parte e un'apertura, che serve quando cambia l'importo.
+- Il residuo negativo toglie al massimo un periodo intero.
+- Un calcolo solo, `BudgetProgressCalculator`, al posto di quattro. Le quattro query per valuta singola usate solo dai budget sono state tolte da DAO e repository.
+- La migration 5 -> 6 ricrea la tabella `budgets`: i watermark passano dal mese al primo giorno del periodo, e `DROP COLUMN` non c'è nell'SQLite di Android 13.
+- I testi che dicevano «del mese» («Budget del mese», «entro fine mese») ora valgono per ogni periodo.
+
+**Problemi:**
+
+- Il watcher delle soglie osservava una finestra chiusa sul giorno di avvio: con il processo vivo dopo mezzanotte, la prima spesa del giorno nuovo non lo svegliava. Corretto con una finestra aperta.
+- Nel widget «Oltre il budget di 116,55 €» si leggeva come l'importo del budget. Ora è «Budget superato di 116,55 €».
+- `lintAnalyzeDebugAndroidTest` è andato in crash due volte (errore interno del lint su `BalanceAdjustmentTest.kt`, file non toccato) nei comandi che compilavano insieme anche i test strumentati. Da solo, e poi rifatto da zero due volte insieme alle altre due analisi, passa. Se ricapita in CI, si rilancia.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1192 test. `BudgetMigrationTest` costruisce un database della versione 5 dallo schema esportato, lo riempie e lo fa aprire a Room: gira in CI. I test strumentati dei DAO sono aggiornati ed eseguiti su Robolectric da una copia temporanea, non su un emulatore. Lista, editor, Dashboard e widget guardati disegnati, in italiano, con un mese dal 27 e il riporto acceso. Gli screenshot del README rigenerati sono identici. Non provato su telefono.
+
+**Prossimo:** sul telefono, l'ultima casella della fase: l'aggiornamento da 2.4.6 con i budget esistenti è la prova che conta. Poi la Fase 25.
+
+---
+
 ## 2026-12-21 - Il periodo di un movimento è quello del suo giorno, in ogni fuso (2.4.6)
 
 **Fatto:** chiuso il bug dei fusi orari aperto il 18 ottobre 2026, l'unico in «Bug conosciuti». Una spesa scritta a New York la sera del 31 ottobre era in ottobre nella lista e in novembre nelle cifre, una volta tornati a Roma. Ora tutte le finestre di periodo sono intervalli di giorni locali del movimento, non di istanti nel fuso del telefono: statistiche, Dashboard, budget e soglie, «Spendibile oggi», recap, estratto della carta, widget del mese e le query gemelle per le valute estere.

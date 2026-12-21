@@ -10,9 +10,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
+import com.callbackdev.saldo.core.designsystem.visuals.overallTitleRes
 import com.callbackdev.saldo.core.domain.model.BudgetLevel
 import com.callbackdev.saldo.core.domain.usecase.BudgetAlert
-import com.callbackdev.saldo.notifications.BudgetMonth
+import com.callbackdev.saldo.notifications.BudgetPace
 import com.callbackdev.saldo.notifications.SaldoNotifications
 import com.callbackdev.saldo.notifications.SaldoNotifications.quietAtNight
 import com.callbackdev.saldo.notifications.SaldoNotifications.story
@@ -29,7 +30,7 @@ import javax.inject.Singleton
  * Collapsed, a single alert is named and quantified ("Spesi 400 € di 500 €")
  * and several collapse into a summary. Expanded, the headline stays and the
  * story goes under it: what is left and at what pace per day, or by how much the
- * limit is passed, how much of the month has gone; and a bar per budget, the
+ * limit is passed, how much of the period has gone; and a bar per budget, the
  * picture a budget says faster than its lines (`notification_budget_expanded`).
  * The big text stays on the notification all the same, for a watch, a car, and
  * every surface that does not inflate a custom view. Posting is a silent no-op
@@ -49,24 +50,23 @@ class BudgetNotifier @Inject constructor(
     }
 
     fun notify(alerts: List<BudgetAlert>, today: LocalDate = LocalDate.now()) {
-        val month = BudgetMonth.of(today)
         post(
             id = ID_EXCEEDED,
             titleRes = R.string.notif_budget_exceeded_title,
             summaryRes = R.plurals.notif_budget_exceeded_summary_title,
-            alerts = alerts.filter { it.level == BudgetLevel.OVER },
-            month = month,
+            alerts = alerts.filter { it.progress.level == BudgetLevel.OVER },
+            today = today,
         )
         post(
             id = ID_WARNING,
             titleRes = R.string.notif_budget_warning_title,
             summaryRes = R.plurals.notif_budget_warning_summary_title,
-            alerts = alerts.filter { it.level == BudgetLevel.WARNING },
-            month = month,
+            alerts = alerts.filter { it.progress.level == BudgetLevel.WARNING },
+            today = today,
         )
     }
 
-    private fun post(id: Int, titleRes: Int, summaryRes: Int, alerts: List<BudgetAlert>, month: BudgetMonth) {
+    private fun post(id: Int, titleRes: Int, summaryRes: Int, alerts: List<BudgetAlert>, today: LocalDate) {
         val single = alerts.singleOrNull()
         when {
             alerts.isEmpty() -> return
@@ -79,9 +79,9 @@ class BudgetNotifier @Inject constructor(
                     single.spentText(),
                     single.limitText(),
                 ),
-                details = singleDetails(single, month),
+                details = singleDetails(single, single.pace(today)),
                 alerts = alerts,
-                month = month,
+                today = today,
             )
 
             else -> post(
@@ -96,26 +96,26 @@ class BudgetNotifier @Inject constructor(
                         alert.spentText(),
                         alert.limitText(),
                     )
-                } + context.getString(R.string.notif_budget_month_elapsed, month.elapsedPercent),
+                } + sharedElapsed(alerts, today),
                 alerts = alerts,
-                month = month,
+                today = today,
             )
         }
     }
 
     /**
      * The story of one budget: what is left and at what pace per day, or by how
-     * much the limit is passed; then where the month stands.
+     * much the limit is passed; then where the period stands.
      */
-    private fun singleDetails(alert: BudgetAlert, month: BudgetMonth): List<String> = buildList {
-        val currency = alert.budget.currency
-        val remaining = alert.budget.amount - alert.spent
+    private fun singleDetails(alert: BudgetAlert, pace: BudgetPace): List<String> = buildList {
+        val currency = alert.progress.budget.currency
+        val remaining = alert.progress.remaining
         if (remaining.signum() < 0) {
             add(context.getString(R.string.notif_budget_over_by, MoneyFormatter.format(remaining.negate(), currency)))
         } else {
-            val daily = month.dailyAllowance(remaining, currency)
+            val daily = pace.dailyAllowance(remaining, currency)
             when {
-                month.daysLeft == 1 -> add(
+                pace.daysLeft == 1 -> add(
                     context.getString(R.string.notif_budget_left_last_day, MoneyFormatter.format(remaining, currency)),
                 )
                 daily != null -> add(
@@ -127,18 +127,28 @@ class BudgetNotifier @Inject constructor(
                 )
             }
         }
-        if (month.daysLeft > 1) {
-            add(context.resources.getQuantityString(R.plurals.notif_budget_days_left, month.daysLeft, month.daysLeft))
+        if (pace.daysLeft > 1) {
+            add(context.resources.getQuantityString(R.plurals.notif_budget_days_left, pace.daysLeft, pace.daysLeft))
         }
-        add(context.getString(R.string.notif_budget_month_elapsed, month.elapsedPercent))
+        add(context.getString(R.string.notif_budget_elapsed, pace.elapsedPercent))
     }
 
+    /** Budgets of one period share the line about it; with several periods each bar shows its own. */
+    private fun sharedElapsed(alerts: List<BudgetAlert>, today: LocalDate): List<String> =
+        if (alerts.distinctBy { it.progress.period }.size == 1) {
+            listOf(context.getString(R.string.notif_budget_elapsed, alerts.first().pace(today).elapsedPercent))
+        } else {
+            emptyList()
+        }
+
+    private fun BudgetAlert.pace(today: LocalDate): BudgetPace = BudgetPace.of(progress.period, today)
+
     private fun BudgetAlert.name(): String =
-        categoryName ?: context.getString(R.string.budgets_overall_title)
+        categoryName ?: context.getString(progress.budget.periodRule.overallTitleRes())
 
-    private fun BudgetAlert.spentText(): String = MoneyFormatter.format(spent, budget.currency)
+    private fun BudgetAlert.spentText(): String = MoneyFormatter.format(progress.spent, progress.budget.currency)
 
-    private fun BudgetAlert.limitText(): String = MoneyFormatter.format(budget.amount, budget.currency)
+    private fun BudgetAlert.limitText(): String = MoneyFormatter.format(progress.limit, progress.budget.currency)
 
     // Guarded by hasPermission(); lint's flow analysis is intraprocedural.
     @SuppressLint("MissingPermission")
@@ -149,7 +159,7 @@ class BudgetNotifier @Inject constructor(
         headline: String,
         details: List<String>,
         alerts: List<BudgetAlert>,
-        month: BudgetMonth,
+        today: LocalDate,
     ) {
         if (!SaldoNotifications.hasPermission(context)) return
         val builder = SaldoNotifications.builder(context, CHANNEL_ALERTS)
@@ -158,7 +168,7 @@ class BudgetNotifier @Inject constructor(
             .quietAtNight()
         // The picture is an addition, never a condition: if the bars cannot be
         // built, the big text above still tells the whole story.
-        runCatching { bars(title, headline, details, alerts, month) }
+        runCatching { bars(title, headline, details, alerts, today) }
             .getOrNull()
             ?.let(builder::setCustomBigContentView)
         NotificationManagerCompat.from(context).notify(id, builder.build())
@@ -174,11 +184,11 @@ class BudgetNotifier @Inject constructor(
         headline: String,
         details: List<String>,
         alerts: List<BudgetAlert>,
-        month: BudgetMonth,
+        today: LocalDate,
     ): RemoteViews = RemoteViews(context.packageName, R.layout.notification_budget_expanded).apply {
         setTextViewText(R.id.notif_title, title)
         setTextViewText(R.id.notif_headline, headline)
-        alerts.take(MAX_BARS).forEach { alert -> addView(R.id.notif_budget_rows, row(alert, month)) }
+        alerts.take(MAX_BARS).forEach { alert -> addView(R.id.notif_budget_rows, row(alert, today)) }
         if (alerts.size == 1 && details.isNotEmpty()) {
             setTextViewText(R.id.notif_details, details.joinToString("\n"))
         } else {
@@ -186,7 +196,7 @@ class BudgetNotifier @Inject constructor(
         }
     }
 
-    private fun row(alert: BudgetAlert, month: BudgetMonth): RemoteViews =
+    private fun row(alert: BudgetAlert, today: LocalDate): RemoteViews =
         RemoteViews(context.packageName, R.layout.notification_budget_row).apply {
             setTextViewText(R.id.notif_budget_name, alert.name())
             setTextViewText(
@@ -194,8 +204,8 @@ class BudgetNotifier @Inject constructor(
                 context.getString(R.string.notif_budget_row_value, alert.spentText(), alert.limitText()),
             )
             setProgressBar(R.id.notif_budget_bar, PERCENT, alert.percent.coerceIn(0, PERCENT), false)
-            setInt(R.id.notif_budget_bar, "setSecondaryProgress", month.elapsedPercent)
-            val (day, night) = when (alert.level) {
+            setInt(R.id.notif_budget_bar, "setSecondaryProgress", alert.pace(today).elapsedPercent)
+            val (day, night) = when (alert.progress.level) {
                 BudgetLevel.OVER -> ERROR_DAY to ERROR_NIGHT
                 else -> WARNING_DAY to WARNING_NIGHT
             }
@@ -233,7 +243,7 @@ class BudgetNotifier @Inject constructor(
         const val ERROR_DAY = 0xFFBA1A1A.toInt()
         const val ERROR_NIGHT = 0xFFFFB4AB.toInt()
 
-        /** The month's band: the bar's colour at 30%. */
+        /** The band of the period gone by: the bar's colour at 30%. */
         const val BAND_MASK = 0x00FFFFFF
         const val BAND_ALPHA = 0x4D000000
     }

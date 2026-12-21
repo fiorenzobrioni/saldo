@@ -3,9 +3,12 @@ package com.callbackdev.saldo.feature.budgets
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
+import com.callbackdev.saldo.core.common.time.midnightTicker
+import com.callbackdev.saldo.core.domain.model.AccountWithBalance
 import com.callbackdev.saldo.core.domain.model.BudgetProgress
 import com.callbackdev.saldo.core.domain.model.fallbackCurrency
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
+import com.callbackdev.saldo.core.domain.rates.ConversionState
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.usecase.ObserveBudgetProgressUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
@@ -18,7 +21,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.Clock
-import java.time.YearMonth
+import java.time.LocalDate
 import java.util.Currency
 import javax.inject.Inject
 
@@ -26,8 +29,8 @@ import javax.inject.Inject
 data class BudgetsUiState(
     val isLoading: Boolean = true,
     val currency: Currency = fallbackCurrency,
-    val month: YearMonth = YearMonth.now(),
-    /** The overall monthly budget's progress in [currency], when one is set. */
+    val today: LocalDate = LocalDate.now(),
+    /** The overall budget's progress in [currency], when one is set. */
     val overall: BudgetProgress? = null,
     /**
      * Overall budgets in other currencies (ADR 40): visible only with
@@ -44,7 +47,7 @@ data class BudgetsUiState(
 }
 
 /**
- * Budgets are plain rows joined with the month's spend; all the domain logic
+ * Budgets are plain rows joined with the spend of their period; all the domain logic
  * lives in [ObserveBudgetProgressUseCase]. With conversion off, budgets in
  * currencies other than the primary one are not listed (they come back when
  * their currency becomes primary again); with conversion on they stay
@@ -65,16 +68,20 @@ class BudgetsViewModel @Inject constructor(
         accountRepository.observeAccountsWithBalance(),
         userPreferences.primaryCurrencyOverride,
         observeConversionState(),
-        ::Triple,
+        // The periods are resolved when the progress flow is built: a new day
+        // builds a new one, and a budget that starts today starts on screen too.
+        midnightTicker(clock),
+        ::Inputs,
     )
-        .flatMapLatest { (accounts, currencyOverride, conversion) ->
-            val primary = primaryCurrency(accounts, currencyOverride)
+        .flatMapLatest { inputs ->
+            val conversion = inputs.conversion
+            val primary = primaryCurrency(inputs.accounts, inputs.currencyOverride)
             observeBudgetProgress(primary, conversion).map { progresses ->
                 val overall = progresses.filter { it.budget.isOverall }
                 BudgetsUiState(
                     isLoading = false,
                     currency = primary,
-                    month = YearMonth.now(clock),
+                    today = inputs.today,
                     overall = overall.firstOrNull { it.budget.currency == primary },
                     otherOverall = overall.filterNot { it.budget.currency == primary },
                     categoryBudgets = progresses.filterNot { it.budget.isOverall },
@@ -85,8 +92,15 @@ class BudgetsViewModel @Inject constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = BudgetsUiState(month = YearMonth.now(clock)),
+            initialValue = BudgetsUiState(today = LocalDate.now(clock)),
         )
+
+    private data class Inputs(
+        val accounts: List<AccountWithBalance>,
+        val currencyOverride: Currency?,
+        val conversion: ConversionState,
+        val today: LocalDate,
+    )
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L

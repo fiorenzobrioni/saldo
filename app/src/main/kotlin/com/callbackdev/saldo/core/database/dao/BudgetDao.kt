@@ -42,7 +42,7 @@ interface BudgetDao {
     @Query("SELECT * FROM budgets WHERE categoryId = :categoryId")
     suspend fun getByCategoryId(categoryId: Long): BudgetEntity?
 
-    /** The overall monthly budget, when set. */
+    /** The overall budget, when set. */
     @Query("SELECT * FROM budgets WHERE categoryId IS NULL")
     suspend fun getOverall(): BudgetEntity?
 
@@ -50,16 +50,16 @@ interface BudgetDao {
      * Advances the 80% notification watermark. A targeted UPDATE (not a
      * full-row update) so it cannot clobber a concurrent budget edit.
      */
-    @Query("UPDATE budgets SET lastNotified80EpochMonth = :epochMonth WHERE id = :id")
-    suspend fun markNotified80(id: Long, epochMonth: Long)
+    @Query("UPDATE budgets SET lastNotified80EpochDay = :epochDay WHERE id = :id")
+    suspend fun markNotified80(id: Long, epochDay: Long)
 
     /**
-     * Advances both watermarks: crossing 100% implies 80%, so a month that
+     * Advances both watermarks: crossing 100% implies 80%, so a period that
      * jumps straight over the limit produces a single notification.
      */
     @Query(
-        "UPDATE budgets SET lastNotified80EpochMonth = :epochMonth, " +
-            "lastNotified100EpochMonth = :epochMonth WHERE id = :id",
+        "UPDATE budgets SET lastNotified80EpochDay = :epochDay, " +
+            "lastNotified100EpochDay = :epochDay WHERE id = :id",
     )
-    suspend fun markNotified100(id: Long, epochMonth: Long)
+    suspend fun markNotified100(id: Long, epochDay: Long)
 }

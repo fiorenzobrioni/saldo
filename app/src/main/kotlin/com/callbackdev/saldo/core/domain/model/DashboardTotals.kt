@@ -41,7 +41,6 @@ data class DashboardWindows(
     val todayStart: LocalDate,
     val todayEnd: LocalDate,
     val monthStart: LocalDate,
-    val monthEnd: LocalDate,
     val previousStart: LocalDate,
     val previousToDateEnd: LocalDate,
 ) {
@@ -55,7 +54,6 @@ data class DashboardWindows(
                 todayStart = today,
                 todayEnd = today.plusDays(1),
                 monthStart = monthStart,
-                monthEnd = monthStart.plusMonths(1),
                 previousStart = previousToDate.withDayOfMonth(1),
                 previousToDateEnd = previousToDate.plusDays(1),
             )

@@ -104,43 +104,6 @@ interface TransactionRepository {
     ): Flow<List<AccountTotal>>
 
     /**
-     * Total signed spend in `[start, endExclusive)`, restricted to [currency], with the
-     * same statistics rules as [observeMonthlyTotals] (expenses negative,
-     * refunds netting them). Zero when nothing matches. Drives overall budget
-     * progress; unlike [observeDashboardTotals] this is not a cash figure.
-     */
-    fun observeStatsSpendTotal(
-        start: LocalDate,
-        endExclusive: LocalDate,
-        currency: Currency,
-    ): Flow<BigDecimal>
-
-    /** One-shot variant of [observeStatsSpendTotal] for the budget threshold check. */
-    suspend fun getStatsSpendTotal(
-        start: LocalDate,
-        endExclusive: LocalDate,
-        currency: Currency,
-    ): BigDecimal
-
-    /**
-     * Per-category signed spend totals in `[start, endExclusive)`, restricted to
-     * [currency]: expenses plus their refunds only, so pure incomes in a BOTH
-     * category never offset its budget. Drives category budget progress.
-     */
-    fun observeCategorySpendTotals(
-        start: LocalDate,
-        endExclusive: LocalDate,
-        currency: Currency,
-    ): Flow<List<CategoryTotal>>
-
-    /** One-shot variant of [observeCategorySpendTotals] for the budget threshold check. */
-    suspend fun getCategorySpendTotals(
-        start: LocalDate,
-        endExclusive: LocalDate,
-        currency: Currency,
-    ): List<CategoryTotal>
-
-    /**
      * Net effect per local month on the balance of the accounts included in
      * the total (every type, transfer legs included; cash figure, so
      * excluded-from-stats movements still count), across the whole ledger.
@@ -418,15 +381,19 @@ interface TransactionRepository {
 
     /**
      * Budget-relevant spend per (currency, local day), every currency
-     * included: one subscription serves every budget whatever its currency.
-     * Same filters as [observeStatsSpendTotal].
+     * included: one subscription serves every budget whatever its currency and
+     * its period. Same statistics rules as [observeMonthlyTotals] (expenses
+     * negative, refunds netting them), minus the accounts left out of the budget.
      */
     fun observeSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<SpendDayTotal>>
 
     /** One-shot variant of [observeSpendByCurrencyDay] for the budget threshold check. */
     suspend fun getSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): List<SpendDayTotal>
 
-    /** Per-category twin of [observeSpendByCurrencyDay]. */
+    /**
+     * Per-category twin of [observeSpendByCurrencyDay]: expenses plus their
+     * refunds only, so pure incomes in a BOTH category never offset its budget.
+     */
     fun observeCategorySpendByCurrencyDay(
         start: LocalDate,
         endExclusive: LocalDate,

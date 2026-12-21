@@ -2,6 +2,9 @@ package com.callbackdev.saldo.navigation
 
 import app.cash.turbine.test
 import com.callbackdev.saldo.core.domain.model.Budget
+import com.callbackdev.saldo.core.domain.model.BudgetCarryOver
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodRule
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
 import com.callbackdev.saldo.core.domain.model.SavingsGoal
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.ZoneOffset
+import java.time.LocalDate
 import java.util.Currency
 
 @ExtendWith(MainDispatcherExtension::class)
@@ -78,23 +82,27 @@ class UndoDeleteViewModelTest {
     }
 
     @Test
-    fun `undo of an overall budget goes through the transactional overall write path`() = runTest {
+    fun `undo of an overall budget saves it back whole`() = runTest {
         val viewModel = viewModel()
         val budget = Budget(id = 3L, categoryId = null, amount = BigDecimal("800.00"), currency = eur)
 
         viewModel.undo(UndoableDelete.Budget(budget))
 
-        coVerify { budgetRepository.setOverallBudget(BigDecimal("800.00"), eur) }
+        coVerify { budgetRepository.save(budget) }
     }
 
     @Test
-    fun `undo of a category budget recreates the cap on its category`() = runTest {
+    fun `undo of a category budget keeps its period and what it had carried`() = runTest {
         val viewModel = viewModel()
         val budget = Budget(id = 4L, categoryId = 10L, amount = BigDecimal("150.00"), currency = eur)
+            .copy(
+                periodRule = BudgetPeriodRule(BudgetPeriodType.WEEK, 1),
+                carryOver = BudgetCarryOver(since = LocalDate.of(2026, 7, 6), opening = BigDecimal("12.00")),
+            )
 
         viewModel.undo(UndoableDelete.Budget(budget))
 
-        coVerify { budgetRepository.upsertCategoryBudget(10L, BigDecimal("150.00"), eur) }
+        coVerify { budgetRepository.save(budget) }
     }
 
     @Test

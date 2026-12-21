@@ -94,7 +94,7 @@ internal object MonthWidgetRenderer {
         // In reading order, each line kept only if it fits whole after the
         // ones before it: what does not fit is what is read last. The facts
         // and the next charge only on a tall card.
-        val month = CardLine(text.monthName().takeIf { tall }, WidgetType.LABEL, after = MonthGap)
+        val month = CardLine(text.periodName().takeIf { tall }, WidgetType.LABEL, after = MonthGap)
         val sentence = CardLine(
             text = pickSentence(text, words, form, width, size, tall, measure),
             sp = WidgetType.BODY,
@@ -139,7 +139,7 @@ internal object MonthWidgetRenderer {
         measure: MonthTextMeasure,
     ): String {
         val room = size.height - 2 * (if (tall) MonthInset else MonthRowInset) -
-            if (tall) measure.height(text.monthName(), WidgetType.LABEL, width) + MonthGap else 0f
+            if (tall) measure.height(text.periodName(), WidgetType.LABEL, width) + MonthGap else 0f
         val candidates = listOfNotNull(text.sentence(words).takeIf { form != WordsForm.SHORT }, text.short(words))
         return candidates.firstOrNull { measure.height(it, WidgetType.BODY, width, medium = true) <= room }
             ?: candidates.last()
@@ -194,7 +194,7 @@ internal object MonthWidgetRenderer {
         setViewLayoutWidth(R.id.widget_ring_box, layout.ringSide.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
         setViewLayoutHeight(R.id.widget_ring_box, layout.ringSide.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
         setProgressBar(R.id.widget_ring, RingMax, (budget.fraction.coerceIn(0f, 1f) * RingMax).toInt(), false)
-        setInt(R.id.widget_ring, "setSecondaryProgress", (data.monthElapsed * RingMax).toInt())
+        setInt(R.id.widget_ring, "setSecondaryProgress", (data.elapsed * RingMax).toInt())
         setTint(R.id.widget_ring, "setProgressTintList", if (over) palette.expenseInk else palette.moreInk)
         setTint(R.id.widget_ring, "setSecondaryProgressTintList", palette.onSurfaceVariant)
         setTint(R.id.widget_ring, "setProgressBackgroundTintList", palette.onSurfaceVariant.withAlpha(TrackAlpha))
@@ -418,12 +418,22 @@ private class MonthText(
 
     private fun string(id: Int, vararg args: Any): String = context.getString(id, *args)
 
-    /** «Ottobre»: the month's standalone name, capitalised as a heading. */
-    fun monthName(): String = data.month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
-        .replaceFirstChar { it.titlecase(locale) }
+    /**
+     * «Ottobre»: the month's standalone name, capitalised as a heading; for a
+     * budget with a period of its own, its days: «27 set – 26 ott».
+     */
+    fun periodName(): String = if (data.period.isCalendarMonth) {
+        data.period.start.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+            .replaceFirstChar { it.titlecase(locale) }
+    } else {
+        string(R.string.filter_date_range_label, shortDay(data.period.start), shortDay(data.period.lastDay))
+    }
 
     /** The month's name as it reads inside a sentence («ottobre» in Italian, «October» in English). */
-    private fun monthInSentence(): String = data.month.month.getDisplayName(TextStyle.FULL, locale)
+    private fun monthInSentence(): String = data.period.start.month.getDisplayName(TextStyle.FULL, locale)
+
+    private fun shortDay(date: LocalDate): String =
+        date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale))
 
     fun percent(value: Int): String = string(R.string.widget_month_percent, value)
 
@@ -475,8 +485,12 @@ private class MonthText(
         return nextFact(next)
     }
 
-    private fun daysLeft(): String =
+    /** «16 giorni alla fine del mese»; the short form where the period is not a month to name. */
+    private fun daysLeft(): String = if (data.period.isCalendarMonth) {
         context.resources.getQuantityString(R.plurals.widget_month_days_left, data.daysLeft, data.daysLeft)
+    } else {
+        shortDaysLeft()
+    }
 
     private fun nextFact(next: NextCharge): String {
         val amount = next.amount?.takeIf { amounts }
@@ -494,7 +508,7 @@ private class MonthText(
             days <= 0L -> string(R.string.widget_month_today)
             days == 1L -> string(R.string.widget_month_tomorrow)
             days < WEEK -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
-            else -> date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale))
+            else -> shortDay(date)
         }
     }
 
@@ -522,8 +536,8 @@ private class MonthText(
         } else {
             val heading = when {
                 over -> string(R.string.widget_ring_over)
-                panel -> string(R.string.widget_ring_month_budget, monthInSentence())
-                else -> monthName()
+                panel && data.period.isCalendarMonth -> string(R.string.widget_ring_month_budget, monthInSentence())
+                else -> periodName()
             }
             listOf(heading, shortDaysLeft())
         }
@@ -534,8 +548,8 @@ private class MonthText(
 
     /** What a screen reader says for the ring: the drawing has no words of its own. */
     fun ringDescription(budget: MonthBudget): String = string(
-        R.string.widget_ring_description,
-        monthInSentence(),
+        if (data.period.isCalendarMonth) R.string.widget_ring_description else R.string.widget_ring_description_period,
+        if (data.period.isCalendarMonth) monthInSentence() else periodName(),
         budget.percent,
         daysLeft(),
     )

@@ -2,6 +2,7 @@ package com.callbackdev.saldo.core.database.converter
 
 import androidx.room.TypeConverter
 import com.callbackdev.saldo.core.domain.model.AccountType
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.domain.model.RecurrenceFrequency
 import com.callbackdev.saldo.core.domain.model.RecurrenceMode
@@ -31,6 +32,12 @@ class Converters {
 
     @TypeConverter
     fun stringToCategoryType(value: String): CategoryType = CategoryType.valueOf(value)
+
+    @TypeConverter
+    fun budgetPeriodTypeToString(value: BudgetPeriodType): String = value.name
+
+    @TypeConverter
+    fun stringToBudgetPeriodType(value: String): BudgetPeriodType = BudgetPeriodType.valueOf(value)
 
     @TypeConverter
     fun recurrenceFrequencyToString(value: RecurrenceFrequency): String = value.name
