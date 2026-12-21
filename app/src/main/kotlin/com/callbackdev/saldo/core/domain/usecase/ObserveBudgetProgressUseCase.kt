@@ -54,7 +54,7 @@ class ObserveBudgetProgressUseCase @Inject constructor(
         currency: Currency,
         conversion: ConversionState = ConversionState.INACTIVE,
     ): Flow<List<BudgetProgress>> {
-        val windows = DashboardWindows.around(LocalDate.now(clock), clock.zone)
+        val windows = DashboardWindows.around(LocalDate.now(clock))
         return if (conversion.active) {
             combine(
                 budgetRepository.observeBudgets(),

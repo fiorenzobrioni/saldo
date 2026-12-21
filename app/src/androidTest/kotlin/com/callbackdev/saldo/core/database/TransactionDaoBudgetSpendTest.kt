@@ -21,6 +21,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
@@ -97,8 +98,8 @@ class TransactionDaoBudgetSpendTest {
         isPending = pending,
     )
 
-    private val monthStart = instantOf(2026, 7, 1).toEpochMilli()
-    private val monthEnd = instantOf(2026, 7, 31).toEpochMilli()
+    private val monthStart = LocalDate.of(2026, 7, 1).toEpochDay()
+    private val monthEnd = LocalDate.of(2026, 8, 1).toEpochDay()
 
     @Test
     fun spendTotalNetsRefundsAndSkipsExcludedPendingAndForeignCurrency() = runBlocking {

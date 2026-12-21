@@ -158,9 +158,9 @@ class TransactionDaoUpcomingTest {
         // The very windows production resolves, not a window of the test's own:
         // the budget spend, the statistics and the month card all stop at
         // `todayEnd`, which is exactly what leaves the future out.
-        val windows = DashboardWindows.around(today, ZoneOffset.UTC)
-        val monthStart = windows.monthStart.toEpochMilli()
-        val cutoff = windows.todayEnd.toEpochMilli()
+        val windows = DashboardWindows.around(today)
+        val monthStart = windows.monthStart.toEpochDay()
+        val cutoff = windows.todayEnd.toEpochDay()
 
         val statsTotal = transactionDao.observeStatsSpendTotal(monthStart, cutoff, "EUR").first()
         val monthly = transactionDao.observeMonthlyTotals(monthStart, cutoff, "EUR").first()
@@ -175,14 +175,14 @@ class TransactionDaoUpcomingTest {
         transactionDao.insert(movement(today.minusDays(1), amountMinor = -25_00L))
         transactionDao.insert(movement(today.plusDays(5), amountMinor = -30_00L))
         transactionDao.insert(movement(today.plusDays(5), amountMinor = 500_00L, type = TransactionType.INCOME))
-        val windows = DashboardWindows.around(today, ZoneOffset.UTC)
+        val windows = DashboardWindows.around(today)
 
         val totals = transactionDao.observeDashboardTotals(
-            todayStart = windows.todayStart.toEpochMilli(),
-            todayEnd = windows.todayEnd.toEpochMilli(),
-            monthStart = windows.monthStart.toEpochMilli(),
-            previousStart = windows.previousStart.toEpochMilli(),
-            previousToDateEnd = windows.previousToDateEnd.toEpochMilli(),
+            todayStartEpochDay = windows.todayStart.toEpochDay(),
+            todayEndEpochDayExclusive = windows.todayEnd.toEpochDay(),
+            monthStartEpochDay = windows.monthStart.toEpochDay(),
+            previousStartEpochDay = windows.previousStart.toEpochDay(),
+            previousEndEpochDayExclusive = windows.previousToDateEnd.toEpochDay(),
             currency = "EUR",
         ).first()
 

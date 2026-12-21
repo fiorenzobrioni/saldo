@@ -162,7 +162,7 @@ class SettleCreditCardStatementUseCaseTest {
         )
         coEvery { accountRepository.getAccount(1L) } returns behind
         coEvery { accountRepository.getAccount(2L) } returns linked
-        val januaryEnd = LocalDate.of(2024, 1, 21).atStartOfDay(zone).toInstant()
+        val januaryEnd = LocalDate.of(2024, 1, 21)
         coEvery {
             transactionRepository.sumOwnMovements(eq(1L), any(), match { it <= januaryEnd }, eq(eur))
         } returns BigDecimal("50.00")
@@ -192,7 +192,7 @@ class SettleCreditCardStatementUseCaseTest {
         )
         coEvery { accountRepository.getAccount(1L) } returns behind
         coEvery { accountRepository.getAccount(2L) } returns linked
-        val januaryEnd = LocalDate.of(2024, 1, 21).atStartOfDay(zone).toInstant()
+        val januaryEnd = LocalDate.of(2024, 1, 21)
         coEvery {
             transactionRepository.sumOwnMovements(eq(1L), any(), match { it <= januaryEnd }, eq(eur))
         } returns BigDecimal("-100.00")
@@ -218,7 +218,7 @@ class SettleCreditCardStatementUseCaseTest {
         )
         coEvery { accountRepository.getAccount(1L) } returns behind
         coEvery { accountRepository.getAccount(2L) } returns linked
-        val januaryEnd = LocalDate.of(2024, 1, 21).atStartOfDay(zone).toInstant()
+        val januaryEnd = LocalDate.of(2024, 1, 21)
         coEvery {
             transactionRepository.sumOwnMovements(eq(1L), any(), match { it <= januaryEnd }, eq(eur))
         } returns BigDecimal.ZERO

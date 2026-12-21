@@ -88,7 +88,7 @@ class MonthWidgetDataLoader @Inject constructor(
         convert: Boolean,
         rates: RateTable,
     ): Pair<BigDecimal, Boolean> {
-        val windows = DashboardWindows.around(today, clock.zone)
+        val windows = DashboardWindows.around(today)
         if (!convert) {
             val total = transactionRepository
                 .observeStatsSpendTotal(windows.monthStart, windows.todayEnd, currency)

@@ -63,9 +63,8 @@ data class FilteredTransactionsUiState(
  * predicate mirrors the statistics queries (primary currency, excluded and
  * pending skipped, spend-only rows for an account drill-down), so the list and
  * its totals always agree with the tapped figure; the dashboard drill-downs
- * keep the cash view. Loading is windowed in SQL: the local-date bounds are
- * widened by one day per side to cover rows recorded in other offsets, and
- * the engine's per-day match does the exact cut.
+ * keep the cash view. Loading is windowed in SQL on the movements' own local
+ * day, the same day the engine and the statistics go by (ADR 7).
  */
 @Suppress("LongParameterList") // The route plus the DI graph of the aggregates the list resolves.
 @HiltViewModel(assistedFactory = FilteredTransactionsViewModel.Factory::class)
@@ -120,8 +119,8 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         // otherwise, which is what a counterparty's history is.
         window?.let {
             transactionRepository.observeTransactionsBetween(
-                start = it.start.minusDays(1).atStartOfDay(clock.zone).toInstant(),
-                end = it.endInclusive.plusDays(2).atStartOfDay(clock.zone).toInstant(),
+                start = it.start,
+                endExclusive = it.endInclusive.plusDays(1),
             )
         } ?: transactionRepository.observeTransactions(),
         accountRepository.observeAccountsWithBalance(),

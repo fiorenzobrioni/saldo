@@ -17,6 +17,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
@@ -100,8 +101,8 @@ class TransactionDaoStatsTest {
         isPending = pending,
     )
 
-    private val windowStart = instantOf(2026, 1, 1).toEpochMilli()
-    private val windowEnd = instantOf(2026, 12, 31).toEpochMilli()
+    private val windowStart = LocalDate.of(2026, 1, 1).toEpochDay()
+    private val windowEnd = LocalDate.of(2027, 1, 1).toEpochDay()
 
     @Test
     fun monthlyTotalsExcludeTransfersAdjustmentsPendingAndFlagged() = runBlocking {

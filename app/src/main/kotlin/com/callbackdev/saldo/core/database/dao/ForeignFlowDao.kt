@@ -27,66 +27,73 @@ interface ForeignFlowDao {
     /**
      * Foreign twin of [TransactionDao.observeDashboardTotals]: the same seven window sums,
      * broken down per (currency, local day). Bounded by the widest window
-     * (`previousStart` to `todayEnd`: every month figure is month-to-date, a
+     * (the previous month's start through today: every month figure is month-to-date, a
      * future-dated movement waits for its day); a bucket outside a given
      * sub-window contributes zero to that column, exactly like the CASE in the twin.
      */
-    @Suppress("LongParameterList") // One instant per window boundary; a DAO cannot take a POJO.
+    @Suppress("LongParameterList") // One day per window boundary; a DAO cannot take a POJO.
     @Query(
         """
         SELECT t.currency AS currency,
             (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 AS epochDay,
             SUM(
                 CASE WHEN t.type = 'EXPENSE'
-                    AND t.timestampEpochMilli >= :todayStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :todayStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS todaySpendMinor,
             SUM(
                 CASE WHEN t.type = 'INCOME'
-                    AND t.timestampEpochMilli >= :todayStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :todayStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS todayIncomeMinor,
             SUM(
                 CASE WHEN t.type = 'EXPENSE'
-                    AND t.timestampEpochMilli >= :monthStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthSpendMinor,
             SUM(
                 CASE WHEN t.type = 'INCOME'
-                    AND t.timestampEpochMilli >= :monthStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthIncomeMinor,
             SUM(
                 CASE WHEN t.type = 'EXPENSE'
-                    AND t.timestampEpochMilli >= :monthStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthToDateSpendMinor,
             SUM(
                 CASE WHEN t.type = 'EXPENSE' AND t.recurringRuleId IS NULL
                     AND a.isIncludedInTotal = 1
-                    AND t.timestampEpochMilli >= :monthStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthToDateNonRecurringSpendMinor,
             SUM(
                 CASE WHEN t.type = 'EXPENSE'
-                    AND t.timestampEpochMilli >= :previousStart
-                    AND t.timestampEpochMilli < :previousToDateEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :previousStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :previousEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS previousToDateSpendMinor
         FROM transactions t
         INNER JOIN accounts a ON a.id = t.accountId
         WHERE t.isPending = 0 AND t.currency <> :currency AND t.type IN ('EXPENSE', 'INCOME')
             AND a.isArchived = 0
-            AND t.timestampEpochMilli >= :previousStart AND t.timestampEpochMilli < :todayEnd
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :previousStartEpochDay
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
         GROUP BY t.currency, epochDay
         """,
     )
     fun observeForeignDashboardFlows(
-        todayStart: Long,
-        todayEnd: Long,
-        monthStart: Long,
-        previousStart: Long,
-        previousToDateEnd: Long,
+        todayStartEpochDay: Long,
+        todayEndEpochDayExclusive: Long,
+        monthStartEpochDay: Long,
+        previousStartEpochDay: Long,
+        previousEndEpochDayExclusive: Long,
         currency: String,
     ): Flow<List<ForeignDashboardFlowsRow>>
 
@@ -104,13 +111,14 @@ interface ForeignFlowDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency <> :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY categoryId, currency, epochDay
         """,
     )
     fun observeForeignCategoryTotals(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): Flow<List<ForeignCategoryDayRow>>
 
@@ -125,13 +133,14 @@ interface ForeignFlowDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency <> :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY accountId, currency, epochDay
         """,
     )
     fun observeForeignAccountSpendTotals(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): Flow<List<ForeignAccountDayRow>>
 
@@ -156,13 +165,14 @@ interface ForeignFlowDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency <> :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY currency, epochDay
         """,
     )
     fun observeForeignMonthlyTotals(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): Flow<List<ForeignMonthlyDayRow>>
 
@@ -177,13 +187,14 @@ interface ForeignFlowDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency <> :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY currency
         """,
     )
     fun observeOtherCurrencyCounts(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): Flow<List<CurrencyCountRow>>
 
@@ -204,13 +215,14 @@ interface ForeignFlowDao {
             AND t.isExcludedFromStats = 0
             AND t.isPending = 0
             AND a.isIncludedInBudget = 1
-            AND t.timestampEpochMilli >= :startMillis AND t.timestampEpochMilli < :endMillis
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY t.currency, epochDay
         """,
     )
     fun observeSpendByCurrencyDay(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
     ): Flow<List<SpendCurrencyDayRow>>
 
     /** One-shot variant of [observeSpendByCurrencyDay] for the budget threshold check. */
@@ -225,13 +237,14 @@ interface ForeignFlowDao {
             AND t.isExcludedFromStats = 0
             AND t.isPending = 0
             AND a.isIncludedInBudget = 1
-            AND t.timestampEpochMilli >= :startMillis AND t.timestampEpochMilli < :endMillis
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY t.currency, epochDay
         """,
     )
     suspend fun getSpendByCurrencyDay(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
     ): List<SpendCurrencyDayRow>
 
     /**
@@ -250,13 +263,14 @@ interface ForeignFlowDao {
             AND t.isExcludedFromStats = 0
             AND t.isPending = 0
             AND a.isIncludedInBudget = 1
-            AND t.timestampEpochMilli >= :startMillis AND t.timestampEpochMilli < :endMillis
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY t.categoryId, t.currency, epochDay
         """,
     )
     fun observeCategorySpendByCurrencyDay(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
     ): Flow<List<CategorySpendCurrencyDayRow>>
 
     /** One-shot variant of [observeCategorySpendByCurrencyDay] for the budget threshold check. */
@@ -272,12 +286,13 @@ interface ForeignFlowDao {
             AND t.isExcludedFromStats = 0
             AND t.isPending = 0
             AND a.isIncludedInBudget = 1
-            AND t.timestampEpochMilli >= :startMillis AND t.timestampEpochMilli < :endMillis
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY t.categoryId, t.currency, epochDay
         """,
     )
     suspend fun getCategorySpendByCurrencyDay(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
     ): List<CategorySpendCurrencyDayRow>
 }

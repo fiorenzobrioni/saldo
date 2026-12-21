@@ -60,7 +60,7 @@ class CheckBudgetThresholdsUseCase @Inject constructor(
         if (budgets.isEmpty()) return emptyList()
         val today = LocalDate.now(clock)
         val month = YearMonth.from(today)
-        val windows = DashboardWindows.around(today, clock.zone)
+        val windows = DashboardWindows.around(today)
         // The alert must agree with the budget card (ADR 40): with conversion
         // on, each budget's spend converts every movement into the budget's
         // currency at the rate of its own day, exactly like the progress join.

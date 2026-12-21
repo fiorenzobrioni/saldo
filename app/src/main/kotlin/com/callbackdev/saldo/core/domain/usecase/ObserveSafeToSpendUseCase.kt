@@ -88,7 +88,7 @@ class ObserveSafeToSpendUseCase @Inject constructor(
         conversion: ConversionState = ConversionState.INACTIVE,
     ): Flow<SafeToSpend?> {
         val today = LocalDate.now(clock)
-        val windows = DashboardWindows.around(today, clock.zone)
+        val windows = DashboardWindows.around(today)
         val rates = if (conversion.active) conversion.rates else RateTable.EMPTY
         // The spend leg mirrors the budget card: single-currency total when
         // conversion is off, per-(currency, day) rows converted at the rate
@@ -191,8 +191,8 @@ class ObserveSafeToSpendUseCase @Inject constructor(
             .filter { transaction ->
                 transaction.type == TransactionType.EXPENSE &&
                     transaction.accountId !in budgetExcludedAccountIds &&
-                    transaction.timestamp >= windows.monthStart &&
-                    transaction.timestamp < windows.monthEnd
+                    transaction.localDate >= windows.monthStart &&
+                    transaction.localDate < windows.monthEnd
             }
             // Signed convention: pending expenses are negative, like confirmed ones.
             .fold(BigDecimal.ZERO) { acc, transaction ->

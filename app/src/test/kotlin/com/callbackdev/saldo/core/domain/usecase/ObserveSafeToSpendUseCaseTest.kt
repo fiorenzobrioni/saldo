@@ -43,7 +43,7 @@ class ObserveSafeToSpendUseCaseTest {
     private val accountRepository = mockk<AccountRepository>()
 
     /** The `[start, end)` window the spend leg was asked for, captured per run. */
-    private val spendWindow = mutableListOf<Instant>()
+    private val spendWindow = mutableListOf<LocalDate>()
 
     private fun useCase(
         budgets: List<Budget> = listOf(overallBudget("500.00")),
@@ -171,8 +171,8 @@ class ObserveSafeToSpendUseCaseTest {
         useCase(totalSpend = BigDecimal("-200.00")).invoke(eur).first()
 
         // 12 July 2026 in Europe/Rome: the window is [1 July, 13 July).
-        assertEquals(LocalDate.of(2026, 7, 1).atStartOfDay(zone).toInstant(), spendWindow[0])
-        assertEquals(LocalDate.of(2026, 7, 13).atStartOfDay(zone).toInstant(), spendWindow[1])
+        assertEquals(LocalDate.of(2026, 7, 1), spendWindow[0])
+        assertEquals(LocalDate.of(2026, 7, 13), spendWindow[1])
     }
 
     @Test
@@ -192,6 +192,22 @@ class ObserveSafeToSpendUseCaseTest {
         assertEquals(BigDecimal("80.00"), safeToSpend.futureCommitted)
         // 500 - 200 - 80
         assertEquals(BigDecimal("220.00"), safeToSpend.remaining)
+    }
+
+    @Test
+    fun `a movement written in another timezone is committed in the month of its own day`() = runTest {
+        // 21:00 on July 31st in New York is already August in Rome, and 05:00
+        // on August 1st in Tokyo is still July there: each keeps its own day.
+        fun written(amount: String, at: LocalDateTime, offset: ZoneOffset) =
+            futureExpense(amount, at.toLocalDate()).copy(timestamp = at.toInstant(offset), zoneOffset = offset)
+        val safeToSpend = useCase(
+            future = listOf(
+                written("-40.00", LocalDateTime.of(2026, 7, 31, 21, 0), ZoneOffset.ofHours(-4)),
+                written("-90.00", LocalDateTime.of(2026, 8, 1, 5, 0), ZoneOffset.ofHours(9)),
+            ),
+        ).invoke(eur).first()!!
+
+        assertEquals(BigDecimal("40.00"), safeToSpend.futureCommitted)
     }
 
     @Test

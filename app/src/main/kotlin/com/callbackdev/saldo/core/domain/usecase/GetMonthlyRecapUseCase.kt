@@ -10,8 +10,6 @@ import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.time.Clock
-import java.time.Instant
 import java.time.YearMonth
 import java.util.Currency
 import javax.inject.Inject
@@ -26,13 +24,12 @@ import javax.inject.Inject
  */
 class GetMonthlyRecapUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
-    private val clock: Clock,
 ) {
 
     suspend operator fun invoke(month: YearMonth, currency: Currency): MonthlyRecap {
-        val start = month.startInstant()
-        val end = month.plusMonths(1).startInstant()
-        val previousStart = month.minusMonths(1).startInstant()
+        val start = month.atDay(1)
+        val end = month.plusMonths(1).atDay(1)
+        val previousStart = month.minusMonths(1).atDay(1)
 
         val totals = transactionRepository.getStatsPeriodTotals(start, end, currency)
         val categoryTotals = transactionRepository.getCategoryTotals(start, end, currency)
@@ -77,9 +74,6 @@ class GetMonthlyRecapUseCase @Inject constructor(
             savingsRatePercent = savingsRatePercent(expenseTotal, incomeTotal),
         )
     }
-
-    private fun YearMonth.startInstant(): Instant =
-        atDay(1).atStartOfDay(clock.zone).toInstant()
 
     /**
      * Categories with positive net spend, biggest first, capped at

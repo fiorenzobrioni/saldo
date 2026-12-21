@@ -39,7 +39,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 | 4 | Ricorrenze: generazione via WorkManager + catch-up all'avvio dell'app | Copre device spenti/Doze; WorkManager da solo non basta |
 | 5 | Backup = export JSON versionato (schema con `version`); la destinazione la sceglie l'utente (ADR 13 e 17) | Più robusto di copiare il file .db tra versioni di schema Room; restore = import |
 | 6 | Package-by-feature in modulo singolo `:app` per il MVP | Multi-modulo solo se/quando i tempi di build lo giustificano |
-| 7 | Date: `Instant` UTC + offset salvato | Raggruppamenti giornalieri corretti anche cambiando timezone |
+| 7 | Date: `Instant` UTC + offset salvato. Il giorno di un movimento è quello del suo offset, ovunque: nella lista, nei raggruppamenti e nelle finestre di periodo (statistiche, Dashboard, budget, recap, estratto carta), che sono intervalli di giorni e non di istanti (precisato il 21 dicembre 2026) | Raggruppamenti giornalieri corretti anche cambiando timezone; un movimento conta nel periodo del giorno sotto cui è elencato |
 | 8 | Statistiche escludono TRANSFER e ADJUSTMENT a livello di query | Regola di dominio, non filtro UI |
 | 9 | min SDK 33 (Android 13) | Dynamic color e `POST_NOTIFICATIONS` con un solo code path; niente fallback né supporto device legacy |
 | 10 | Export Google Sheets rimandato alla roadmap v2.0 | Lo scope OAuth `spreadsheets` è "sensitive" e richiede la verifica Google: fuori dal percorso critico del MVP |
@@ -331,4 +331,4 @@ Funziona offline, stringhe IT + EN, stati empty/loading/error gestiti, accessibi
 
 > Bug noti **da risolvere**. I bug risolti si rimuovono da qui: la loro storia sta nel devlog e nel messaggio del commit che li chiude, non in questo elenco.
 
-- [ ] **Movimenti scritti in un altro fuso contati nel periodo sbagliato** (revisione dei fusi orari, 18 ottobre 2026). Il giorno di un movimento è quello del suo offset salvato (ADR 7) nella lista, nel dettaglio delle statistiche (`FilteredTransactionsViewModel`) e nelle query per giorno, ma le finestre di periodo delle statistiche, della dashboard e dei budget sono istanti calcolati nel fuso di oggi (`atStartOfDay(clock.zone)`). Esempio: una spesa scritta a New York alle 21:00 del 31 ottobre (UTC-4) è del 31 ottobre in lista, ma tornati a Roma è l'1 novembre alle 02:00 e conta nelle statistiche di novembre; il dettaglio di ottobre la mostra, il totale di ottobre no. Con l'ora legale da sola non succede (gli offset vengono dallo stesso fuso). Correzione proposta: filtrare per giorno locale (`(timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400`, l'espressione già usata dalle query per giorno) invece che per istante, in tutte le query a finestra: un cambiamento di molte query, da decidere prima.
+Nessuno aperto.

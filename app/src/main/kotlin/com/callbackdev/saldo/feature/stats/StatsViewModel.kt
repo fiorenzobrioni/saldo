@@ -92,16 +92,15 @@ class StatsViewModel @Inject constructor(
             val currency = primaryCurrency(inputs.accounts, inputs.currencyOverride)
             val conversion = inputs.conversion
             val rates = if (conversion.active) conversion.rates else RateTable.EMPTY
-            val zone = clock.zone
             val range = inputs.period.dateRange(inputs.today)
-            val periodStart = range.start.atStartOfDay(zone).toInstant()
-            val periodEnd = range.endInclusive.plusDays(1).atStartOfDay(zone).toInstant()
+            val periodStart = range.start
+            val periodEnd = range.endInclusive.plusDays(1)
             val months = trailingMonths(YearMonth.from(inputs.today))
-            val trendStart = months.first().atDay(1).atStartOfDay(zone).toInstant()
+            val trendStart = months.first().atDay(1)
             // The trend's last month is the current one and stops at today: a
             // future-dated movement joins the bars on its day, not before
             // (ADR 36), the same rule the period range applies.
-            val trendEnd = inputs.today.plusDays(1).atStartOfDay(zone).toInstant()
+            val trendEnd = inputs.today.plusDays(1)
             // Every aggregate collapses with its foreign residue right away
             // (ADR 40); with conversion off the residues are constants and
             // each merge is the identity, i.e. the pre-conversion figures.

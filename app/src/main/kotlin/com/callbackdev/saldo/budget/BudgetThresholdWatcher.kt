@@ -50,7 +50,7 @@ class BudgetThresholdWatcher @Inject constructor(
                     if (currencyCodes.isEmpty()) return@flatMapLatest emptyFlow()
                     // The window only triggers; a stale one past midnight just
                     // fires a check that recomputes its own fresh window.
-                    val windows = DashboardWindows.around(LocalDate.now(clock), clock.zone)
+                    val windows = DashboardWindows.around(LocalDate.now(clock))
                     combine(currencyCodes.map { code -> spendSignal(windows, code) }) { }
                 }
                 .debounce(DEBOUNCE_MILLIS)

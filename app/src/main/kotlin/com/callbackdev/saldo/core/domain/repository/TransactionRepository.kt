@@ -29,7 +29,14 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Currency
 
-/** Read/write access to movements and their statistical aggregates. */
+/**
+ * Read/write access to movements and their statistical aggregates.
+ *
+ * A period is always a range of local days, `[start, endExclusive)`, matched
+ * against each movement's own day (the offset stored with it, ADR 7). Only the
+ * `since` cutoffs of the habit lookups are instants: they bound how far back a
+ * heuristic reads and no figure depends on them.
+ */
 @Suppress("TooManyFunctions") // A data-access interface naturally has many queries.
 interface TransactionRepository {
 
@@ -57,79 +64,79 @@ interface TransactionRepository {
     /** Records [date] as the movement date already reminded about. */
     suspend fun updateReminderWatermark(transactionId: Long, date: LocalDate)
 
-    /** Movements whose instant is in `[start, end)`, most recent first. */
-    fun observeTransactionsBetween(start: Instant, end: Instant): Flow<List<Transaction>>
+    /** Movements whose own local day is in `[start, endExclusive)`, most recent first. */
+    fun observeTransactionsBetween(start: LocalDate, endExclusive: LocalDate): Flow<List<Transaction>>
 
     /** Movements that touch [accountId] as source or transfer destination. */
     fun observeTransactionsForAccount(accountId: Long): Flow<List<Transaction>>
 
     /**
-     * Per-category totals for expenses and incomes in `[start, end)`, restricted
+     * Per-category totals for expenses and incomes in `[start, endExclusive)`, restricted
      * to [currency]. Transfers and adjustments are excluded at query level
      * (PLANNING ADR 8), as are movements flagged out of statistics.
      */
     fun observeCategoryTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<CategoryTotal>>
 
     /**
-     * Per-month expense/income totals in `[start, end)` (the movement's own
+     * Per-month expense/income totals in `[start, endExclusive)` (the movement's own
      * local month, ADR 7), restricted to [currency]. Statistics rules: refunds
      * net the spend instead of counting as income; transfers, adjustments,
      * excluded-from-stats and pending movements never count.
      */
     fun observeMonthlyTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<MonthlyTotal>>
 
     /**
-     * Per-account signed spend totals in `[start, end)`, restricted to
+     * Per-account signed spend totals in `[start, endExclusive)`, restricted to
      * [currency], with the same statistics rules as [observeMonthlyTotals].
      */
     fun observeAccountSpendTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<AccountTotal>>
 
     /**
-     * Total signed spend in `[start, end)`, restricted to [currency], with the
+     * Total signed spend in `[start, endExclusive)`, restricted to [currency], with the
      * same statistics rules as [observeMonthlyTotals] (expenses negative,
      * refunds netting them). Zero when nothing matches. Drives overall budget
      * progress; unlike [observeDashboardTotals] this is not a cash figure.
      */
     fun observeStatsSpendTotal(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<BigDecimal>
 
     /** One-shot variant of [observeStatsSpendTotal] for the budget threshold check. */
     suspend fun getStatsSpendTotal(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): BigDecimal
 
     /**
-     * Per-category signed spend totals in `[start, end)`, restricted to
+     * Per-category signed spend totals in `[start, endExclusive)`, restricted to
      * [currency]: expenses plus their refunds only, so pure incomes in a BOTH
      * category never offset its budget. Drives category budget progress.
      */
     fun observeCategorySpendTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<CategoryTotal>>
 
     /** One-shot variant of [observeCategorySpendTotals] for the budget threshold check. */
     suspend fun getCategorySpendTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): List<CategoryTotal>
 
@@ -159,41 +166,41 @@ interface TransactionRepository {
     fun observeNetChangeBefore(currency: Currency, start: LocalDate): Flow<BigDecimal>
 
     /**
-     * One-shot statistics totals of `[start, end)` in [currency]: same rules
+     * One-shot statistics totals of `[start, endExclusive)` in [currency]: same rules
      * as [observeMonthlyTotals], without the per-month grouping. Zeros when
      * nothing matches. Feeds the monthly recap.
      */
     suspend fun getStatsPeriodTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): StatsPeriodTotals
 
     /** One-shot twin of [observeCategoryTotals], for the monthly recap. */
     suspend fun getCategoryTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): List<CategoryTotal>
 
     /**
-     * The single biggest expense of `[start, end)` in [currency] under
+     * The single biggest expense of `[start, endExclusive)` in [currency] under
      * statistics rules; null when the period has no expenses.
      */
     suspend fun getBiggestExpense(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Transaction?
 
     /**
      * Per-local-day movement count and signed spend (statistics rules) in
-     * `[start, end)`, days without movements absent. Feeds the recap's
+     * `[start, endExclusive)`, days without movements absent. Feeds the recap's
      * busiest-day figure.
      */
     suspend fun getDailyActivity(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): List<DailyActivity>
 
@@ -202,8 +209,8 @@ interface TransactionRepository {
      * rules; zero when none. Feeds the monthly recap.
      */
     suspend fun getRecurringSpendTotal(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): BigDecimal
 
@@ -304,35 +311,35 @@ interface TransactionRepository {
 
     /**
      * Signed sum of an account's own movements (source side only) in
-     * `[start, end)`, in [currency], confirmed movements only. With
+     * `[start, endExclusive)`, in [currency], confirmed movements only. With
      * [sumIncomingTransfers] it drives the credit card statement: charges on one
      * side, payments received on the other.
      */
     suspend fun sumOwnMovements(
         accountId: Long,
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): BigDecimal
 
     /**
-     * Positive sum of the transfer legs landing in [accountId] in `[start, end)`,
+     * Positive sum of the transfer legs landing in [accountId] in `[start, endExclusive)`,
      * in [currency], confirmed movements only: for a credit card, the payments
      * it received, whether posted by a settlement or transferred by hand.
      */
     suspend fun sumIncomingTransfers(
         accountId: Long,
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): BigDecimal
 
     /**
-     * How many movements in `[start, end)` the statistics skip only because
+     * How many movements in `[start, endExclusive)` the statistics skip only because
      * they are not in [currency]. Feeds the notice that tells the user the
      * charts are not showing everything the period holds.
      */
-    fun observeOtherCurrencyCount(start: Instant, end: Instant, currency: Currency): Flow<Int>
+    fun observeOtherCurrencyCount(start: LocalDate, endExclusive: LocalDate, currency: Currency): Flow<Int>
 
     /** Number of movements labelled with [categoryId]. */
     suspend fun countForCategory(categoryId: Long): Int
@@ -383,29 +390,29 @@ interface TransactionRepository {
 
     /** Foreign twin of [observeCategoryTotals], per (category, currency, local day). */
     fun observeForeignCategoryTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<ForeignCategoryDayTotal>>
 
     /** Foreign twin of [observeAccountSpendTotals], per (account, currency, local day). */
     fun observeForeignAccountSpendTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<ForeignAccountDayTotal>>
 
     /** Foreign twin of [observeMonthlyTotals], per (currency, local day). */
     fun observeForeignMonthlyTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<ForeignMonthlyDayTotal>>
 
     /** [observeOtherCurrencyCount] broken down per currency. */
     fun observeOtherCurrencyCounts(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<CurrencyMovementCount>>
 
@@ -414,20 +421,20 @@ interface TransactionRepository {
      * included: one subscription serves every budget whatever its currency.
      * Same filters as [observeStatsSpendTotal].
      */
-    fun observeSpendByCurrencyDay(start: Instant, end: Instant): Flow<List<SpendDayTotal>>
+    fun observeSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<SpendDayTotal>>
 
     /** One-shot variant of [observeSpendByCurrencyDay] for the budget threshold check. */
-    suspend fun getSpendByCurrencyDay(start: Instant, end: Instant): List<SpendDayTotal>
+    suspend fun getSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): List<SpendDayTotal>
 
     /** Per-category twin of [observeSpendByCurrencyDay]. */
     fun observeCategorySpendByCurrencyDay(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
     ): Flow<List<CategorySpendDayTotal>>
 
     /** One-shot variant of [observeCategorySpendByCurrencyDay]. */
     suspend fun getCategorySpendByCurrencyDay(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
     ): List<CategorySpendDayTotal>
 }

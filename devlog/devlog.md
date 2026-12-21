@@ -14,6 +14,26 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-21 - Il periodo di un movimento è quello del suo giorno, in ogni fuso (2.4.6)
+
+**Fatto:** chiuso il bug dei fusi orari aperto il 18 ottobre 2026, l'unico in «Bug conosciuti». Una spesa scritta a New York la sera del 31 ottobre era in ottobre nella lista e in novembre nelle cifre, una volta tornati a Roma. Ora tutte le finestre di periodo sono intervalli di giorni locali del movimento, non di istanti nel fuso del telefono: statistiche, Dashboard, budget e soglie, «Spendibile oggi», recap, estratto della carta, widget del mese e le query gemelle per le valute estere.
+
+**Decisioni:**
+
+- Il repository prende `LocalDate` e non più `Instant` per ogni periodo, quindi una finestra di istanti non si può più passare per errore. `DashboardWindows` non ha più bisogno del fuso.
+- «Spendibile oggi» filtrava in memoria con gli stessi istanti: anche lì conta il giorno del movimento.
+- Restano istanti solo i limiti `since` delle euristiche (categorie più usate, suggerimento dalla descrizione, ricerca di ricorrenze): dicono quanto indietro leggere, e nessuna cifra ne dipende.
+- Nessun cambio di schema. Il piano di SQLite, misurato su 20.000 movimenti, è lo stesso di prima per gli aggregati provati, che usano gli indici su valuta, tipo o conto. Solo `observeBetween` usava l'indice temporale: tiene accanto un limite largo sull'istante, un giorno in più per lato, e resta a 0,4 ms invece di 5.
+- L'ADR 7 ora dice che la regola vale anche per le finestre di periodo.
+
+**Conseguenza sui dati esistenti:** chi ha movimenti scritti in un altro fuso vicino alla mezzanotte può vedere cambiare le cifre di un mese passato, che ora coincidono con la lista. I saldi non cambiano.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1153 test. Nuovo `LocalDayWindowsTest` (Robolectric con Room vero, quindi gira in CI): una spesa a New York e una a Tokyo a cavallo del mese, e ogni cifra confrontata con la lista. I test strumentati dei DAO sono aggiornati e compilano; quelli toccati sono stati eseguiti qui su Robolectric da una copia temporanea, non su un emulatore. Non provato su telefono.
+
+**Prossimo:** la Fase 25 o la Fase 24, a scelta del committente. La 24 parte da finestre già espresse in giorni.
+
+---
+
 ## 2026-12-17 - Tolti i nomi dei progetti annullati (committente)
 
 **Fatto:** tre progetti della serie sono annullati e i loro repository cancellati; il committente ha chiesto di togliere i riferimenti rimasti nei repository vivi. In `PLANNING.md` le decisioni 46 e 47 non li nominano più: la 47 dice «le app sorelle», la 46 «un'app sorella». Nessun file di codice cambia.
