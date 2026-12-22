@@ -205,8 +205,8 @@ data object GuideRoute : NavKey
  * exactly as relevant as yesterday's.
  *
  * [statsScope] restricts the list to what the statistics queries counted
- * (primary currency, excluded-from-stats skipped, spend-only rows for an
- * account drill-down), so the list always agrees with the tapped figure;
+ * (primary currency and converted foreign movements, excluded-from-stats
+ * skipped, spend-only rows for an account drill-down), so the list always agrees with the tapped figure;
  * the dashboard's today/month drill-downs keep the cash view instead.
  * [uncategorizedOnly] narrows to movements without a category (the ring's
  * uncategorized slice). [counterparty] narrows to one person (ADR 34).
@@ -221,9 +221,9 @@ data class FilteredTransactionsRoute(
     val statsScope: Boolean = false,
     val uncategorizedOnly: Boolean = false,
     /**
-     * Inverts the currency test of [statsScope]: the list shows exactly the
-     * movements the statistics left out for being in another currency. Backs
-     * the "not included" notice on the statistics screen.
+     * Inverts the currency test of [statsScope]: the list shows only the
+     * movements in another currency, converted or not. Backs both currency
+     * notices on the statistics screen.
      */
     val otherCurrenciesOnly: Boolean = false,
 ) : NavKey

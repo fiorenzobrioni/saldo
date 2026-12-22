@@ -345,6 +345,4 @@ Funziona offline, stringhe IT + EN, stati empty/loading/error gestiti, accessibi
 
 > Bug noti **da risolvere**. I bug risolti si rimuovono da qui: la loro storia sta nel devlog e nel messaggio del commit che li chiude, non in questo elenco.
 
-Trovato il 22 dicembre 2026 rileggendo tutto il codice. Da decidere, prima che da correggere:
-
-- [ ] **Con la conversione attiva, l'elenco aperto da una fetta o da un conto nelle Statistiche non contiene i movimenti in valuta estera che la cifra comprende.** La KDoc di `FilteredTransactionsViewModel` promette che elenco e cifra coincidono. I movimenti esteri si raggiungono dalla riga "convertiti", tutti insieme. Dal codice.
+- [ ] **Nelle Statistiche, con la conversione attiva, la riga dei movimenti "non conteggiati" apre anche quelli convertiti.** Le due righe sulle valute (convertiti e non conteggiati) portano allo stesso elenco, `otherCurrenciesOnly`: con dollari convertiti e una valuta fuori dal paniere BCE, la riga dice 1 movimento e l'elenco ne mostra di più. Trovato il 22 dicembre 2026, dal codice.

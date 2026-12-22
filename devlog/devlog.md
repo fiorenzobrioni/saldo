@@ -14,6 +14,18 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-22 - L'elenco aperto dalle Statistiche comprende i movimenti convertiti (2.4.11)
+
+**Fatto:** con la conversione attiva, l'elenco aperto da una categoria, da un conto o da un mese comprende i movimenti in valuta estera che la cifra toccata conta. Prima li ometteva, e un conto in valuta estera si apriva vuoto. Fuori restano quelli senza un tasso, come nella cifra.
+
+**Decisioni:** il totale dell'elenco è uno solo, nella valuta principale e segnato con "≈" se contiene stime. Converte la somma di ogni giorno, come le Statistiche, e non un movimento alla volta: gli arrotondamenti altrimenti lo allontanerebbero di qualche centesimo. L'elenco "Altre valute" e quello dei Movimenti tengono ogni valuta per conto suo.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1228 test di cui 14 saltati. Un test confronta il totale dell'elenco con la cifra calcolata dalle Statistiche, su importi scelti perché l'arrotondamento per movimento darebbe un centesimo in più. Non provato su telefono.
+
+**Prossimo:** in «Bug conosciuti» c'è una voce nuova sulla riga dei movimenti non conteggiati. Resta aperta la verifica su telefono della Fase 24.
+
+---
+
 ## 2026-12-22 - I quindici bug della review (2.4.10)
 
 **Fatto:** corretti i quindici bug trovati rileggendo il codice alla 2.4.9, ognuno con i suoi test.

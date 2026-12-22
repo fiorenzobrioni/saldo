@@ -299,13 +299,13 @@ internal fun FilteredTotalsBar(
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.dashboard_stat_expenses) + " " +
+                        text = stringResource(R.string.dashboard_stat_expenses) + " " + total.estimateMark +
                             MoneyFormatter.format(total.expenses, total.currency),
                         style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                         color = MaterialTheme.moneyColors.expense,
                     )
                     Text(
-                        text = stringResource(R.string.dashboard_stat_incomes) + " " +
+                        text = stringResource(R.string.dashboard_stat_incomes) + " " + total.estimateMark +
                             MoneyFormatter.formatSigned(total.incomes, total.currency),
                         style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                         color = MaterialTheme.moneyColors.income,
@@ -316,13 +316,16 @@ internal fun FilteredTotalsBar(
     }
 }
 
+/** "≈" when converted foreign movements are in the figures (ADR 40). */
+private val FilteredTotal.estimateMark: String get() = if (isEstimated) "≈ " else ""
+
 @Composable
 private fun NetText(total: FilteredTotal, modifier: Modifier = Modifier) {
     val net = total.net
     Text(
         text = stringResource(
             R.string.filter_total_net,
-            MoneyFormatter.formatSigned(net, total.currency),
+            total.estimateMark + MoneyFormatter.formatSigned(net, total.currency),
         ),
         style = MaterialTheme.typography.titleSmall.tabularNumbers(),
         color = when {

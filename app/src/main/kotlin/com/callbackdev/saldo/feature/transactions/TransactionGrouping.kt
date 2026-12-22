@@ -1,7 +1,11 @@
 package com.callbackdev.saldo.feature.transactions
 
+import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
+import com.callbackdev.saldo.core.domain.rates.CurrencyConverter
+import com.callbackdev.saldo.core.domain.rates.RateTable
 import java.math.BigDecimal
+import java.util.Currency
 
 /**
  * Day-grouping and totals of a list of movements, shared by the ledger tab and
@@ -45,6 +49,49 @@ internal fun filteredTotals(items: List<TransactionListItem>): List<FilteredTota
         )
     }
     .sortedBy { it.currency.currencyCode }
+
+/**
+ * The whole view as one total in [currency], foreign movements converted: what
+ * a statistics figure adds up to. It sums and rounds the way the statistics do
+ * ([com.callbackdev.saldo.core.domain.rates.ConvertedAggregates]: one bucket
+ * per currency and day, refunds netted into the spend), so the net matches the
+ * figure to the cent instead of drifting by a rounding per movement. The
+ * expenses and incomes split follows the sign, like [filteredTotals].
+ */
+internal fun convertedTotals(
+    items: List<TransactionListItem>,
+    currency: Currency,
+    rates: RateTable,
+): List<FilteredTotal> {
+    val buckets = items
+        .map { it.transaction }
+        .filter { it.type.isSpendingOrIncome }
+        .groupBy { it.currency to it.localDate }
+        .mapNotNull { (key, bucket) ->
+            val (from, day) = key
+            fun converted(part: List<Transaction>): BigDecimal? = CurrencyConverter
+                .convertOn(part.sumOf { it.amount }, from, currency, day, rates)?.amount
+            val (income, spend) = bucket.partition { it.type == TransactionType.INCOME && !it.isRefund }
+            val net = converted(spend)?.add(converted(income) ?: return@mapNotNull null)
+                ?: return@mapNotNull null
+            val positive = converted(bucket.filter { it.amount.signum() > 0 }) ?: return@mapNotNull null
+            FilteredTotal(
+                currency = currency,
+                expenses = net.subtract(positive),
+                incomes = positive,
+                isEstimated = from != currency,
+            )
+        }
+    if (buckets.isEmpty()) return emptyList()
+    return listOf(
+        FilteredTotal(
+            currency = currency,
+            expenses = buckets.sumOf { it.expenses },
+            incomes = buckets.sumOf { it.incomes },
+            isEstimated = buckets.any { it.isEstimated },
+        ),
+    )
+}
 
 private val TransactionType.isSpendingOrIncome: Boolean
     get() = this == TransactionType.EXPENSE || this == TransactionType.INCOME

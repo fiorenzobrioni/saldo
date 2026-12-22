@@ -17,6 +17,7 @@ import com.callbackdev.saldo.feature.transactions.FilteredTotal
 import com.callbackdev.saldo.feature.transactions.TransactionDayGroup
 import com.callbackdev.saldo.feature.transactions.TransactionListItem
 import com.callbackdev.saldo.feature.transactions.buildDayGroups
+import com.callbackdev.saldo.feature.transactions.convertedTotals
 import com.callbackdev.saldo.feature.transactions.countervalueIn
 import com.callbackdev.saldo.feature.transactions.filter.DatePreset
 import com.callbackdev.saldo.feature.transactions.filter.TransactionFilterEngine
@@ -60,10 +61,11 @@ data class FilteredTransactionsUiState(
  * Movements behind a tapped chart element: the route's window (and optional
  * category/account) seeds a [TransactionFilters] evaluated by the same engine
  * as the ledger tab. With [FilteredTransactionsRoute.statsScope] set, an extra
- * predicate mirrors the statistics queries (primary currency, excluded and
- * pending skipped, spend-only rows for an account drill-down), so the list and
- * its totals always agree with the tapped figure; the dashboard drill-downs
- * keep the cash view. Loading is windowed in SQL on the movements' own local
+ * predicate mirrors the statistics queries (primary currency plus the foreign
+ * movements a rate converts, ADR 40; excluded and pending skipped, spend-only
+ * rows for an account drill-down) and the total is converted like theirs, so
+ * the list and its total always agree with the tapped figure; the dashboard
+ * drill-downs keep the cash view. Loading is windowed in SQL on the movements' own local
  * day, the same day the engine and the statistics go by (ADR 7).
  */
 @Suppress("LongParameterList") // The route plus the DI graph of the aggregates the list resolves.
@@ -137,7 +139,7 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         val compiled = TransactionFilterEngine.compile(filters, today, DayOfWeek.MONDAY)
         val filtered = transactions
             .filter { transaction ->
-                matchesStatsScope(transaction, currency) &&
+                matchesStatsScope(transaction, currency, rates) &&
                     compiled.matches(
                         transaction = transaction,
                         localDate = transaction.localDate,
@@ -163,7 +165,13 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
             isOtherCurrencies = route.otherCurrenciesOnly,
             today = today,
             days = buildDayGroups(filtered),
-            totals = filteredTotals(filtered),
+            // One total in the primary currency where a statistics figure was
+            // tapped; the other lists keep each currency on its own.
+            totals = if (route.statsScope && !route.otherCurrenciesOnly) {
+                convertedTotals(filtered, currency, rates)
+            } else {
+                filteredTotals(filtered)
+            },
             count = filtered.size,
         )
     }
@@ -175,20 +183,21 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         )
 
     /**
-     * Mirrors the statistics queries when the route is stats-scoped: only the
-     * primary currency, never excluded-from-stats rows, and only spend rows
+     * Mirrors the statistics queries when the route is stats-scoped: the
+     * primary currency and whatever [rates] converts into it (nothing, with
+     * conversion off), never excluded-from-stats rows, and only spend rows
      * (expenses plus refunds) for the drill-downs that open from a spend figure,
      * i.e. an account, a category slice or the uncategorized bucket. The period
      * drill-down (the trend bars) keeps incomes, which its chart shows. The
      * uncategorized cut itself is not here: it rides on the filters, through
      * the shared engine.
      */
-    private fun matchesStatsScope(transaction: Transaction, currency: Currency): Boolean {
+    private fun matchesStatsScope(transaction: Transaction, currency: Currency, rates: RateTable): Boolean {
         if (!route.statsScope) return true
         val currencyMatches = if (route.otherCurrenciesOnly) {
             transaction.currency != currency
         } else {
-            transaction.currency == currency
+            transaction.currency == currency || transaction.countervalueIn(currency, rates) != null
         }
         val counted = !transaction.isExcludedFromStats && currencyMatches
         val isRefund = transaction.type == TransactionType.INCOME && transaction.isRefund
