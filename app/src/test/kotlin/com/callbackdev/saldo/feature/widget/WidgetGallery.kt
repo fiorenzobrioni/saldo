@@ -65,6 +65,8 @@ class WidgetGallery {
     @Test
     fun glance() {
         sizes("widget-glance", SaldoWidgetKind.GLANCE, WidgetRendering.cases(SaldoWidgetKind.GLANCE).first())
+        val firstMonth = WidgetRendering.cases(SaldoWidgetKind.GLANCE).first { it.name == "first month" }
+        sizes("widget-glance-first-month", SaldoWidgetKind.GLANCE, firstMonth)
         cases(SaldoWidgetKind.GLANCE)
     }
 
