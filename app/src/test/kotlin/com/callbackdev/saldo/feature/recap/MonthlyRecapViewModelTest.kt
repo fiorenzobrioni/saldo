@@ -8,14 +8,19 @@ import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
 import com.callbackdev.saldo.core.domain.model.MonthlyRecap
+import com.callbackdev.saldo.core.domain.rates.ConversionState
+import com.callbackdev.saldo.core.domain.rates.ExchangeRate
+import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.usecase.GetMonthlyRecapUseCase
+import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.navigation.MonthlyRecapRoute
 import com.callbackdev.saldo.testing.MainDispatcherExtension
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -36,6 +41,7 @@ class MonthlyRecapViewModelTest {
     private val categoryRepository = mockk<CategoryRepository>()
     private val userPreferences = mockk<UserPreferencesRepository>()
     private val getMonthlyRecap = mockk<GetMonthlyRecapUseCase>()
+    private val observeConversionState = mockk<ObserveConversionStateUseCase>()
     private val recapImageSharer = mockk<RecapImageSharer>()
 
     private fun recap(month: YearMonth, movementCount: Int) = MonthlyRecap(
@@ -53,7 +59,11 @@ class MonthlyRecapViewModelTest {
         savingsRatePercent = null,
     )
 
-    private fun viewModel(month: YearMonth, movementCount: Int): MonthlyRecapViewModel {
+    private fun viewModel(
+        month: YearMonth,
+        movementCount: Int,
+        conversion: ConversionState = ConversionState.INACTIVE,
+    ): MonthlyRecapViewModel {
         val account = Account(
             id = 1L,
             name = "acc",
@@ -65,12 +75,16 @@ class MonthlyRecapViewModelTest {
             flowOf(listOf(AccountWithBalance(account, BigDecimal.ZERO)))
         every { userPreferences.primaryCurrencyOverride } returns flowOf(null)
         every { categoryRepository.observeCategories() } returns flowOf(emptyList())
-        coEvery { getMonthlyRecap(month, eur) } returns recap(month, movementCount)
+        every { observeConversionState() } returns flowOf(conversion)
+        // Answers for these rates only: a recap that loads was asked for with them.
+        val rates = if (conversion.active) conversion.rates else RateTable.EMPTY
+        coEvery { getMonthlyRecap(month, eur, rates) } returns recap(month, movementCount)
         return MonthlyRecapViewModel(
             route = MonthlyRecapRoute(month.year, month.monthValue),
             accountRepository = accountRepository,
             categoryRepository = categoryRepository,
             userPreferences = userPreferences,
+            observeConversionState = observeConversionState,
             getMonthlyRecap = getMonthlyRecap,
             recapImageSharer = recapImageSharer,
         )
@@ -125,5 +139,17 @@ class MonthlyRecapViewModelTest {
             assertEquals(MonthlyRecapEvent.ShareFailed, awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `with conversion on the recap is asked for with the rates`() = runTest {
+        val rates = RateTable.of(listOf(ExchangeRate("USD", LocalDate.of(2026, 6, 1), BigDecimal("1.1"))))
+        val viewModel = viewModel(
+            YearMonth.of(2026, 6),
+            movementCount = 5,
+            conversion = ConversionState(enabled = true, rates = rates),
+        )
+
+        assertEquals(5, viewModel.uiState.first { !it.isLoading }.recap?.movementCount)
     }
 }

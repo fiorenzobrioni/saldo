@@ -2,11 +2,16 @@ package com.callbackdev.saldo.core.domain.usecase
 
 import com.callbackdev.saldo.core.domain.model.CategoryTotal
 import com.callbackdev.saldo.core.domain.model.DailyActivity
+import com.callbackdev.saldo.core.domain.model.RecapBusiestDay
+import com.callbackdev.saldo.core.domain.model.RecapOriginalAmount
 import com.callbackdev.saldo.core.domain.model.StatsPeriodTotals
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
+import com.callbackdev.saldo.core.domain.rates.ExchangeRate
+import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
@@ -240,5 +245,123 @@ class GetMonthlyRecapUseCaseTest {
 
         assertEquals(month.atDay(1), start.captured)
         assertEquals(month.plusMonths(1).atDay(1), end.captured)
+    }
+
+    private val usd: Currency = Currency.getInstance("USD")
+
+    /** 1 EUR = 3 USD, so that a rounding per movement would show. */
+    private val rates = RateTable.of(listOf(ExchangeRate("USD", LocalDate.of(2026, 5, 1), BigDecimal("3"))))
+
+    private fun abroad(id: Long, amount: String, date: LocalDate, categoryId: Long? = null) =
+        expense(id, amount, date, categoryId = categoryId).copy(currency = usd)
+
+    private fun stubForeign(vararg movements: Transaction) {
+        coEvery {
+            repository.getForeignStatsMovements(month.minusMonths(1).atDay(1), month.plusMonths(1).atDay(1), eur)
+        } returns movements.toList()
+    }
+
+    @Test
+    fun `foreign movements enter every figure converted, and each says so`() = runTest {
+        stub(
+            totals = StatsPeriodTotals(BigDecimal("-10.00"), BigDecimal("100.00")),
+            categoryTotals = listOf(CategoryTotal(1L, BigDecimal("-10.00"), 1)),
+            activity = listOf(DailyActivity(month.atDay(3), 2, BigDecimal("-10.00"))),
+            biggestExpense = expense(1L, "-10.00", month.atDay(3)),
+            previousTotals = StatsPeriodTotals(BigDecimal("-5.00"), BigDecimal.ZERO),
+            previousCategoryTotals = listOf(CategoryTotal(1L, BigDecimal("-5.00"), 1)),
+        )
+        stubForeign(
+            // One dollar in two halves: converted together it is 0.33, not twice 0.17.
+            abroad(2L, "-0.50", month.atDay(20), categoryId = 2L),
+            abroad(3L, "-0.50", month.atDay(20), categoryId = 2L),
+            abroad(4L, "-60.00", month.atDay(20), categoryId = 2L).copy(recurringRuleId = 7L),
+            abroad(5L, "9.00", month.atDay(21), categoryId = 2L).copy(type = TransactionType.INCOME, isRefund = true),
+            abroad(6L, "30.00", month.atDay(22)).copy(type = TransactionType.INCOME),
+            abroad(7L, "-3.00", month.minusMonths(1).atDay(31)),
+        )
+
+        val recap = useCase(month, eur, rates)
+
+        // 10 + 61/3 - 9/3, rounded per day.
+        assertEquals(BigDecimal("27.33"), recap.expenseTotal)
+        assertEquals(BigDecimal("110.00"), recap.incomeTotal)
+        assertEquals(BigDecimal("6.00"), recap.previousExpenseTotal)
+        assertEquals(BigDecimal("20.00"), recap.recurringSpend)
+        assertEquals(BigDecimal("0.91"), recap.dailyAverageSpend)
+        assertEquals(7, recap.movementCount)
+        assertEquals(
+            listOf(2L to BigDecimal("17.33"), 1L to BigDecimal("10.00")),
+            recap.topCategories.map { it.categoryId to it.amount },
+        )
+        assertEquals(listOf(true, false), recap.topCategories.map { it.isEstimated })
+        assertEquals(BigDecimal("20.00"), recap.biggestExpense?.amount)
+        assertEquals(RecapOriginalAmount(BigDecimal("60.00"), usd), recap.biggestExpense?.original)
+        assertEquals(RecapBusiestDay(month.atDay(20), 3, BigDecimal("20.33"), isEstimated = true), recap.busiestDay)
+        assertTrue(recap.isExpenseEstimated && recap.isIncomeEstimated && recap.isNetEstimated)
+        assertTrue(recap.isPreviousExpenseEstimated && recap.isRecurringEstimated)
+        assertEquals(0, recap.leftOutCount)
+    }
+
+    @Test
+    fun `only the figures a foreign movement touches are estimates`() = runTest {
+        stub(
+            totals = StatsPeriodTotals(BigDecimal("-50.00"), BigDecimal.ZERO),
+            categoryTotals = listOf(CategoryTotal(1L, BigDecimal("-50.00"), 1)),
+            biggestExpense = expense(1L, "-50.00", month.atDay(3)),
+            recurringSpend = BigDecimal("-50.00"),
+        )
+        stubForeign(abroad(2L, "30.00", month.atDay(9)).copy(type = TransactionType.INCOME))
+
+        val recap = useCase(month, eur, rates)
+
+        assertTrue(recap.isIncomeEstimated)
+        assertFalse(recap.isExpenseEstimated || recap.isRecurringEstimated || recap.isPreviousExpenseEstimated)
+        assertFalse(recap.topCategories.single().isEstimated)
+        assertNull(recap.biggestExpense?.original)
+    }
+
+    @Test
+    fun `the biggest expense is picked by value, not by digits`() = runTest {
+        stub(biggestExpense = expense(1L, "-50.00", month.atDay(3)))
+        stubForeign(abroad(2L, "-90.00", month.atDay(9)))
+
+        assertEquals(BigDecimal("50.00"), useCase(month, eur, rates).biggestExpense?.amount)
+    }
+
+    @Test
+    fun `a month spent entirely abroad has a recap and is a baseline for the next`() = runTest {
+        stub()
+        stubForeign(abroad(2L, "-90.00", month.atDay(9)), abroad(3L, "-30.00", month.minusMonths(1).atDay(9)))
+
+        val recap = useCase(month, eur, rates)
+
+        assertTrue(recap.hasData)
+        assertEquals(BigDecimal("30.00"), recap.expenseTotal)
+        assertEquals(BigDecimal("10.00"), recap.previousExpenseTotal)
+    }
+
+    @Test
+    fun `a currency without rates stays out of the figures and is counted`() = runTest {
+        stub(totals = StatsPeriodTotals(BigDecimal("-10.00"), BigDecimal.ZERO))
+        stubForeign(abroad(2L, "-90.00", month.atDay(9)).copy(currency = Currency.getInstance("ARS")))
+
+        val recap = useCase(month, eur, rates)
+
+        assertEquals(BigDecimal("10.00"), recap.expenseTotal)
+        assertFalse(recap.isNetEstimated)
+        assertEquals(1, recap.leftOutCount)
+    }
+
+    @Test
+    fun `with conversion off the foreign movements are not even read`() = runTest {
+        stub(totals = StatsPeriodTotals(BigDecimal("-10.00"), BigDecimal.ZERO))
+
+        val recap = useCase(month, eur)
+
+        assertEquals(BigDecimal("10.00"), recap.expenseTotal)
+        assertFalse(recap.isNetEstimated)
+        assertEquals(0, recap.leftOutCount)
+        coVerify(exactly = 0) { repository.getForeignStatsMovements(any(), any(), any()) }
     }
 }

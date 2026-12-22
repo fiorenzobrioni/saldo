@@ -8,7 +8,7 @@ Il controvalore è sempre una **stima**, e l'app lo dice ogni volta che lo mostr
 
 ## Che cosa vedi, e dove
 
-Con almeno un conto in valuta estera, il controvalore entra in: saldo totale, card Oggi e Mese, statistiche, budget, spendibile oggi, obiettivi, "In arrivo" e le righe dell'elenco movimenti.
+Con almeno un conto in valuta estera, il controvalore entra in: saldo totale, card Oggi e Mese, statistiche, recap mensile, budget, spendibile oggi, obiettivi, "In arrivo" e le righe dell'elenco movimenti.
 
 Ogni cifra che contiene una conversione porta il segno **"≈"**. Sotto il saldo totale compare una riga con la data dei tassi usati, del tipo "Include controvalori stimati ai tassi BCE del 29/07". Se un giorno l'app non ha nessun tasso, le cifre tornano semplicemente a essere quelle della tua valuta, come se la conversione non esistesse: mai un vuoto, mai uno zero al posto di un numero.
 

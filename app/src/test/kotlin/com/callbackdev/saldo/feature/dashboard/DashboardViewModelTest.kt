@@ -9,6 +9,7 @@ import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.domain.model.DashboardTotals
 import com.callbackdev.saldo.core.domain.model.DashboardWindows
+import com.callbackdev.saldo.core.domain.model.ForeignMonthlyDayTotal
 import com.callbackdev.saldo.core.domain.model.PeriodTotals
 import com.callbackdev.saldo.core.domain.model.RecurringRule
 import com.callbackdev.saldo.core.domain.model.Transaction
@@ -137,6 +138,7 @@ class DashboardViewModelTest {
         previousMonthTotals: List<com.callbackdev.saldo.core.domain.model.MonthlyTotal> = emptyList(),
         balanceAccountsExpandedByDefault: Boolean = true,
         conversion: ConversionState = ConversionState.INACTIVE,
+        foreignMonthTotals: List<ForeignMonthlyDayTotal> = emptyList(),
     ): DashboardViewModel {
         every { accountRepository.observeAccountsWithBalance() } returns flowOf(accounts)
         every { accountRepository.observeAccountsWithBalanceAsOfToday(any()) } returns flowOf(accounts)
@@ -150,6 +152,9 @@ class DashboardViewModelTest {
         every {
             transactionRepository.observeMonthlyTotals(any(), any(), any())
         } returns flowOf(previousMonthTotals)
+        every {
+            transactionRepository.observeForeignMonthlyTotals(any(), any(), any())
+        } returns flowOf(foreignMonthTotals)
         every { transactionRepository.observeDashboardTotals(any(), any()) } returns flowOf(totals)
         every { transactionRepository.observeForeignDashboardFlows(any(), any()) } returns flowOf(emptyList())
         every { transactionRepository.observeRecentTransactions(any()) } returns flowOf(recent)
@@ -336,6 +341,32 @@ class DashboardViewModelTest {
             assertEquals(java.time.YearMonth.of(2026, 6), awaitLoaded().recapTeaserMonth)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `recap teaser counts a month spent abroad only when it converts`() = runTest {
+        suspend fun teaser(currency: String, enabled: Boolean): java.time.YearMonth? {
+            val spent = ForeignMonthlyDayTotal(
+                Currency.getInstance(currency), LocalDate.of(2026, 6, 9), BigDecimal("-10.00"), BigDecimal.ZERO,
+            )
+            val rates = RateTable.of(listOf(ExchangeRate("USD", LocalDate.of(2026, 6, 1), BigDecimal("1.1"))))
+            val viewModel = viewModel(
+                accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal.ZERO)),
+                clock = Clock.fixed(Instant.parse("2026-07-03T10:00:00Z"), zone),
+                conversion = if (enabled) ConversionState(enabled = true, rates = rates) else ConversionState.INACTIVE,
+                foreignMonthTotals = listOf(spent),
+            )
+            var month: java.time.YearMonth? = null
+            viewModel.uiState.test {
+                month = awaitLoaded().recapTeaserMonth
+                cancelAndIgnoreRemainingEvents()
+            }
+            return month
+        }
+
+        assertEquals(java.time.YearMonth.of(2026, 6), teaser("USD", enabled = true))
+        assertNull(teaser("ARS", enabled = true))
+        assertNull(teaser("USD", enabled = false))
     }
 
     @Test

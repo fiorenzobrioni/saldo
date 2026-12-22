@@ -178,6 +178,17 @@ interface TransactionRepository {
     ): BigDecimal
 
     /**
+     * The statistics movements of `[start, endExclusive)` in any currency but
+     * [currency]: what the one-shot figures above leave out, for the recap to
+     * convert (ADR 40). In no particular order.
+     */
+    suspend fun getForeignStatsMovements(
+        start: LocalDate,
+        endExclusive: LocalDate,
+        currency: Currency,
+    ): List<Transaction>
+
+    /**
      * Signed totals per counterparty and currency across the whole ledger
      * (ADR 34), unmerged: the same person written two ways is two rows here,
      * and merging them is the use case's job. Negative means the money is out.

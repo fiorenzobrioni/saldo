@@ -192,6 +192,17 @@ class RoomTransactionRepository @Inject constructor(
         currency,
     )
 
+    override suspend fun getForeignStatsMovements(
+        start: LocalDate,
+        endExclusive: LocalDate,
+        currency: Currency,
+    ): List<Transaction> =
+        foreignFlowDao.getForeignStatsMovements(
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
+            currency.currencyCode,
+        ).map { it.toDomain() }
+
     override fun observeRecentTransactions(limit: Int): Flow<List<Transaction>> =
         transactionDao.observeRecent(limit).map { rows -> rows.map { it.toDomain() } }
 

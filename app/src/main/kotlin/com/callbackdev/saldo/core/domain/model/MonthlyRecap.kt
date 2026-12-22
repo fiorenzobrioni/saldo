@@ -10,7 +10,9 @@ import java.util.Currency
  * month, computed under the exact statistics semantics of the Stats screen
  * (ADR 8: transfers/adjustments never count; refunds net the spend;
  * excluded-from-stats and pending movements are skipped), so every recap
- * figure matches the Statistics screen for the same month.
+ * figure matches the Statistics screen for the same month. Like there, foreign
+ * movements enter converted at the rate of their own day (ADR 40), and each
+ * figure they enter says it is an estimate.
  */
 data class MonthlyRecap(
     val month: YearMonth,
@@ -42,9 +44,18 @@ data class MonthlyRecap(
      * unless both income and net are positive.
      */
     val savingsRatePercent: Int?,
+    /** Whether [expenseTotal] (and the average on it) includes converted amounts. */
+    val isExpenseEstimated: Boolean = false,
+    val isIncomeEstimated: Boolean = false,
+    val isPreviousExpenseEstimated: Boolean = false,
+    val isRecurringEstimated: Boolean = false,
+    /** Foreign movements no rate could convert, in none of the figures; not counted with conversion off. */
+    val leftOutCount: Int = 0,
 ) {
     /** Net result of the month: income minus spend. */
     val net: BigDecimal get() = incomeTotal.subtract(expenseTotal)
+
+    val isNetEstimated: Boolean get() = isExpenseEstimated || isIncomeEstimated
 
     /** Whether the month has anything worth recapping. */
     val hasData: Boolean get() = movementCount > 0
@@ -67,16 +78,23 @@ data class RecapCategoryShare(
     val fraction: Float,
     val percent: Int,
     val count: Int,
+    /** Whether [amount] includes converted foreign movements. */
+    val isEstimated: Boolean = false,
 )
+
+/** What a converted expense was really paid, as a positive magnitude in its own currency. */
+data class RecapOriginalAmount(val amount: BigDecimal, val currency: Currency)
 
 /** The single biggest expense of the recap month. */
 data class RecapBiggestExpense(
-    /** Positive magnitude. */
+    /** Positive magnitude, in the recap's currency. */
     val amount: BigDecimal,
     val description: String?,
     val categoryId: Long?,
     /** The movement's own local day (ADR 7). */
     val date: LocalDate,
+    /** Set when [amount] is an estimate: the expense was in another currency. */
+    val original: RecapOriginalAmount? = null,
 )
 
 /** The day with the most statistics movements in the recap month. */
@@ -85,4 +103,6 @@ data class RecapBusiestDay(
     val count: Int,
     /** Positive spend magnitude of that day; zero when incomes prevailed. */
     val spend: BigDecimal,
+    /** Whether [spend] includes converted foreign movements. */
+    val isEstimated: Boolean = false,
 )

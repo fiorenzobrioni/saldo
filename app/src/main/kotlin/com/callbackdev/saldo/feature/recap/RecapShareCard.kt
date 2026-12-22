@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.Icon
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
@@ -76,7 +78,7 @@ internal fun RecapShareCard(
         Spacer(Modifier.height(28.dp))
         ShareFigure(
             label = stringResource(R.string.recap_net_label),
-            value = MoneyFormatter.formatSigned(recap.net, recap.currency),
+            value = MoneyFormatter.formatSigned(recap.net, recap.currency).markedIf(recap.isNetEstimated),
             valueColor = if (recap.net.signum() < 0) {
                 MaterialTheme.moneyColors.expense
             } else {
@@ -87,14 +89,16 @@ internal fun RecapShareCard(
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             ShareFigure(
                 label = stringResource(R.string.recap_expense_label),
-                value = MoneyFormatter.formatSigned(recap.expenseTotal.negate(), recap.currency),
+                value = MoneyFormatter.formatSigned(recap.expenseTotal.negate(), recap.currency)
+                    .markedIf(recap.isExpenseEstimated),
                 valueColor = MaterialTheme.moneyColors.expense,
                 modifier = Modifier.weight(1f),
                 compact = true,
             )
             ShareFigure(
                 label = stringResource(R.string.recap_income_label),
-                value = MoneyFormatter.formatSigned(recap.incomeTotal, recap.currency),
+                value = MoneyFormatter.formatSigned(recap.incomeTotal, recap.currency)
+                    .markedIf(recap.isIncomeEstimated),
                 valueColor = MaterialTheme.moneyColors.income,
                 modifier = Modifier.weight(1f),
                 compact = true,
@@ -133,7 +137,7 @@ internal fun RecapShareCard(
                     Text(
                         text = stringResource(
                             R.string.recap_category_amount_percent,
-                            MoneyFormatter.format(share.amount, recap.currency),
+                            MoneyFormatter.format(share.amount, recap.currency).markedIf(share.isEstimated),
                             share.percent,
                         ),
                         style = MaterialTheme.typography.labelMedium.tabularNumbers(),
@@ -143,6 +147,15 @@ internal fun RecapShareCard(
             }
         }
         Spacer(Modifier.weight(1f))
+        // The image travels without the app: the mark has to explain itself.
+        if (recap.isNetEstimated) {
+            Text(
+                text = stringResource(R.string.recap_converted_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+        }
         Text(
             text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.titleMedium,
@@ -171,11 +184,12 @@ private fun ShareFigure(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall
         Text(
             text = value,
-            style = (
-                if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall
-                ).tabularNumbers(),
+            style = style.tabularNumbers(),
+            // The card is of a fixed width: a long figure shrinks, never loses digits.
+            autoSize = TextAutoSize.StepBased(minFontSize = SHARE_MONEY_MIN, maxFontSize = style.fontSize),
             fontWeight = FontWeight.SemiBold,
             color = valueColor,
             maxLines = 1,
@@ -184,3 +198,4 @@ private fun ShareFigure(
 }
 
 private const val SHARE_TOP_CATEGORIES = 3
+private val SHARE_MONEY_MIN = 12.sp

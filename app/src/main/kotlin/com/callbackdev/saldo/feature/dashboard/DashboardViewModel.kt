@@ -374,7 +374,7 @@ class DashboardViewModel @Inject constructor(
                 sources,
                 extras,
                 balanceWalks,
-                recapTeaserMonth(today, primary),
+                recapTeaserMonth(today, primary, conversion),
                 // Accounts enriched with their per-account "as of today" balance,
                 // so a diverging account can show it in the breakdown.
                 accountRepository.observeAccountsWithBalanceAsOfToday(today.plusDays(1).toEpochDay()),
@@ -476,18 +476,27 @@ class DashboardViewModel @Inject constructor(
     private fun recapTeaserMonth(
         today: LocalDate,
         primary: Currency,
+        conversion: ConversionState,
     ): Flow<YearMonth?> {
         if (today.dayOfMonth > RECAP_TEASER_MAX_DAY) return flowOf(null)
         val previousMonth = YearMonth.from(today).minusMonths(1)
+        val start = previousMonth.atDay(1)
+        val end = YearMonth.from(today).atDay(1)
+        // A month spent entirely abroad has a recap too, once it converts.
+        val foreignTotals = if (conversion.active) {
+            transactionRepository.observeForeignMonthlyTotals(start, end, primary)
+        } else {
+            flowOf(emptyList())
+        }
         return combine(
             userPreferences.dismissedRecapMonth,
-            transactionRepository.observeMonthlyTotals(
-                start = previousMonth.atDay(1),
-                endExclusive = YearMonth.from(today).atDay(1),
-                currency = primary,
-            ),
-        ) { dismissed, previousTotals ->
-            previousMonth.takeIf { previousTotals.isNotEmpty() && dismissed != previousMonth }
+            transactionRepository.observeMonthlyTotals(start, end, primary),
+            foreignTotals,
+        ) { dismissed, previousTotals, foreign ->
+            val hasData = previousTotals.isNotEmpty() || foreign.any {
+                CurrencyConverter.canConvert(it.currency.currencyCode, primary.currencyCode, conversion.rates)
+            }
+            previousMonth.takeIf { hasData && dismissed != previousMonth }
         }
     }
 

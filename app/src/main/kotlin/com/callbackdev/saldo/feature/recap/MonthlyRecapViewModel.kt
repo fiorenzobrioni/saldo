@@ -10,9 +10,11 @@ import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.MonthlyRecap
 import com.callbackdev.saldo.core.domain.model.fallbackCurrency
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
+import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.usecase.GetMonthlyRecapUseCase
+import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.navigation.MonthlyRecapRoute
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -66,6 +68,7 @@ class MonthlyRecapViewModel @AssistedInject constructor(
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     userPreferences: UserPreferencesRepository,
+    observeConversionState: ObserveConversionStateUseCase,
     private val getMonthlyRecap: GetMonthlyRecapUseCase,
     private val recapImageSharer: RecapImageSharer,
 ) : ViewModel() {
@@ -88,7 +91,9 @@ class MonthlyRecapViewModel @AssistedInject constructor(
             val accounts = accountRepository.observeAccountsWithBalance().first()
             val override = userPreferences.primaryCurrencyOverride.first()
             val currency = primaryCurrency(accounts, override)
-            val recap = getMonthlyRecap(month, currency)
+            val conversion = observeConversionState().first()
+            val rates = if (conversion.active) conversion.rates else RateTable.EMPTY
+            val recap = getMonthlyRecap(month, currency, rates)
             val categories = categoryRepository.observeCategories().first()
             _uiState.value = MonthlyRecapUiState(
                 isLoading = false,
