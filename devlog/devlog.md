@@ -14,6 +14,21 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-22 - Le righe dei widget con la maiuscola, e la data nell'anello (2.4.16)
+
+**Fatto:** Fase 51, emendamento all'ADR 61.
+
+- Ogni riga dei tre widget comincia con la maiuscola: "Spesi a dicembre", "Saldo 4.942 €", "Ancora 552 €", "Domani". Vale anche per le anteprime nel menu dei widget.
+- Nell'anello di «A colpo d'occhio», finché non c'è un mese con cui confrontarsi, c'è la data su due righe ("22" e sotto "dic") al posto del solo giorno.
+
+**Decisioni:** la maiuscola la mette il codice dove la riga comincia e non la stringa, perché le stesse parole stanno anche a metà riga ("Totale" e poi "fino a domenica"). I nomi scritti dall'utente restano come li ha scritti. Il mese nella data resta minuscolo: è la stessa data, su due righe. Scartati "22/31", che resta da interpretare, e un'icona di calendario, che toglie il giorno.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1236 test di cui 5 saltati. `WidgetLinesTest`, nuovo, guarda ogni riga di ogni situazione dei tre widget a diciassette misure, in italiano e in inglese, e che la data resti staccata dall'anello fino al più piccolo (36 dp). `WidgetFitTest` conferma che con le maiuscole niente è tagliato. Card e screenshot del README guardati dopo averli rigenerati. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono, insieme a quella della Fase 50.
+
+---
+
 ## 2026-12-22 - I widget rifatti nella forma di famiglia, e il turchese (2.4.15)
 
 **Fatto:** Fase 50, ADR 60 e 61. Tre widget al posto dei tre di prima, tutti nella forma di quelli di Passo, Tempo e Tetto.

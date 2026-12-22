@@ -11,18 +11,18 @@ Le cifre sono senza centesimi, che restano nell'app; sotto i dieci euro i centes
 Come va il mese rispetto al tuo solito.
 
 - La **cifra** è quanto hai speso dal primo del mese a oggi.
-- La **frase** dice di quanto sei sotto o sopra il solito. Il solito è la media di quanto avevi speso a questo stesso giorno negli ultimi tre mesi completi. Una differenza minore di un ventesimo di un tuo mese si legge "in linea col solito".
+- La **frase** dice di quanto sei sotto o sopra il solito. Il solito è la media di quanto avevi speso a questo stesso giorno negli ultimi tre mesi completi. Una differenza minore di un ventesimo di un tuo mese si legge "In linea col solito".
 - L'**anello** è quanto hai speso sul totale di un tuo mese tipico, e la tacca segna dove saresti di solito oggi. Diventa ambra quando sei sopra il solito.
 - L'ultima riga è il **saldo totale**, lo stesso della Dashboard.
 - Su una card larga quattro colonne e alta due righe c'è anche il **mese giorno per giorno**, una barra per giorno. Un giorno molto più caro degli altri, come quello dell'affitto, ha la barra tagliata in alto: così gli altri restano leggibili.
 
-Un mese conta nel solito solo se l'hai registrato davvero: un mese senza spese non conta, e il primo mese d'uso conta se è cominciato nei suoi primi sette giorni. Finché non c'è un mese con cui fare il confronto, l'anello segna i giorni passati e la frase non c'è.
+Un mese conta nel solito solo se l'hai registrato davvero: un mese senza spese non conta, e il primo mese d'uso conta se è cominciato nei suoi primi sette giorni. Finché non c'è un mese con cui fare il confronto, l'anello segna i giorni passati, con la data di oggi al centro, e la frase non c'è.
 
 ## Budget
 
 Un budget in un anello: quanto resta e fino a quando.
 
-- L'anello si riempie con quanto hai speso, e la tacca è oggi. Se la spesa corre più dei giorni diventa ambra e la frase dice "in anticipo sui giorni"; oltre il budget diventa rosa e la cifra dice di quanto.
+- L'anello si riempie con quanto hai speso, e la tacca è oggi. Se la spesa corre più dei giorni diventa ambra e la frase dice "In anticipo sui giorni"; oltre il budget diventa rosa e la cifra dice di quanto.
 - Finché il budget tiene, la frase dice circa quanto puoi spendere al giorno. Per il budget totale è la stessa cifra di "Spendibile oggi", che conta anche gli addebiti già in arrivo.
 - Nelle sue impostazioni scegli **quale budget** mostrare: quello totale, quello di una categoria o il più vicino al limite, che cambia da solo. Puoi metterne più di uno.
 - Su una card larga quattro colonne, o alta tre righe, in fondo ci sono anche **gli altri budget**, ognuno con quanto resta. Quelli che non ci stanno sono contati.

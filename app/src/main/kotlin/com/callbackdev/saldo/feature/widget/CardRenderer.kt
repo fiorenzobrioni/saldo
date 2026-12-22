@@ -136,8 +136,12 @@ private class CardBuilder(
         }
     }
 
-    /** One way to set a card's last words: [parts] on one line, or each on a line of its own. */
-    private inner class LastForm(private val parts: List<String>, private val broken: Boolean) {
+    /** One way to set a card's last words, [name] before them: on one line, or each on a line of its own. */
+    private inner class LastForm(name: String?, facts: List<String>, private val broken: Boolean) {
+        /** What begins a line takes a capital; the name is the reader's own, and stays as it is. */
+        private val parts: List<String> = listOfNotNull(name) + facts.mapIndexed { index, fact ->
+            if (broken || name == null && index == 0) words.starting(fact) else fact
+        }
         val text: String = parts.joinToString(if (broken) "\n" else CardWords.Separator)
 
         /** The lines it takes across [width]; none a card has when a line of it would break again. */
@@ -150,13 +154,14 @@ private class CardBuilder(
     /** The last words, fullest first: on one line, broken, the last part alone; [name] first where they carry it. */
     private fun lastForms(parts: List<String>, name: String?): List<LastForm> {
         // Two parts at most: with the name among them, the day says more than the whole.
-        val all = if (name != null) listOfNotNull(name, parts.lastOrNull()) else parts
+        val facts = if (name != null) parts.takeLast(1) else parts
+        val size = facts.size + if (name != null) 1 else 0
         return buildList {
-            if (all.isEmpty()) return@buildList
-            add(LastForm(all, broken = false))
-            if (all.size > 1) {
-                add(LastForm(all, broken = true))
-                add(LastForm(all.takeLast(1), broken = false))
+            if (size == 0) return@buildList
+            add(LastForm(name, facts, broken = false))
+            if (size > 1) {
+                add(LastForm(name, facts, broken = true))
+                add(LastForm(null, facts.takeLast(1), broken = false))
             }
         }
     }
@@ -280,7 +285,7 @@ private class CardBuilder(
             setImageViewBitmap(R.id.widget_slot_icon, glyph)
             setColorInt(R.id.widget_slot_icon, "setColorFilter", palette.ink.light, palette.ink.dark)
             // With no line for its name, an over budget says so in its figure.
-            val figure = if (slot.over && !names) words.figureOf(slot.budget) else slot.figure
+            val figure = if (slot.over && !names) words.starting(words.figureOf(slot.budget)) else slot.figure
             val sp = RingFit.slotFigureSp(width, measure.em(figure, TextWeight.MEDIUM), scale)
             text(R.id.widget_slot_figure, figure, sp, if (slot.over) palette.over else palette.ink)
             text(

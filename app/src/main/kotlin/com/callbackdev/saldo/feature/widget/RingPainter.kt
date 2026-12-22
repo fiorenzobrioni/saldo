@@ -29,6 +29,9 @@ internal data class RingArt(
     sealed interface Centre {
         data class Words(val text: String, val over: Boolean = false) : Centre
         data class Icon(val vector: ImageVector) : Centre
+
+        /** A day over its month, as on a calendar's leaf: the number alone would read as a quantity. */
+        data class Date(val day: String, val month: String) : Centre
     }
 }
 
@@ -69,6 +72,7 @@ internal class RingPainter(private val measure: CardMeasure) {
         when (val centre = art.centre) {
             is RingArt.Centre.Icon -> icon(canvas, side, px, centre.vector, inks.ink)
             is RingArt.Centre.Words -> words(canvas, side, stroke, px, centre, inks)
+            is RingArt.Centre.Date -> date(canvas, side, stroke, px, centre, inks.ink)
         }
         return bitmap
     }
@@ -121,6 +125,24 @@ internal class RingPainter(private val measure: CardMeasure) {
         // On the figures' own middle, not the line's: a line box keeps room for descents none has.
         val baseline = side / 2f - metrics.ascent * CapShare / 2f
         canvas.drawText(words.text, side / 2f, baseline, paint)
+    }
+
+    /** The day over the smaller month, the two centred as one; the smallest ring of a card holds both. */
+    private fun date(canvas: Canvas, side: Int, stroke: Float, px: Float, date: RingArt.Centre.Date, ink: Int) {
+        val daySize = min((side - stroke * 2) * DayShare, MaxDaySp * px)
+        val monthSize = max(daySize * MonthOfDay, MinWordsSp * px)
+        val day = measure.paint(TextWeight.MEDIUM, daySize)
+        val month = measure.paint(TextWeight.MEDIUM, monthSize)
+        listOf(day, month).forEach {
+            it.color = ink
+            it.textAlign = Paint.Align.CENTER
+        }
+        val dayHeight = -day.fontMetrics.ascent * CapShare
+        val monthHeight = -month.fontMetrics.ascent * CapShare
+        val gap = daySize * DateGap
+        val top = (side - dayHeight - gap - monthHeight) / 2f
+        canvas.drawText(date.day, side / 2f, top + dayHeight, day)
+        canvas.drawText(date.month, side / 2f, top + dayHeight + gap + monthHeight, month)
     }
 
     /**
@@ -219,6 +241,12 @@ internal class RingPainter(private val measure: CardMeasure) {
         const val WordsShare = 0.72f
         const val MaxWordsSp = 18f
         const val MinWordsSp = 9f
+
+        /** The day's size as a share of the hole and its bound, the month's of the day's, and the air between. */
+        const val DayShare = 0.36f
+        const val MaxDaySp = 22f
+        const val MonthOfDay = 0.62f
+        const val DateGap = 0.24f
 
         /** A figure's height as a share of the ascent. */
         const val CapShare = 0.77f

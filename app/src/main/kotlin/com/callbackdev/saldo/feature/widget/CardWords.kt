@@ -42,7 +42,10 @@ internal data class RingCard(
     val notes: List<String> = emptyList(),
     /** The figure and its line on a row too narrow for the two as they are. */
     val narrow: Pair<String, String>? = null,
-    /** The last words, their parts to be set on one line or broken between them. */
+    /**
+     * The last words, their parts to be set on one line or broken between them: as they are said
+     * inside a line, since only whoever places them knows which one begins it ([CardWords.starting]).
+     */
     val last: List<String> = emptyList(),
     /** The last fact alone, for a third line beside the ring of a tall card with the days. */
     val lastFact: String? = null,
@@ -110,7 +113,13 @@ internal class CardWords(
 
     private fun money(amount: CardAmount): String = money(amount.amount, estimated = amount.estimated)
 
-    private fun String.capital(): String = replaceFirstChar { it.titlecase(locale) }
+    /**
+     * [text] as it begins a line of a card: with a capital, whatever stands above it. A name the
+     * reader typed is never passed through here.
+     */
+    fun starting(text: String): String = text.replaceFirstChar { it.titlecase(locale) }
+
+    private fun String.capital(): String = starting(this)
 
     private fun describe(vararg parts: String?): String =
         parts.filterNotNull().filter { it.isNotEmpty() }.joinToString(", ")
@@ -158,6 +167,10 @@ internal class CardWords(
 
     private val monthName: String get() = data.today.month.getDisplayName(TextStyle.FULL, locale)
 
+    /** The month under the day in the ring, as a calendar's leaf has it: «dic», with no full stop. */
+    private val shortMonth: String
+        get() = data.today.month.getDisplayName(TextStyle.SHORT_STANDALONE, locale).trimEnd('.')
+
     /** Italian says «a settembre» but «ad aprile»: the one preposition a month's first letter changes. */
     private fun inMonth(@StringRes plain: Int, @StringRes beforeA: Int): String =
         string(if (monthName.startsWith("a", ignoreCase = true)) beforeA else plain, monthName)
@@ -192,12 +205,12 @@ internal class CardWords(
             figure = spent,
             figureIsNumber = true,
             cellFigure = spent,
-            rowLines = listOf(spentInMonth, inMonth(R.string.widget_in_month, R.string.widget_in_month_a)),
-            far = listOfNotNull(note ?: balance),
+            rowLines = listOf(name, inMonth(R.string.widget_in_month, R.string.widget_in_month_a).capital()),
+            far = listOfNotNull((note ?: balance)?.capital()),
             farIsSentence = note != null,
-            notes = listOfNotNull(note),
+            notes = listOfNotNull(note?.capital()),
             last = listOfNotNull(balance),
-            lastFact = balance.takeIf { note != null },
+            lastFact = balance?.capital().takeIf { note != null },
             days = monthDays(),
             description = describe(name, spent, note, balance),
         )
@@ -226,7 +239,10 @@ internal class CardWords(
             art = glanceRing(),
             name = monthName.capital(),
             figure = figure,
-            rowLines = listOf(fact, if (compared) string(R.string.widget_percent, usualPercent) else "$day/$length"),
+            rowLines = listOf(
+                fact.capital(),
+                if (compared) string(R.string.widget_percent, usualPercent) else "$day/$length",
+            ),
             last = listOf(fact),
             days = monthDays(),
             description = describe(monthName.capital(), figure, fact),
@@ -235,7 +251,10 @@ internal class CardWords(
 
     private val usualPercent: Int get() = (data.month.share * 100).toInt()
 
-    /** The spend against a usual month; before there is one, the days gone by, with today in the middle. */
+    /**
+     * The spend against a usual month; before there is one, the days gone by, with today's date in
+     * the middle: a day alone reads as a quantity.
+     */
     private fun glanceRing(): RingArt {
         val month = data.month
         val today = data.today
@@ -244,7 +263,7 @@ internal class CardWords(
                 share = today.dayOfMonth / today.lengthOfMonth().toFloat(),
                 mark = null,
                 ink = FillInk.ACCENT,
-                centre = RingArt.Centre.Words(today.dayOfMonth.toString()),
+                centre = RingArt.Centre.Date(today.dayOfMonth.toString(), shortMonth),
             )
         }
         return RingArt(
@@ -339,8 +358,9 @@ internal class CardWords(
         } else {
             string(R.string.widget_of, money(budget.limit, budget.currency))
         }
+        val lines = notes.map { it.capital() }
         // The far edge is a row's short phrase: about how much a day, or ahead of the days.
-        val far = if (budget.ahead(data.today)) notes.takeLast(1) else notes
+        val far = if (budget.ahead(data.today)) lines.takeLast(1) else lines
         return RingCard(
             art = RingArt(
                 share = if (budget.over) 1f else budget.fraction,
@@ -350,13 +370,21 @@ internal class CardWords(
             ),
             name = name(budget),
             shortName = shortName(budget),
-            figure = figure,
+            figure = figure.capital(),
             figureOver = budget.over,
-            cellFigure = if (hidden) string(R.string.widget_percent, budget.percent) else figure,
-            rowLines = listOf("${shortName(budget)}$Separator${lastDay(budget)}", lastDay(budget), name(budget)),
+            cellFigure = if (hidden) string(R.string.widget_percent, budget.percent) else figure.capital(),
+            rowLines = listOf(
+                "${shortName(budget)}$Separator${lastDay(budget)}",
+                lastDay(budget).capital(),
+                name(budget),
+            ),
             far = far,
-            notes = notes,
-            narrow = if (hidden || budget.over) null else amountLeft(budget) to string(R.string.widget_left_word),
+            notes = lines,
+            narrow = if (hidden || budget.over) {
+                null
+            } else {
+                amountLeft(budget) to string(R.string.widget_left_word).capital()
+            },
             last = listOf(whole, lastDay(budget)),
             others = others.map(::slot),
             description = describe(name(budget), figure, whole, lastDay(budget), notes.firstOrNull()),
@@ -368,15 +396,15 @@ internal class CardWords(
         budget = budget,
         icon = icon(budget),
         figure = if (hidden) string(R.string.widget_percent, budget.percent) else amountLeft(budget),
-        label = if (budget.over) string(R.string.widget_over_word) else shortName(budget),
+        label = if (budget.over) overWord else shortName(budget),
         over = budget.over,
         ink = ink(budget),
         mark = mark(budget),
         description = describe(name(budget), figureOf(budget), lastDay(budget)),
     )
 
-        /** The word that takes the icon's place in a one-cell ring with no room for its figure. */
-    val overWord: String get() = string(R.string.widget_over_word)
+    /** The word that takes the icon's place in a one-cell ring with no room for its figure. */
+    val overWord: String get() = string(R.string.widget_over_word).capital()
 
     // ---- «In words» ----
 
@@ -396,8 +424,8 @@ internal class CardWords(
         val sentences = if (config.showSentence || budget == null && hidden) lead.sentences else emptyList()
         return lead.copy(
             sentences = sentences,
-            charges = listed.map { ChargeLine(tableDay(it.date), it.name, amountOf(it).orEmpty()) },
-            fact = fact,
+            charges = listed.map { ChargeLine(tableDay(it.date).capital(), it.name, amountOf(it).orEmpty()) },
+            fact = fact?.capital(),
             description = describe(lead.eyebrows.first(), lead.figure, sentences.firstOrNull(), fact),
         )
     }
@@ -413,7 +441,9 @@ internal class CardWords(
             return card(
                 eyebrows = listOf(string(R.string.widget_words_over)),
                 figure = money(safe.remaining.abs(), estimated = safe.estimated, rounding = RoundingMode.UP),
-                sentences = listOf(if (byCharges) string(R.string.widget_words_with_charges) else again(budget)),
+                sentences = listOf(
+                    (if (byCharges) string(R.string.widget_words_with_charges) else again(budget)).capital(),
+                ),
                 over = true,
             )
         }
@@ -422,8 +452,11 @@ internal class CardWords(
             eyebrows = listOf(string(R.string.widget_words_can_spend), string(R.string.widget_words_can_spend_short)),
             figure = money(safe.remaining, estimated = safe.estimated, rounding = RoundingMode.DOWN),
             sentences = when {
-                safe.remaining.signum() == 0 || day == null -> listOf(again(budget))
-                left == 1 -> listOf(string(R.string.widget_words_last_day), string(R.string.widget_until_today))
+                safe.remaining.signum() == 0 || day == null -> listOf(again(budget).capital())
+                left == 1 -> listOf(
+                    string(R.string.widget_words_last_day).capital(),
+                    string(R.string.widget_until_today).capital(),
+                )
                 else -> listOf(
                     context.resources.getQuantityString(R.plurals.widget_words_day_rate_days, left, day, left),
                     string(R.string.widget_words_day_rate, day),
@@ -433,13 +466,19 @@ internal class CardWords(
     }
 
     private fun hiddenBudget(budget: CardBudget): WordsCard = if (budget.over) {
-        card(listOf(name(budget)), string(R.string.widget_words_exceeded), listOf(again(budget)), over = true)
+        card(
+            eyebrows = listOf(name(budget)),
+            figure = string(R.string.widget_words_exceeded),
+            sentences = listOf(again(budget).capital()),
+            over = true,
+        )
     } else {
         val left = budget.period.daysLeft(data.today)
+        val daysLeft = context.resources.getQuantityString(R.plurals.widget_words_days_left, left, left)
         card(
             eyebrows = listOf(string(R.string.widget_words_budget_used)),
             figure = string(R.string.widget_percent, budget.percent),
-            sentences = listOf(context.resources.getQuantityString(R.plurals.widget_words_days_left, left, left)),
+            sentences = listOf(daysLeft.capital()),
         )
     }
 
@@ -447,7 +486,7 @@ internal class CardWords(
     private fun spent(): WordsCard = card(
         eyebrows = listOf(spentInMonth.capital(), string(R.string.widget_words_spent_short)),
         figure = money(data.month.spent),
-        sentences = listOfNotNull(usualNote()),
+        sentences = listOfNotNull(usualNote()?.capital()),
     )
 
     /** No budget and no amounts: the next charge is all there is to say. */
