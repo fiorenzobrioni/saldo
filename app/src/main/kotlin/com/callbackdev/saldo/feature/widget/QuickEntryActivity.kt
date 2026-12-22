@@ -23,8 +23,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 /**
- * The amount step of the quick-add widget, hosted in a translucent activity so
- * it reads as a sheet over the launcher rather than as "the app opened".
+ * The quick entry a card or the Quick Settings tile opens, hosted in a
+ * translucent activity so it reads as a sheet over the launcher rather than as
+ * "the app opened".
  *
  * This is the deliberate half of ADR 32: the choice happens on the widget,
  * where one tap on glanceable content is what a widget is good at, and the
@@ -97,7 +98,6 @@ class QuickEntryActivity : ComponentActivity() {
             context: Context,
             type: TransactionType,
             categoryId: Long?,
-            accountId: Long?,
         ): Intent = QuickEntryRoute.putExtras(
             intent = Intent(context, QuickEntryActivity::class.java)
                 // Paired with the empty taskAffinity in the manifest: its own
@@ -105,7 +105,6 @@ class QuickEntryActivity : ComponentActivity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             type = type,
             categoryId = categoryId,
-            accountId = accountId,
         )
     }
 }

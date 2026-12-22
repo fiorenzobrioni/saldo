@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The picker's preview of «In words» (ADR 61): static resources only (ADR 37b), the default card
+    four cells by two with sample words.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_background"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text="@string/widget_preview_words_eyebrow"
+        android:textAppearance="@style/WidgetTextFace.Regular"
+        android:textColor="@color/widget_preview_ink_muted"
+        android:textSize="@dimen/widget_type_body" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text="@string/widget_preview_words_figure"
+        android:textAppearance="@style/WidgetTextFace.Bold"
+        android:textColor="@color/widget_preview_ink"
+        android:textSize="@dimen/widget_type_display" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text="@string/widget_preview_words_rate"
+        android:textAppearance="@style/WidgetTextFace.Medium"
+        android:textColor="@color/widget_preview_ink"
+        android:textSize="@dimen/widget_type_body" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="64dp"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="@string/widget_preview_charge1_day"
+            android:textAppearance="@style/WidgetTextFace.Regular"
+            android:textColor="@color/widget_preview_ink_muted"
+            android:textSize="@dimen/widget_type_label" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:text="@string/widget_preview_charge1"
+            android:textAppearance="@style/WidgetTextFace.Regular"
+            android:textColor="@color/widget_preview_ink"
+            android:textSize="@dimen/widget_type_label" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="@string/widget_preview_charge1_amount"
+            android:textAppearance="@style/WidgetTextFace.Medium"
+            android:textColor="@color/widget_preview_ink"
+            android:textSize="@dimen/widget_type_label" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="64dp"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="@string/widget_preview_charge2_day"
+            android:textAppearance="@style/WidgetTextFace.Regular"
+            android:textColor="@color/widget_preview_ink_muted"
+            android:textSize="@dimen/widget_type_label" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:text="@string/widget_preview_charge2"
+            android:textAppearance="@style/WidgetTextFace.Regular"
+            android:textColor="@color/widget_preview_ink"
+            android:textSize="@dimen/widget_type_label" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="@string/widget_preview_charge2_amount"
+            android:textAppearance="@style/WidgetTextFace.Medium"
+            android:textColor="@color/widget_preview_ink"
+            android:textSize="@dimen/widget_type_label" />
+    </LinearLayout>
+</LinearLayout>

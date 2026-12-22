@@ -41,45 +41,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.callbackdev.saldo.R
 
-/**
- * The sizes each widget can really be given, every form it has at least once
- * and its default placement among them: the quick-add widget from the two
- * buttons it becomes at one row to the tall grid, the month widgets from a row
- * to the wide panel.
- */
-internal fun previewSizes(kind: SaldoWidgetKind): List<PreviewSize> = when (kind) {
-    SaldoWidgetKind.QUICK_ADD -> listOf(
-        PreviewSize.TWO_BY_ONE,
-        PreviewSize.FOUR_BY_ONE,
-        PreviewSize.TWO_BY_TWO,
-        PreviewSize.TWO_BY_THREE,
-        PreviewSize.THREE_BY_TWO,
-        PreviewSize.FOUR_BY_TWO,
-        PreviewSize.FOUR_BY_THREE,
-    )
-
-    SaldoWidgetKind.WORDS -> listOf(
-        PreviewSize.TWO_BY_ONE,
-        PreviewSize.FOUR_BY_ONE,
-        PreviewSize.TWO_BY_TWO,
-        PreviewSize.THREE_BY_TWO,
-        PreviewSize.FOUR_BY_TWO,
-    )
-
-    SaldoWidgetKind.RING -> listOf(
-        PreviewSize.TWO_BY_ONE,
-        PreviewSize.FOUR_BY_ONE,
-        PreviewSize.TWO_BY_TWO,
-        PreviewSize.TWO_BY_THREE,
-        PreviewSize.FOUR_BY_TWO,
-    )
-}
+/** The sizes a card is tried at in its settings: every form it has, at least once. */
+internal val PreviewSizes: List<PreviewSize> = PreviewSize.entries
 
 /** Where a widget lands when it is first placed: its provider's `targetCell*`. */
 internal fun defaultPreviewSize(kind: SaldoWidgetKind): PreviewSize = when (kind) {
-    SaldoWidgetKind.QUICK_ADD -> PreviewSize.FOUR_BY_THREE
+    SaldoWidgetKind.GLANCE -> PreviewSize.FOUR_BY_ONE
+    SaldoWidgetKind.BUDGET -> PreviewSize.TWO_BY_TWO
     SaldoWidgetKind.WORDS -> PreviewSize.FOUR_BY_TWO
-    SaldoWidgetKind.RING -> PreviewSize.TWO_BY_TWO
 }
 
 /**
@@ -97,35 +66,31 @@ internal fun placedWidgetSize(context: Context, appWidgetId: Int): DpSize? {
 }
 
 /**
- * One sentence under the preview saying what the widget carries at [size],
- * read off [layoutFor], the function the renderer lays itself out with, so the
- * sentence and the drawing can never describe two different forms.
+ * One sentence under the preview saying what the card carries at [size], read off the functions
+ * the renderer lays itself out with, so the sentence and the drawing can never describe two
+ * different forms.
  */
-internal fun quickAddFormNote(size: DpSize, categories: Int, fontScale: Float): Int {
-    val layout = layoutFor(WidgetSize(size.width.value, size.height.value), categories, fontScale)
-    return when {
-        layout.style == WidgetStyle.ACTIONS && layout.showLabels -> R.string.widget_form_buttons_words
-        layout.style == WidgetStyle.ACTIONS -> R.string.widget_form_buttons_arrows
-        layout.showHeader -> R.string.widget_form_grid_wide
-        else -> R.string.widget_form_grid_narrow
-    }
-}
-
-/** The same for a month widget, read off [wordsForm] and [ringLayout]. */
-internal fun monthFormNote(kind: MonthWidgetKind, size: DpSize): Int {
-    val widget = WidgetSize(size.width.value, size.height.value)
-    return when (kind) {
-        MonthWidgetKind.WORDS -> when (wordsForm(widget)) {
-            WordsForm.SHORT -> R.string.widget_form_words_short
+internal fun formNote(kind: SaldoWidgetKind, size: DpSize, config: WidgetConfig, data: WidgetData): Int {
+    val width = size.width.value
+    val height = size.height.value
+    val row = height < RingFit.TallMinHeight
+    if (kind == SaldoWidgetKind.WORDS) {
+        return when (WordsFit.form(width, height, if (config.showCharges) data.charges.size else 0)) {
             WordsForm.LINE -> R.string.widget_form_words_line
-            WordsForm.PANEL -> R.string.widget_form_words_panel
+            WordsForm.ROW -> R.string.widget_form_words_row
+            WordsForm.STACK -> R.string.widget_form_words_stack
+            WordsForm.TABLE -> R.string.widget_form_words_table
         }
-
-        MonthWidgetKind.RING -> when (ringLayout(widget).form) {
-            RingForm.ROW -> R.string.widget_form_ring_row
-            RingForm.SQUARE -> R.string.widget_form_ring_square
-            RingForm.PANEL -> R.string.widget_form_ring_panel
-        }
+    }
+    val glance = kind == SaldoWidgetKind.GLANCE
+    val others = config.showOthers && data.budgets.size > 1 && RingFit.holdsOthers(width, height)
+    return when {
+        width < RingFit.CellMaxWidth -> R.string.widget_form_ring_cell
+        row -> if (glance) R.string.widget_form_glance_row else R.string.widget_form_budget_row
+        glance && config.showDays && width >= RingFit.DaysMinWidth -> R.string.widget_form_glance_days
+        glance -> R.string.widget_form_glance_tall
+        others -> R.string.widget_form_budget_others
+        else -> R.string.widget_form_budget_tall
     }
 }
 
@@ -172,7 +137,7 @@ internal fun WidgetPreviewSection(
                 label = { Text(stringResource(R.string.widget_config_size_placed)) },
             )
         }
-        previewSizes(kind).forEach { option ->
+        PreviewSizes.forEach { option ->
             FilterChip(
                 selected = size == option.size && size != placed,
                 onClick = { size = option.size },
@@ -198,7 +163,7 @@ internal fun WidgetPreviewSection(
  * receives from, its `RemoteViews` applied to a view in this process at the size
  * the reader picked and scaled down to the width there is. Taps are swallowed:
  * the real widget's intents are bound on these views, and a preview that
- * opened the quick-entry sheet would throw the reader out of their settings.
+ * opened the app would throw the reader out of their settings.
  * It is one picture to a screen reader, named as the preview it is.
  */
 @Composable
@@ -251,25 +216,3 @@ private fun WidgetPreview(
 }
 
 private val WallpaperCorner = 28.dp
-
-/** Remembers the preview's data for the settings as they stand. */
-@Composable
-internal fun rememberPreviewData(state: QuickAddWidgetConfigUiState): QuickAddWidgetData =
-    remember(state.config, state.categories, state.accounts) {
-        val config = state.config
-        val pinned = state.selectedAccount
-        val categories = if (config.usesCustomCategories) {
-            config.pinnedCategoryIds.mapNotNull { id -> state.categories.firstOrNull { it.id == id } }
-        } else {
-            state.categories
-        }
-        QuickAddWidgetData(
-            type = config.type,
-            categories = categories,
-            hasAccounts = state.accounts.isNotEmpty(),
-            pinnedAccountId = pinned?.id,
-            pinnedAccountName = pinned?.name,
-            buttons = config.buttons,
-            showAppShortcut = config.showAppShortcut,
-        )
-    }

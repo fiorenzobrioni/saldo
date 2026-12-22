@@ -2,7 +2,7 @@ package com.callbackdev.saldo.feature.widget
 
 /**
  * What a card is painted on: a plain card in the app's light or dark surface,
- * whichever of the two the phone is in, or one of the six colours of
+ * whichever of the two the phone is in, or one of the seven colours of
  * `WidgetCardColor` (ADR 52); [COLOR] is one
  * value, and which colour is a second question.
  */

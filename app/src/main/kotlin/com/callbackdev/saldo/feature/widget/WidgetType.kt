@@ -5,19 +5,20 @@ package com.callbackdev.saldo.feature.widget
  * home-screen card prints in, by role, so a label or a message is the same size
  * on every card. Six steps, each a role:
  *
- * - [CAPTION]: read last (the badge of the account a widget is pinned to).
- * - [LABEL]: a cell's label, a header, a note (the tiles' names, the expense
- *   and income selector, the bar's two buttons, which say the same two words).
- * - [BODY]: the second thing read, and the message of a card with nothing to
- *   show yet ("Open Saldo to get started").
- * - [TITLE]: the text of a card whose hero is a drawing.
- * - [DISPLAY]: a hero wider than a figure.
- * - [HERO]: the figure of a one-row card.
+ * - [CAPTION]: read last (the days under the month's bars).
+ * - [LABEL]: a label (a budget's name in a slot, the figure under a one-cell ring).
+ * - [BODY]: the lines: a sentence, a fact, a name, the message of a card with
+ *   nothing to show yet.
+ * - [TITLE]: a figure where a hero has no room.
+ * - [DISPLAY]: the figure of a one-row card.
+ * - [HERO]: the figure of a tall one.
  *
- * A `RemoteViews` layout cannot read a Kotlin constant, so the steps the cards
- * use are mirrored as `@dimen/widget_type_*` (res/values/widget_type.xml), and
- * every `textSize` of a widget layout names one of them. `WidgetTypeTest` holds
- * both: no literal size in a layout, no dimen off its step.
+ * A size the grant decides (a figure that grows with its card, a line that
+ * gives a point before it is cut) is not a step. A `RemoteViews` layout cannot
+ * read a Kotlin constant, so the steps the cards use are mirrored as
+ * `@dimen/widget_type_*` (res/values/widget_type.xml), and every `textSize` of
+ * a widget layout names one of them. `WidgetTypeTest` holds both: no literal
+ * size in a layout, no dimen off its step.
  */
 internal object WidgetType {
     const val CAPTION = 11f

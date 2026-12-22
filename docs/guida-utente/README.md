@@ -26,7 +26,7 @@ Il manuale cresce in modo incrementale. Gli argomenti già disponibili hanno un 
 - 🗂️ Categorie: personalizzarle, riordinarle e sceglierne icona e colore.
 - 🏷️ [Tag](tag.md): etichette libere in aggiunta alla categoria, con rinomina, unione ed eliminazione dalla schermata di gestione.
 - 🔁 [Movimenti ricorrenti](movimenti-ricorrenti.md): uscite, entrate e trasferimenti che si ripetono nel tempo, con registrazione automatica o con conferma.
-- ⚡ [Aggiunta rapida](aggiunta-rapida.md): scorciatoie dall'icona dell'app, widget sulla home, tile nelle impostazioni rapide e inserimento testuale ("12,50 pizza").
+- ⚡ [Aggiunta rapida](aggiunta-rapida.md): scorciatoie dall'icona dell'app, un tocco sul widget Budget, tile nelle impostazioni rapide e inserimento testuale ("12,50 pizza").
 - 🔍 Ricerca e filtri: trovare i movimenti e vedere il totale della vista filtrata.
 - 🤝 [Crediti e debiti verso persone](crediti-e-debiti.md): denaro prestato o ricevuto da qualcuno, rientri parziali e saldo per persona.
 - ⏳ [In arrivo: movimenti futuri e scadenze](in-arrivo.md): cosa sta per succedere, le occorrenze da confermare e il promemoria per una scadenza una tantum.
@@ -37,7 +37,7 @@ Il manuale cresce in modo incrementale. Gli argomenti già disponibili hanno un 
 - 💰 [Budget](budget.md): tetto complessivo e tetti per categoria, il periodo di ognuno e il riporto di quello che avanza.
 - 🟢 Spendibile oggi: quanto puoi ancora spendere restando nel budget (descritto in [Budget](budget.md)).
 - 🎯 [Obiettivi di risparmio](obiettivi-di-risparmio.md): traguardi su un conto di risparmio, con progresso sul saldo reale, suggerimento mensile e proiezione.
-- 🏠 [Widget del mese](widget-del-mese.md): "In parole" e l'anello del budget sulla home, cosa mostrano, quando si aggiornano e cosa nascondono con il blocco dell'app.
+- 🏠 [Widget](widget.md): "A colpo d'occhio", "Budget" e "In parole" sulla home, cosa mostrano, come si configurano, quando si aggiornano e cosa nascondono con il blocco dell'app.
 
 ### Panoramica e analisi
 

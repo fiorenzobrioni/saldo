@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    «In words» two rows tall and up (ADR 61): what the figure is at the top; the figure, with the
+    sentence beside or under it; then the next charge in a few words, or the charges ahead in a
+    table. Of the two springs one is open: over the figure on a narrow card, whose words hang from
+    the foot, and over the table on a wide one.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg" />
+
+    <!-- The glass's thread (ADR 58): shown only on a card finished as Glass, painted at bind time. -->
+    <include layout="@layout/widget_threads" />
+
+    <LinearLayout
+        android:id="@+id/widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <TextView
+            android:id="@+id/widget_words_eyebrow"
+            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:maxLines="1"
+            android:textAppearance="@style/WidgetTextFace.Regular"
+            android:textSize="@dimen/widget_type_body" />
+
+        <FrameLayout
+            android:id="@+id/widget_words_spring_top"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_words_figure"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_width="0dp"
+                android:maxLines="1"
+                android:textAppearance="@style/WidgetTextFace.Bold"
+                android:textSize="@dimen/widget_type_hero" />
+
+            <TextView
+                android:id="@+id/widget_words_beside"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_width="wrap_content"
+                android:gravity="end"
+                android:breakStrategy="balanced"
+                android:maxLines="2"
+                android:textAppearance="@style/WidgetTextFace.Medium"
+                android:textSize="@dimen/widget_type_body" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_words_sentence"
+            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:breakStrategy="balanced"
+            android:maxLines="2"
+            android:textAppearance="@style/WidgetTextFace.Medium"
+            android:textSize="@dimen/widget_type_body" />
+
+        <TextView
+            android:id="@+id/widget_words_fact"
+            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:ellipsize="end"
+            android:breakStrategy="balanced"
+            android:maxLines="2"
+            android:textAppearance="@style/WidgetTextFace.Regular"
+            android:textSize="@dimen/widget_type_body" />
+
+        <FrameLayout
+            android:id="@+id/widget_words_spring_foot"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/widget_words_table"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</FrameLayout>

@@ -69,8 +69,6 @@ class WidgetSettingsWork @Inject constructor(
     fun apply(appWidgetId: Int, kind: SaldoWidgetKind, write: suspend () -> Unit) {
         work.apply(
             save = { reporting { write() } },
-            // The snapshot cache is keyed by configuration, so the write
-            // already misses it; only the render has to be asked for.
             repaint = { reporting { widgetUpdater.update(intArrayOf(appWidgetId), kind) } },
         )
     }

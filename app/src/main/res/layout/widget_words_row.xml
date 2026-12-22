@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    «In words» on one row (ADR 61): what the figure is over the figure, and at the far edge the
+    sentence and the next charge, where the row is wide enough for a second column.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg" />
+
+    <!-- The glass's thread (ADR 58): shown only on a card finished as Glass, painted at bind time. -->
+    <include layout="@layout/widget_threads" />
+
+    <LinearLayout
+        android:id="@+id/widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="6dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_words_eyebrow"
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:maxLines="1"
+                android:textAppearance="@style/WidgetTextFace.Regular"
+                android:textSize="@dimen/widget_type_body" />
+
+            <TextView
+                android:id="@+id/widget_words_figure"
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:maxLines="1"
+                android:textAppearance="@style/WidgetTextFace.Bold"
+                android:textSize="@dimen/widget_type_hero" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_words_far"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_words_sentence"
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:gravity="end"
+                android:breakStrategy="balanced"
+                android:maxLines="2"
+                android:textAppearance="@style/WidgetTextFace.Medium"
+                android:textSize="@dimen/widget_type_body" />
+
+            <TextView
+                android:id="@+id/widget_words_fact"
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:gravity="end"
+                android:breakStrategy="balanced"
+                android:maxLines="2"
+                android:textAppearance="@style/WidgetTextFace.Regular"
+                android:textSize="@dimen/widget_type_body" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

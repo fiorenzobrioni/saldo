@@ -38,33 +38,42 @@
         </activity>
 
         <!--
-            Home screen quick-add widget, the grid shape.
-
-            exported=false: the system delivers the APPWIDGET_* broadcasts either
-            way, and it keeps our own SET_TYPE action (the expense/income
-            selector) private to the app. The activities below are not exported
-            either, since only the widget's own actions start them.
+            The three home-screen cards (ADR 61), in the order the launcher lists them. Besides the
+            update broadcast they take the three that change a card's day or its words (a clock or
+            zone set by hand, a new language), all exempt from the limits on implicit broadcasts;
+            the midnight redraw is their own non-wakeup alarm, aimed at the first and speaking for
+            all. exported=false: the system delivers the APPWIDGET_* broadcasts either way.
         -->
         <receiver
-            android:name=".feature.widget.QuickAddWidgetProvider"
+            android:name=".feature.widget.GlanceWidgetProvider"
             android:exported="false"
-            android:label="@string/widget_quick_add_label">
+            android:label="@string/widget_glance_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/quick_add_widget_info" />
+                android:resource="@xml/widget_glance_info" />
         </receiver>
 
-        <!--
-            The month widgets (ADR 54): «In words» and «The month». Besides the
-            update broadcast they take the three broadcasts that change a
-            card's day (a clock or zone set by hand, a new language), all
-            exempt from the limits on implicit broadcasts; the midnight redraw
-            is their own non-wakeup alarm, aimed at «In words» and speaking for
-            both.
-        -->
+        <receiver
+            android:name=".feature.widget.BudgetWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_budget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_budget_info" />
+        </receiver>
+
         <receiver
             android:name=".feature.widget.MonthWordsWidgetProvider"
             android:exported="false"
@@ -77,22 +86,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/month_words_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".feature.widget.MonthRingWidgetProvider"
-            android:exported="false"
-            android:label="@string/widget_ring_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.intent.action.TIME_SET" />
-                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-                <action android:name="android.intent.action.LOCALE_CHANGED" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/month_ring_widget_info" />
+                android:resource="@xml/widget_words_info" />
         </receiver>
 
         <!--
@@ -115,7 +109,7 @@
             android:theme="@style/Theme.Saldo.Transparent" />
 
         <activity
-            android:name=".feature.widget.QuickAddWidgetConfigActivity"
+            android:name=".feature.widget.WidgetConfigActivity"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />

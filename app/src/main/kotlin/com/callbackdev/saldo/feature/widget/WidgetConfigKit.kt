@@ -99,8 +99,7 @@ internal fun ConfigGroup(content: @Composable () -> Unit) {
     }
 }
 
-internal val ConfigGroupCorner = 24.dp
-internal val ConfigGroupShape = RoundedCornerShape(ConfigGroupCorner)
+private val ConfigGroupShape = RoundedCornerShape(24.dp)
 
 @Composable
 internal fun ConfigDivider() {
@@ -118,6 +117,7 @@ internal fun ConfigChoiceRow(
     label: String,
     selected: Boolean,
     onPick: () -> Unit,
+    note: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -128,22 +128,17 @@ internal fun ConfigChoiceRow(
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         RadioButton(selected = selected, onClick = null)
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-        )
-        trailing?.invoke()
-    }
-}
-
-/** One question's answers on one group: radio rows, no hairlines (one question). */
-@Composable
-internal fun <T> ConfigChoices(options: List<Pair<T, String>>, selected: T, onPick: (T) -> Unit) {
-    ConfigGroup {
-        options.forEach { (value, label) ->
-            ConfigChoiceRow(label = label, selected = value == selected, onPick = { onPick(value) })
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+            if (note != null) {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
+        trailing?.invoke()
     }
 }
 
@@ -348,7 +343,7 @@ private fun finishSwatch(finished: WidgetGround?, @ColorInt fill: Int, density: 
     if (finished == null) {
         canvas.drawColor(fill)
     } else {
-        val painted = GroundPainter.paintGround(finished, width, height, 1f)
+        val painted = GroundPainter.paintGround(finished, width, height)
         canvas.drawBitmap(painted, null, Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
         finished.edge?.let { edge ->
             val strip = GroundPainter.paintEdge(edge, width, FinishTileCorner.value * density, density, 1f)

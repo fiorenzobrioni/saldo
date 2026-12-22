@@ -21,8 +21,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * [TransactionDao.mostUsedCategories] backs the quick-add widget's adaptive
- * grid. It is deliberately not a statistics query: it counts what the user
+ * [TransactionDao.mostUsedCategories] backs the category the quick entry
+ * opens on. It is deliberately not a statistics query: it counts what the user
  * actually taps, so movements excluded from statistics and foreign currencies
  * still count, and only pending (unconfirmed) ones do not.
  */

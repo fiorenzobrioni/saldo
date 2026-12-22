@@ -14,6 +14,25 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-22 - I widget rifatti nella forma di famiglia, e il turchese (2.4.15)
+
+**Fatto:** Fase 50, ADR 60 e 61. Tre widget al posto dei tre di prima, tutti nella forma di quelli di Passo, Tempo e Tetto.
+
+- «A colpo d'occhio»: quanto hai speso nel mese contro il tuo solito, il saldo, e su quattro celle per due il mese giorno per giorno.
+- «Budget»: un budget a scelta, quanto resta e fino a quando, gli altri in fondo. Un tocco aggiunge una spesa nella sua categoria.
+- «In parole»: la cifra grande, quanto al giorno, i prossimi addebiti in un elenco.
+- «Aggiunta rapida» e «Il mese» tolti con tutto il loro codice; fra tolto e scritto restano circa 3.500 righe in meno.
+- Lo sfondo Vetro non ha più la striscia grigia a un terzo della card, e nessuno sfondo ha più gradini.
+- Il colore dell'app è un turchese più luminoso: icona, tema chiaro e scuro, card, notifiche, badge.
+
+**Decisioni:** le motivazioni sono negli ADR. In breve: il confronto col solito invece del budget, perché vale per chiunque dopo un mese d'uso; «Budget» come widget a sé e non come interruttore; niente sostituto per la griglia di categorie. Le card sono disegnate alla misura che il launcher concede davvero: prima erano sedici misure prefissate e il cerchio non poteva mai coincidere con quello della card accanto. Il verde acqua era già al massimo della saturazione che uno schermo sRGB sa dare, quindi si è salito di luce.
+
+**Problemi:** disegnate sui dati d'esempio, le barre dei giorni erano piatte: l'affitto del primo del mese vale dieci volte una spesa normale. Un giorno più del doppio del successivo esce dalla scala e la sua barra è tagliata.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1231 test, e i test strumentati compilano. `WidgetFitTest` disegna ogni situazione dei tre widget a diciassette misure, in due lingue e a tre dimensioni del testo, con ogni riga più larga del 5%: niente tagliato. `GroundPainterTest` misura lo sfondo dipinto riga per riga. Le card sono state guardate una per una in ogni situazione e misura. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono della Fase 50, accanto ai widget delle sorelle. La correzione degli sfondi vale anche per Chiaro, Passo, Tempo e Tetto, che hanno lo stesso calcolo.
+
 ## 2026-12-22 - Il recap mensile converte le valute estere (2.4.14)
 
 **Fatto:** con la conversione attiva il recap di un mese comprende i movimenti in valuta estera e dà le stesse cifre delle Statistiche (ADR 40). Vale per spese, entrate, confronto col mese prima, categorie, spesa più grande, giorno più attivo e ricorrenze.

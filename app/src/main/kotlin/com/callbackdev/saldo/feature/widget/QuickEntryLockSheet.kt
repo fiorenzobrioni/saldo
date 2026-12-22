@@ -23,7 +23,7 @@ import com.callbackdev.saldo.feature.applock.formatCooldown
 import com.callbackdev.saldo.feature.applock.rememberBiometricUnlock
 
 /**
- * The lock pane of the widget quick-add sheet (ADR 39): the widget must not
+ * The lock pane of the quick-entry sheet (ADR 39): a widget must not
  * be a way around the app lock, so while the process is LOCKED the sheet
  * shows the same PIN pane as the lock screen, compact, with the biometric
  * prompt auto-launched. The unlock opens the whole process: the app behind

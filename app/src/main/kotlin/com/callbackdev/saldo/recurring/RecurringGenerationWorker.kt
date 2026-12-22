@@ -57,12 +57,11 @@ class RecurringGenerationWorker @AssistedInject constructor(
         // After generation, so an automatic charge that crosses a budget
         // threshold alerts on the same run, even with the device untouched.
         budgetNotifier.notify(checkBudgetThresholds())
-        // The month widgets show what a generated charge changes (ADR 54). The
+        // The widgets show what a generated charge changes (ADR 54). The
         // watcher would see the write too, but this process may be gone before
-        // its debounce lands; with no month widget placed this is a binder
-        // call and nothing else. The quick-add widget shows no totals and is
-        // not touched.
-        runCatching { widgetUpdater.updateMonth() }
+        // its debounce lands; with no widget placed this is a binder call and
+        // nothing else.
+        runCatching { widgetUpdater.updateAll() }
         // Last, and independent of the ledger work above: the opt-in reminder
         // that the last backup export is getting old (Fase 39, F4).
         backupReminderNotifier.notify(checkBackupReminder())

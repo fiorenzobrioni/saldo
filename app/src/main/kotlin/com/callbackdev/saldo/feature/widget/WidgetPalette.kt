@@ -61,56 +61,38 @@ data class WidgetDress(
 }
 
 /**
- * Every colour a render needs, as ARGB ints - `RemoteViews` knows nothing of
+ * Every colour a render needs, as ARGB ints: `RemoteViews` knows nothing of
  * Compose `Color`.
  *
- * The card and the washes carry their colour opaque and their strength apart
- * ([backgroundAlpha], [WashAlpha]), because the only tint a `RemoteViews` can
- * put on a shape is `setColorFilter`, which an `ImageView` runs in `SRC_ATOP`:
- * handed a translucent colour it composites over the white *shape* it tints,
- * not over what is behind the widget, and comes out a chalky pastel. An opaque
- * tint with the `ImageView`'s own image alpha composites over what is really
- * behind it: the card over the wallpaper, a wash over the card. That is also
- * what makes a see-through card possible at all.
+ * The card carries its colour opaque and its strength apart ([backgroundAlpha]),
+ * because the only tint a `RemoteViews` can put on a shape is `setColorFilter`,
+ * which an `ImageView` runs in `SRC_ATOP`: handed a translucent colour it
+ * composites over the white *shape* it tints, not over what is behind the
+ * widget, and comes out a chalky pastel. An opaque tint with the `ImageView`'s
+ * own image alpha composites over the wallpaper, which is what makes a
+ * see-through card possible at all.
  */
 internal data class WidgetPalette(
     val background: WidgetColor,
     /** The card's solidity, 0 to 255: the user's opacity. */
     val backgroundAlpha: Int,
-    val onSurface: WidgetColor,
-    val onSurfaceVariant: WidgetColor,
-    /** The selected half of the type selector. */
-    val pillFill: WidgetColor,
-    val pillInk: WidgetColor,
-    /** The unselected half: no fill of its own, only quieter ink. */
-    val pillIdleInk: WidgetColor,
-    /** The two buttons of the bar, ink and (at [WashAlpha]) wash. */
-    val expenseInk: WidgetColor,
-    val incomeInk: WidgetColor,
-    /** The quiet tonal fill of the app-shortcut button: present, not competing. */
-    val neutralWash: WidgetColor,
-    /** The "more" tile, drawn in the card's accent rather than a category's. */
-    val moreInk: WidgetColor,
-    /** How far a category's own colour is lifted towards white on each branch. */
-    private val categoryLift: Pair<Float, Float>,
+    /** The strong ink, and the quiet one. */
+    val ink: WidgetColor,
+    val quietInk: WidgetColor,
+    /** What a ring or a bar is filled with. */
+    val accent: WidgetColor,
+    /** The same where the spending runs ahead: of the days, or of the usual month. */
+    val attention: WidgetColor,
+    /** Past the limit; never alone, always beside a word that says so. */
+    val over: WidgetColor,
+    /** What is not filled yet. */
+    val track: WidgetColor,
     /**
      * The ground with the reader's finish on each branch (ADR 58), painted as images in place of
      * the tinted shape; null for a flat card, painted as it always was.
      */
     val finished: FinishedGrounds? = null,
-) {
-
-    /**
-     * A category's colour is the one its user picked, on every ground. On a
-     * card colour it is lifted towards white, keeping its hue: the seven colours
-     * are dark on purpose, and a category's mid-tone would sink into them (the
-     * seed's indigo sits at 2.4:1 on the blue card, lifted at 4.9:1).
-     */
-    fun categoryInk(color: Color): WidgetColor = WidgetColor(
-        light = mix(color.toArgb(), White, categoryLift.first),
-        dark = mix(color.toArgb(), White, categoryLift.second),
-    )
-}
+)
 
 /**
  * Builds the render palette from the dress and the look: [widgetInk]'s answer,
@@ -147,16 +129,12 @@ internal fun widgetPalette(
     return WidgetPalette(
         background = pair(Side::ground),
         backgroundAlpha = (opacityPct.coerceIn(0, FullOpacity) * MaxChannel / FullOpacity.toFloat()).roundToInt(),
-        onSurface = pair(Side::ink),
-        onSurfaceVariant = pair(Side::quietInk),
-        pillFill = pair(Side::pillFill),
-        pillInk = pair(Side::pillInk),
-        pillIdleInk = pair(Side::quietInk),
-        expenseInk = pair(Side::expense),
-        incomeInk = pair(Side::income),
-        neutralWash = pair(Side::neutral),
-        moreInk = pair(Side::accent),
-        categoryLift = day.categoryLift to night.categoryLift,
+        ink = pair(Side::ink),
+        quietInk = pair(Side::quietInk),
+        accent = pair(Side::accent),
+        attention = pair(Side::attention),
+        over = pair(Side::over),
+        track = pair { side -> (side.ink and RgbMask) or (TrackAlpha shl AlphaShift) },
         finished = finished(night = false)?.let { lit ->
             FinishedGrounds(day = lit, night = checkNotNull(finished(night = true)))
         },
@@ -171,13 +149,9 @@ private data class Side(
     val ground: Int,
     val ink: Int,
     val quietInk: Int,
-    val pillFill: Int,
-    val pillInk: Int,
-    val expense: Int,
-    val income: Int,
-    val neutral: Int,
     val accent: Int,
-    val categoryLift: Float,
+    val attention: Int,
+    val over: Int,
     val darkGround: Boolean,
 )
 
@@ -191,82 +165,30 @@ private fun side(
     wallpaperCarriesDarkInk: Boolean,
 ): Side {
     val ground = dress.ground(background, cardColor, night).toArgb()
-    return when (val ink = widgetInk(background, opacityPct, night, wallpaperCarriesDarkInk)) {
-        // White on every card colour (ADR 52); the money colours
-        // are the dark theme's, the set made to read on a dark ground.
-        WidgetInk.OVER_COLOR -> Side(
-            ground = ground,
-            ink = White,
-            quietInk = QuietWhite,
-            pillFill = White,
-            pillInk = ground,
-            expense = dress.darkScheme.error.toArgb(),
-            income = dress.darkMoney.income.toArgb(),
-            neutral = White,
-            accent = White,
-            categoryLift = CategoryLiftOverColor,
-            darkGround = true,
-        )
-
-        WidgetInk.ON_LIGHT, WidgetInk.ON_DARK -> {
-            val dark = ink.darkGround
-            val scheme = dress.scheme(dark)
-            Side(
-                ground = ground,
-                ink = scheme.onSurface.toArgb(),
-                quietInk = scheme.onSurfaceVariant.toArgb(),
-                pillFill = scheme.primary.toArgb(),
-                pillInk = scheme.onPrimary.toArgb(),
-                // A deliberate, narrow exception to MoneyColors, which keeps
-                // expense neutral on purpose: colouring every expense in a
-                // ledger would shout. Two action buttons alone on a widget are
-                // not a ledger, so the colour does the fast work and the icons
-                // still do the accessible work.
-                expense = scheme.error.toArgb(),
-                income = dress.money(dark).income.toArgb(),
-                neutral = scheme.onSurfaceVariant.toArgb(),
-                accent = scheme.primary.toArgb(),
-                categoryLift = 0f,
-                darkGround = dark,
-            )
-        }
-    }
+    val ink = widgetInk(background, opacityPct, night, wallpaperCarriesDarkInk)
+    val dark = ink.darkGround
+    val scheme = dress.scheme(dark)
+    // White on every card colour (ADR 52), the accent included; the colours that mean something
+    // are the dark theme's, the set made to read on a dark ground.
+    val overColor = ink == WidgetInk.OVER_COLOR
+    return Side(
+        ground = ground,
+        ink = if (overColor) White else scheme.onSurface.toArgb(),
+        quietInk = if (overColor) QuietWhite else scheme.onSurfaceVariant.toArgb(),
+        accent = if (overColor) White else scheme.primary.toArgb(),
+        attention = dress.money(dark).warning.toArgb(),
+        over = scheme.error.toArgb(),
+        darkGround = dark,
+    )
 }
-
-/**
- * [base] moved [fraction] of the way towards [over], opaque by construction.
- *
- * Hand-rolled rather than `ColorUtils.blendARGB`, for the same result: that one
- * reaches `android.graphics.Color` for every channel, which is a framework stub
- * in a JVM unit test, and this is the one piece of colour arithmetic in the
- * widget worth asserting without a device.
- */
-@ColorInt
-internal fun mix(@ColorInt base: Int, @ColorInt over: Int, fraction: Float): Int {
-    fun channel(shift: Int): Int {
-        val from = (base ushr shift) and MaxChannel
-        val to = (over ushr shift) and MaxChannel
-        return (from + (to - from) * fraction).roundToInt().coerceIn(0, MaxChannel)
-    }
-    return (MaxChannel shl AlphaShift) or
-        (channel(RedShift) shl RedShift) or
-        (channel(GreenShift) shl GreenShift) or
-        channel(BlueShift)
-}
-
-/** A wash's strength as the `ImageView` image alpha the renderer sets. */
-internal val WashImageAlpha: Int = (WashAlpha * 255).roundToInt()
 
 private const val White: Int = -0x1 // 0xFFFFFFFF
 
 /** The quiet ink over a card colour: white at 75%. */
 private const val QuietWhite: Int = -0x40000001 // 0xBFFFFFFF
 
-/** See [WidgetPalette.categoryInk]. */
-private const val CategoryLiftOverColor = 0.4f
-
+/** The track: the strong ink at a quarter, present but under the arc. */
+private const val TrackAlpha = 0x40
+private const val RgbMask = 0x00FFFFFF
 private const val MaxChannel = 0xFF
 private const val AlphaShift = 24
-private const val RedShift = 16
-private const val GreenShift = 8
-private const val BlueShift = 0

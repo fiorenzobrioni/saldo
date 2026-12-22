@@ -12,22 +12,28 @@ import com.callbackdev.saldo.core.designsystem.theme.WidgetGround
 import kotlin.math.roundToInt
 
 /**
- * The card's ground, on every layout of both widgets (ADR 52, ADR 58).
+ * The card's ground, on every layout of the widgets (ADR 52, ADR 58).
  *
  * A flat card is the shape `widget_bg` tinted with its day/night pair and given the reader's
  * opacity as image alpha, as it always was. A finished one is painted ([GroundPainter]) once per
  * branch, at the size this layout is drawn at, and handed to the launcher as a day/night pair of
  * images (`setIcon`, which the launcher resolves on its own, like the colours); the image is
  * clipped to the launcher's corner, which the shape used to draw, and keeps the same image alpha.
+ * How finely it is painted is the [budget]'s, which one update's sizes share.
  * The glass's thread is two rows of its own, at the top and at the foot, shown only where a
- * branch draws one: painted at full size, where the ground is a quarter of it, and carried as its
+ * branch draws one: painted at full size whatever the ground's scale, and carried as its
  * two ends and a sliver of the run between them, which the row stretches ([GroundPainter.paintThread]).
  *
  * A launcher repaints a card it already holds onto the same views, so each way of painting
  * undoes what the other left: a finished ground takes the flat card's tint off, which would
  * cover it whole, and a flat card takes its shape back.
  */
-internal fun RemoteViews.paintCardGround(context: Context, palette: WidgetPalette, size: WidgetSize) {
+internal fun RemoteViews.paintCardGround(
+    context: Context,
+    palette: WidgetPalette,
+    size: WidgetSize,
+    budget: GroundBudget,
+) {
     val finished = palette.finished
     if (finished == null) {
         setImageViewResource(R.id.widget_background, R.drawable.widget_bg)
@@ -40,13 +46,11 @@ internal fun RemoteViews.paintCardGround(context: Context, palette: WidgetPalett
     val density = context.resources.displayMetrics.density
     val width = (size.width * density).roundToInt().coerceAtLeast(1)
     val height = (size.height * density).roundToInt().coerceAtLeast(1)
-    val day = GroundPainter.paintGround(finished.day, width, height, 1f)
-    val night = if (finished.night == finished.day) {
-        day
-    } else {
-        GroundPainter.paintGround(finished.night, width, height, 1f)
-    }
-    setIcon(R.id.widget_background, "setImageIcon", Icon.createWithBitmap(day), Icon.createWithBitmap(night))
+    val twoFaced = finished.night != finished.day
+    val scale = budget.scaleFor(width, height, images = if (twoFaced) 2 else 1)
+    val day = GroundPainter.paintGround(finished.day, width, height, scale)
+    val night = if (twoFaced) GroundPainter.paintGround(finished.night, width, height, scale) else day
+    setImage(R.id.widget_background, day, night)
     // A transparent tint: `SRC_ATOP` with nothing to lay on, the one way a `RemoteViews` clears one.
     setInt(R.id.widget_background, "setColorFilter", Color.TRANSPARENT)
     setInt(R.id.widget_background, "setImageAlpha", palette.backgroundAlpha)
@@ -57,6 +61,19 @@ internal fun RemoteViews.paintCardGround(context: Context, palette: WidgetPalett
     val measure = ThreadMeasure(width, radius, stroke, palette.backgroundAlpha)
     paintThread(TopThread, finished, measure)
     paintThread(BottomThread, finished, measure)
+}
+
+/**
+ * A picture that is not the same by day and by night is handed over as the two of them, and the
+ * launcher picks (as it does the colours). One that is, or with no [night] of its own, goes as one
+ * bitmap: a pair of icons is sent whole twice, whatever is in it.
+ */
+internal fun RemoteViews.setImage(viewId: Int, day: Bitmap, night: Bitmap? = null) {
+    if (night == null || night === day) {
+        setImageViewBitmap(viewId, day)
+    } else {
+        setIcon(viewId, "setImageIcon", Icon.createWithBitmap(day), Icon.createWithBitmap(night))
+    }
 }
 
 /** One edge's row and its three views, from the card's left to its right. */
@@ -99,12 +116,7 @@ private fun RemoteViews.paintThread(views: ThreadViews, finished: FinishedGround
         views.run to { it.run },
         views.end to { it.end },
     ).forEach { (viewId, piece) ->
-        setIcon(
-            viewId,
-            "setImageIcon",
-            Icon.createWithBitmap(lit?.let(piece) ?: NoEdge),
-            Icon.createWithBitmap(dark?.let(piece) ?: NoEdge),
-        )
+        setImage(viewId, lit?.let(piece) ?: NoEdge, if (dark === lit) null else dark?.let(piece) ?: NoEdge)
         setInt(viewId, "setImageAlpha", measure.alpha)
     }
 }

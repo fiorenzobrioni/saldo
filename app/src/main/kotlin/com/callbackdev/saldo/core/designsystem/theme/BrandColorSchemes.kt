@@ -9,19 +9,22 @@ import androidx.compose.ui.graphics.Color
 /**
  * Saldo's own Material 3 palette, used by default so the app has a recognizable
  * identity independent of the wallpaper (dynamic color remains an opt-in from
- * Settings). Seeded on a deep teal; the tertiary family is deliberately a
- * green, because [MoneyColors.income] maps to tertiary and income should read
- * green under the brand palette.
+ * Settings). Seeded on the turquoise of the launcher icon (`#00AEB0`, Material's
+ * HCT hue 198) since 22 Dec 2026: the primary and secondary families hold as
+ * much colour as each tone can carry and still read (ADR 60). The deep teal
+ * before it kept the same hue at less than half the chroma, and looked dull.
+ * The tertiary family is deliberately a green, because [MoneyColors.income]
+ * maps to tertiary and income should read green under the brand palette.
  */
 internal val BrandLightColorScheme = lightColorScheme(
-    primary = Color(0xFF00696D),
+    primary = Color(0xFF007476),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF9CF1F5),
-    onPrimaryContainer = Color(0xFF002021),
-    secondary = Color(0xFF4A6364),
+    primaryContainer = Color(0xFF8AF3F5),
+    onPrimaryContainer = Color(0xFF002020),
+    secondary = Color(0xFF326667),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFCCE8E9),
-    onSecondaryContainer = Color(0xFF041F21),
+    secondaryContainer = Color(0xFFB7ECED),
+    onSecondaryContainer = Color(0xFF002020),
     tertiary = Color(0xFF3E6837),
     onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFFBFEFB1),
@@ -41,7 +44,7 @@ internal val BrandLightColorScheme = lightColorScheme(
     scrim = Color(0xFF000000),
     inverseSurface = Color(0xFF2D3131),
     inverseOnSurface = Color(0xFFEFF1F1),
-    inversePrimary = Color(0xFF80D5D9),
+    inversePrimary = Color(0xFF4DDADD),
     surfaceDim = Color(0xFFDADEDD),
     surfaceBright = Color(0xFFFAFDFC),
     surfaceContainerLowest = Color(0xFFFFFFFF),
@@ -52,14 +55,14 @@ internal val BrandLightColorScheme = lightColorScheme(
 )
 
 internal val BrandDarkColorScheme = darkColorScheme(
-    primary = Color(0xFF80D5D9),
-    onPrimary = Color(0xFF003739),
-    primaryContainer = Color(0xFF004F53),
-    onPrimaryContainer = Color(0xFF9CF1F5),
-    secondary = Color(0xFFB0CCCD),
-    onSecondary = Color(0xFF1B3436),
-    secondaryContainer = Color(0xFF324B4C),
-    onSecondaryContainer = Color(0xFFCCE8E9),
+    primary = Color(0xFF4DDADD),
+    onPrimary = Color(0xFF003737),
+    primaryContainer = Color(0xFF004F50),
+    onPrimaryContainer = Color(0xFF8AF3F5),
+    secondary = Color(0xFF9BD0D0),
+    onSecondary = Color(0xFF003737),
+    secondaryContainer = Color(0xFF164E4F),
+    onSecondaryContainer = Color(0xFFB7ECED),
     tertiary = Color(0xFFA4D397),
     onTertiary = Color(0xFF11380D),
     tertiaryContainer = Color(0xFF275021),
@@ -79,7 +82,7 @@ internal val BrandDarkColorScheme = darkColorScheme(
     scrim = Color(0xFF000000),
     inverseSurface = Color(0xFFE1E3E3),
     inverseOnSurface = Color(0xFF2D3131),
-    inversePrimary = Color(0xFF00696D),
+    inversePrimary = Color(0xFF007476),
     surfaceDim = Color(0xFF111414),
     surfaceBright = Color(0xFF373A3A),
     surfaceContainerLowest = Color(0xFF0C0F0F),
