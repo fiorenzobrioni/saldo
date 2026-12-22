@@ -345,4 +345,10 @@ Funziona offline, stringhe IT + EN, stati empty/loading/error gestiti, accessibi
 
 > Bug noti **da risolvere**. I bug risolti si rimuovono da qui: la loro storia sta nel devlog e nel messaggio del commit che li chiude, non in questo elenco.
 
-Nessuno aperto.
+Trovati il 22 dicembre 2026 rileggendo la PR 114 (Fase 24), ognuno riprodotto con un test:
+
+- [ ] **Il riporto negativo si perde cambiando due volte l'importo del budget.** `SaveBudgetUseCase` rilegge il riportato già limitato al tetto temporaneo: con 500 € e un riporto di -400 €, passare a 50 e tornare a 500 lascia un riporto di -50 €, e il limite del periodo diventa 450 € invece di 100 €. Se `since` è già l'inizio del periodo in corso, l'apertura salvata va tenuta com'è.
+- [ ] **Lo spendibile ignora i movimenti da confermare dei periodi chiusi quando c'è il riporto.** `ObserveSafeToSpendUseCase` conta solo quelli del periodo in corso, e il riporto conta solo i confermati: con 100 € a settimana e 80 € in attesa da domenica, lunedì mostra 200 € e dopo la conferma 120 €.
+- [ ] **Il widget "A parole" scrive "Budget superato di 0,00 €" quando lo spendibile è esattamente zero.** `monthWords` tratta lo zero come superamento; con un riporto che azzera il limite è lo stato normale di inizio periodo. La Dashboard dice "Budget esaurito".
+- [ ] **Il widget del mese mostra la spesa di un budget complessivo in valuta estera col simbolo della valuta primaria.** `MonthWidgetDataLoader` usa `progress.spent` anche quando il budget non è nella valuta primaria (conversione attiva): 80 USD diventano "80,00 €". L'errore di valuta è precedente alla Fase 24, che vi aggiunge quello di periodo: la spesa di una settimana o di un anno è detta "del mese".
+- [ ] **Un backup con un giorno fuori scala nei budget passa l'ispezione e rende illeggibili i budget dopo il ripristino.** `validatePayload` non ha un massimo per `carryOverSinceEpochDay` e non controlla `lastNotified80EpochDay` e `lastNotified100EpochDay`; `LocalDate.ofEpochDay` fallisce poi a ogni lettura. Riguarda solo file danneggiati o modificati a mano.
