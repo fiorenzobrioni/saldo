@@ -24,8 +24,8 @@ android {
         applicationId = "com.callbackdev.saldo"
         minSdk = 33
         targetSdk = 37
-        versionCode = 219
-        versionName = "2.4.9"
+        versionCode = 220
+        versionName = "2.4.10"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

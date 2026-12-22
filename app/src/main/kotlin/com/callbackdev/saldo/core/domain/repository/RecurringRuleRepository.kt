@@ -19,7 +19,7 @@ interface RecurringRuleRepository {
 
     suspend fun delete(rule: RecurringRule)
 
-    /** How many rules charge or credit the account, for the deletion guard. */
+    /** How many rules charge, credit or transfer into the account, for the deletion guard. */
     suspend fun countForAccount(accountId: Long): Int
 
     /** Records that a pre-renewal reminder was posted for the occurrence on [date]. */

@@ -7,6 +7,8 @@ import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
+import com.callbackdev.saldo.core.domain.repository.RecurringRuleRepository
+import com.callbackdev.saldo.core.domain.repository.SavingsGoalRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.navigation.AccountEditorRoute
 import com.callbackdev.saldo.testing.MainDispatcherExtension
@@ -37,6 +39,12 @@ class AccountEditorViewModelTest {
 
     private val accountRepository = mockk<AccountRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
+    private val recurringRuleRepository = mockk<RecurringRuleRepository> {
+        coEvery { countForAccount(any()) } returns 0
+    }
+    private val savingsGoalRepository = mockk<SavingsGoalRepository> {
+        coEvery { getGoalForAccount(any()) } returns null
+    }
     private val userPreferences = mockk<UserPreferencesRepository>()
     private val clock = Clock.fixed(fixedInstant, ZoneId.of("Europe/Rome"))
 
@@ -53,6 +61,8 @@ class AccountEditorViewModelTest {
             route,
             accountRepository,
             transactionRepository,
+            recurringRuleRepository,
+            savingsGoalRepository,
             userPreferences,
             clock,
         )
@@ -344,6 +354,25 @@ class AccountEditorViewModelTest {
             assertFalse(isIncludedInTotal)
             assertFalse(isIncludedInBudget)
         }
+    }
+
+    @Test
+    fun `without movements a recurring rule or a goal is enough to lock the currency`() = runTest {
+        val existing = Account(
+            id = 5L, name = "Savings", type = AccountType.SAVINGS, currency = eur, initialBalance = BigDecimal.ZERO,
+        )
+        coEvery { accountRepository.getAccount(5L) } returns existing
+        coEvery { transactionRepository.countForAccount(5L) } returns 0
+        fun isLocked() = viewModel(AccountEditorRoute(accountId = 5L)).uiState.value.isCurrencyLocked
+
+        assertFalse(isLocked())
+
+        coEvery { recurringRuleRepository.countForAccount(5L) } returns 1
+        assertTrue(isLocked())
+
+        coEvery { recurringRuleRepository.countForAccount(5L) } returns 0
+        coEvery { savingsGoalRepository.getGoalForAccount(5L) } returns mockk()
+        assertTrue(isLocked())
     }
 
     @Test

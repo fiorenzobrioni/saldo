@@ -124,6 +124,7 @@ class QuickAddWidgetConfigActivity : ComponentActivity() {
             state.config.background,
             state.config.cardColor,
             state.config.opacityPct,
+            state.config.finish,
         ) {
             resolveWidgetTheme(
                 context = this@QuickAddWidgetConfigActivity,
@@ -154,7 +155,13 @@ class QuickAddWidgetConfigActivity : ComponentActivity() {
     private fun MonthContent(month: MonthWidgetKind, themePreferences: ThemePreferences) {
         val state by monthViewModel.uiState.collectAsStateWithLifecycle()
         val config = state.config
-        val theme = remember(themePreferences, config.background, config.cardColor, config.opacityPct) {
+        val theme = remember(
+            themePreferences,
+            config.background,
+            config.cardColor,
+            config.opacityPct,
+            config.finish,
+        ) {
             resolveWidgetTheme(
                 this@QuickAddWidgetConfigActivity,
                 themePreferences,

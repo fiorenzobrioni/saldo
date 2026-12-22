@@ -63,7 +63,8 @@ data class AccountsUiState(
 sealed interface AccountsDialog {
 
     /**
-     * Balance adjustment: the user types the real balance, [delta] is the
+     * Balance adjustment: the user types the real balance, compared with
+     * [currentBalance] (as of today, future movements out); [delta] is the
      * resulting adjustment (null while the input does not parse).
      */
     data class AdjustBalance(

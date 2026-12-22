@@ -26,7 +26,7 @@ import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.domain.model.SavingsGoalProgress
-import java.math.BigDecimal
+import com.callbackdev.saldo.core.domain.usecase.SavingsGoalsTotals
 import java.util.Currency
 import kotlin.math.roundToInt
 
@@ -34,22 +34,21 @@ import kotlin.math.roundToInt
 private const val PREVIEW_GOALS = 3
 
 /**
- * Dashboard card for savings goals: the total saved across the primary-currency
- * goals with an overall bar, then the goals closest to completion. With no goals
- * it shows an invitation to create one (like the budget card), so it doubles as
- * an entry point. Tap opens the savings goals screen. Shown whenever the card is
- * enabled in Settings (caller guards on the preference only).
+ * Dashboard card for savings goals: the total saved in the primary currency
+ * (foreign goals converted, marked "≈"; ADR 40) with an overall bar, then the
+ * goals closest to completion. With no goals it shows an invitation to create
+ * one (like the budget card), so it doubles as an entry point. Tap opens the
+ * savings goals screen. Shown whenever the card is enabled in Settings (caller
+ * guards on the preference only).
  */
 @Composable
 internal fun SavingsGoalsCard(
     goals: List<SavingsGoalProgress>,
+    totals: SavingsGoalsTotals,
     currency: Currency,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val totalSaved = goals.fold(BigDecimal.ZERO) { acc, g -> acc.add(g.saved.max(BigDecimal.ZERO)) }
-    val totalTarget = goals.fold(BigDecimal.ZERO) { acc, g -> acc.add(g.goal.targetAmount) }
-    val overallFraction = if (totalTarget.signum() > 0) totalSaved.toFloat() / totalTarget.toFloat() else 0f
     SaldoCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(
@@ -70,23 +69,26 @@ internal fun SavingsGoalsCard(
                 )
                 return@Column
             }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = stringResource(
-                    R.string.dashboard_savings_saved_of,
-                    MoneyFormatter.format(totalSaved, currency),
-                    MoneyFormatter.format(totalTarget, currency),
-                ),
-                style = MaterialTheme.typography.titleMedium.tabularNumbers(),
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(8.dp))
-            ThresholdProgressBar(
-                fraction = overallFraction,
-                color = MaterialTheme.moneyColors.income,
-                height = 6.dp,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            // Zero only when every goal is foreign and none has a rate: no sum to show.
+            if (totals.target.signum() > 0) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = (if (totals.isEstimated) "≈ " else "") + stringResource(
+                        R.string.dashboard_savings_saved_of,
+                        MoneyFormatter.format(totals.saved, currency),
+                        MoneyFormatter.format(totals.target, currency),
+                    ),
+                    style = MaterialTheme.typography.titleMedium.tabularNumbers(),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(8.dp))
+                ThresholdProgressBar(
+                    fraction = totals.saved.toFloat() / totals.target.toFloat(),
+                    color = MaterialTheme.moneyColors.income,
+                    height = 6.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             val preview = goals.sortedByDescending { it.fraction }.take(PREVIEW_GOALS)
             Spacer(Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

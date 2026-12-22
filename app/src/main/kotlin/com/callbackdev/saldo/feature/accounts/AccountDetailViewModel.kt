@@ -295,7 +295,8 @@ class AccountDetailViewModel @AssistedInject constructor(
         val item = uiState.value.item ?: return
         dialog.value = AccountsDialog.AdjustBalance(
             account = item.account,
-            currentBalance = item.balance,
+            // What the use case compares too: the balance the bank shows today.
+            currentBalance = item.balanceAsOfToday ?: item.balance,
         )
     }
 

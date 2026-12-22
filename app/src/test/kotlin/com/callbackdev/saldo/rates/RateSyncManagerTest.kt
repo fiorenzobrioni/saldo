@@ -85,13 +85,13 @@ class RateSyncManagerTest {
     }
 
     @Test
-    fun `an empty cache backfills from the ledger's oldest movement and stores the batch`() = runTest {
+    fun `an empty cache backfills from just before the oldest movement and stores the batch`() = runTest {
         val oldest = today.minusDays(120)
         val fetched = listOf(ExchangeRate("USD", today, BigDecimal("1.14")))
 
         manager(oldestMovementDay = oldest, fetched = fetched).syncIfNeeded()
 
-        coVerify(exactly = 1) { client.fetchRatesSince(oldest) }
+        coVerify(exactly = 1) { client.fetchRatesSince(oldest.minusDays(7)) }
         coVerify(exactly = 1) { exchangeRateRepository.store(fetched) }
         coVerify(exactly = 1) { userPreferences.setLastRateSyncAttempt(clock.millis()) }
     }
@@ -106,6 +106,22 @@ class RateSyncManagerTest {
 
         coVerify(exactly = 0) { client.fetchRatesSince(any()) }
         coVerify(exactly = 0) { userPreferences.setLastRateSyncAttempt(any()) }
+    }
+
+    @Test
+    fun `an oldest movement on a day without rates does not refetch the history forever`() = runTest {
+        // Sunday 7 June 2026: the feed's closest row before it is Friday's.
+        val sunday = LocalDate.of(2026, 6, 7)
+
+        manager(oldestMovementDay = sunday).syncIfNeeded()
+        coVerify(exactly = 1) { client.fetchRatesSince(match { it <= sunday.minusDays(2) }) }
+
+        manager(
+            oldestMovementDay = sunday,
+            earliestCached = sunday.minusDays(2),
+            latestCached = today,
+        ).syncIfNeeded()
+        coVerify(exactly = 1) { client.fetchRatesSince(any()) }
     }
 
     @Test

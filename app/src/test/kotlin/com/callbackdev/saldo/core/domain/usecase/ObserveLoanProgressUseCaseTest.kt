@@ -212,4 +212,20 @@ class ObserveLoanProgressUseCaseTest {
 
         assertEquals(setOf(7L), progressById.keys)
     }
+
+    @Test
+    fun `on the day of the installment the one just charged is not the next one`() = runTest {
+        val today = LocalDate.of(2026, 7, 15)
+        val progress = single(
+            accounts = listOf(AccountWithBalance(loanAccount(), BigDecimal("-600.00"))),
+            rules = listOf(
+                installmentRule(BigDecimal("300"), startDate = LocalDate.of(2026, 1, 15))
+                    .copy(lastGeneratedDate = today),
+            ),
+        )
+
+        assertEquals(LocalDate.of(2026, 8, 15), progress.nextInstallmentDate)
+        assertEquals(2L, progress.remainingInstallments)
+        assertEquals(LocalDate.of(2026, 9, 15), progress.projectedPayoffDate)
+    }
 }

@@ -19,7 +19,8 @@ object CsvFieldParsers {
      * dot and the comma can be either the decimal mark or a thousands grouping;
      * the last one that appears is taken as the decimal mark and the other is
      * dropped as grouping. Currency symbols, spaces and a `+` sign are ignored;
-     * a leading `-` or parentheses denote a negative amount.
+     * a minus before or after the digits, or parentheses, denote a negative
+     * amount (see [isNegative]).
      *
      * `"1.234,56"`, `"1,234.56"`, `"1234,56"`, `"1234.56"` and `"€ 1 234,56"`
      * all parse to `1234.56`; `"(50)"` parses to `-50`.
@@ -41,7 +42,6 @@ object CsvFieldParsers {
     fun parseAmount(raw: String, decimalMark: Char?): BigDecimal? {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return null
-        val negative = trimmed.startsWith('-') || (trimmed.startsWith('(') && trimmed.endsWith(')'))
         val digitsOnly = trimmed.filter { it.isDigit() || it == '.' || it == ',' }
         if (digitsOnly.none { it.isDigit() }) return null
 
@@ -51,8 +51,27 @@ object CsvFieldParsers {
             normalizeWithMark(digitsOnly, decimalMark) ?: return null
         }
         val magnitude = normalized.toBigDecimalOrNull() ?: return null
-        return if (negative) magnitude.negate() else magnitude
+        return if (isNegative(trimmed)) magnitude.negate() else magnitude
     }
+
+    /**
+     * Whether [amount] (which holds at least one digit) is written as negative.
+     * Banks put the sign on either side of the digits and of the currency:
+     * `"-50"`, `"€ -50"`, `"50-"`, `"50 € -"`, `"(50)"`, `"€ (50)"`. A dash right
+     * after a separator is no sign but the way of writing "no cents" (`"50.-"`,
+     * `"50,--"`).
+     */
+    private fun isNegative(amount: String): Boolean {
+        val before = amount.takeWhile { !it.isDigit() }
+        val after = amount.takeLastWhile { !it.isDigit() }
+        return before.any { it in MINUS_SIGNS } ||
+            (after.any { it in MINUS_SIGNS } && after.first() !in DECIMAL_MARKS) ||
+            ('(' in before && ')' in after)
+    }
+
+    /** The hyphen, the typographic minus and the en dash some exports use for it. */
+    private const val MINUS_SIGNS = "-\u2212\u2013"
+    private const val DECIMAL_MARKS = ".,"
 
     /**
      * The decimal mark a whole column of raw amounts uses, or null when the

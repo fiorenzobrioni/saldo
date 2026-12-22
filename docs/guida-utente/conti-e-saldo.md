@@ -20,7 +20,7 @@ Nell'editor del conto ogni tipo ha una breve descrizione d'uso sotto il selettor
 
 Alla creazione indichi il **saldo iniziale**, cioè quanto c'è sul conto in quel momento. Da lì in avanti il saldo mostrato è sempre: saldo iniziale, più le entrate, meno le spese, più e meno i trasferimenti. Non è un numero salvato che può disallinearsi: correggere o eliminare un movimento aggiorna il saldo da solo.
 
-Quando il saldo dell'app si discosta da quello reale (capita di dimenticare movimenti), la **rettifica saldo** lo riallinea: inserisci il saldo reale e l'app registra la differenza come movimento di rettifica, che non entra nelle statistiche.
+Quando il saldo dell'app si discosta da quello reale (capita di dimenticare movimenti), la **rettifica saldo** lo riallinea: inserisci il saldo reale e l'app registra la differenza come movimento di rettifica, che non entra nelle statistiche. Il confronto è con il saldo ad oggi: i movimenti con data futura restano fuori, perché la banca non li conosce ancora.
 
 Se hai registrato movimenti con una data futura, sotto il saldo compare la riga **"ad oggi"** con quanto è davvero disponibile oggi: il saldo principale li conta già, la riga no.
 

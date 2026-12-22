@@ -90,9 +90,7 @@ fun nextCharge(rules: List<RecurringRule>, today: LocalDate): NextCharge? = rule
     .asSequence()
     .filter { it.type == TransactionType.EXPENSE && !it.isPaused }
     .mapNotNull { rule ->
-        val afterGenerated = rule.lastGeneratedDate?.plusDays(1)
-        val floor = if (afterGenerated != null && afterGenerated > today) afterGenerated else today
-        RecurrenceCalculator.nextOccurrence(rule, floor)?.let { date ->
+        RecurrenceCalculator.nextCharge(rule, today)?.let { date ->
             NextCharge(
                 name = rule.name,
                 date = date,

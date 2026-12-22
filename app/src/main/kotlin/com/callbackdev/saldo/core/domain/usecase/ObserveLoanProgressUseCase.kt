@@ -64,7 +64,7 @@ class ObserveLoanProgressUseCase @Inject constructor(
         // schedule is over contributes nothing.
         val next = linked
             .mapNotNull { rule ->
-                RecurrenceCalculator.nextOccurrence(rule, today)?.let { date -> date to rule }
+                RecurrenceCalculator.nextCharge(rule, today)?.let { date -> date to rule }
             }
             .minByOrNull { (date, _) -> date }
         val remaining = if (!isPaidOff && plannedMinor > 0) ceilDiv(residualMinor, plannedMinor) else null

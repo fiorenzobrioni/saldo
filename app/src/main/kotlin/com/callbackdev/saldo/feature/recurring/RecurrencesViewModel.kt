@@ -281,19 +281,9 @@ class RecurrencesViewModel @Inject constructor(
         category = category,
         monthlyEquivalent = RecurrenceCalculator.monthlyEquivalent(this) ?: BigDecimal.ZERO,
         // A paused rule has no next charge: the row says "Paused" in its place.
-        nextCharge = if (isPaused) null else RecurrenceCalculator.nextOccurrence(this, nextChargeFloor(today)),
+        nextCharge = if (isPaused) null else RecurrenceCalculator.nextCharge(this, today),
         transferAccount = transferAccount,
     )
-
-    /**
-     * Floor for the "next charge" lookup: today, or the day after the last
-     * generated charge when today has already been charged, so a charge that just
-     * fired is not shown again as upcoming.
-     */
-    private fun RecurringRule.nextChargeFloor(today: LocalDate): LocalDate {
-        val afterGenerated = lastGeneratedDate?.plusDays(1)
-        return if (afterGenerated != null && afterGenerated > today) afterGenerated else today
-    }
 
     private fun SubscriptionSort.comparator(): Comparator<SubscriptionItem> = when (this) {
         SubscriptionSort.NEXT_CHARGE ->

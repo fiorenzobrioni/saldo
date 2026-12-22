@@ -12,6 +12,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import java.time.Clock
+import java.time.ZoneId
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -28,7 +30,11 @@ class DeleteFilteredTransactionsUseCaseTest {
 
     private val accountRepository = mockk<AccountRepository>()
     private val transactionRepository = mockk<TransactionRepository>(relaxUnitFun = true)
-    private val useCase = DeleteFilteredTransactionsUseCase(accountRepository, transactionRepository)
+    private val useCase = DeleteFilteredTransactionsUseCase(
+        accountRepository = accountRepository,
+        transactionRepository = transactionRepository,
+        clock = Clock.fixed(Instant.parse("2026-07-15T10:00:00Z"), ZoneId.of("Europe/Rome")),
+    )
 
     private val checking = Account(
         id = 1L,
@@ -157,6 +163,22 @@ class DeleteFilteredTransactionsUseCaseTest {
         useCase(listOf(early, late), preserveBalances = true)
 
         assertEquals(Instant.parse("2025-12-31T00:00:00Z"), inserts.captured.single().timestamp)
+    }
+
+    @Test
+    fun `future movements are carried over apart, so today's balance stays put`() = runTest {
+        givenAccounts(checking)
+        val past = tx(1L, amount = "-50.00", timestamp = Instant.parse("2026-07-13T10:00:00Z"))
+        val future = tx(2L, amount = "-30.00", timestamp = Instant.parse("2026-07-18T10:00:00Z"))
+        val inserts = slot<List<Transaction>>()
+        coEvery { transactionRepository.deleteAndInsert(any(), capture(inserts)) } returns listOf(1L, 2L)
+
+        useCase(listOf(past, future), preserveBalances = true)
+
+        assertEquals(
+            listOf(past.timestamp to BigDecimal("-50.00"), future.timestamp to BigDecimal("-30.00")),
+            inserts.captured.map { it.timestamp to it.amount },
+        )
     }
 
     @Test

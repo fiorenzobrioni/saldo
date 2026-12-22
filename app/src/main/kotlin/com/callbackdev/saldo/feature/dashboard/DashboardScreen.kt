@@ -425,6 +425,7 @@ private fun DashboardContent(
             item {
                 SavingsGoalsCard(
                     goals = uiState.savingsGoals,
+                    totals = uiState.savingsTotals,
                     currency = uiState.primaryCurrency,
                     onClick = onSavingsGoalsClick,
                 )

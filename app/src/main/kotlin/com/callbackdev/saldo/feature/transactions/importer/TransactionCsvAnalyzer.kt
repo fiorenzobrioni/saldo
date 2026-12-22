@@ -321,13 +321,17 @@ class TransactionCsvAnalyzer @Inject constructor() {
                 errors += RowErrorCode.MISSING_ACCOUNT
                 return null
             }
-            val existing = accountsByName[normalizeName(rawName)]
-            if (existing != null) {
-                if (rowCurrency != null && rowCurrency != existing.currency) {
+            // An account an earlier row asked to create already has its currency
+            // too, and holds that one alone like an existing account does.
+            val name = normalizeName(rawName)
+            val known = accountsByName[name]?.let { ResolvedAccount(it.name, it.currency, isNew = false) }
+                ?: newAccounts[name]?.let { ResolvedAccount(it.name, it.currency, isNew = true) }
+            if (known != null) {
+                if (rowCurrency != null && rowCurrency != known.currency) {
                     errors += RowErrorCode.ACCOUNT_CURRENCY_MISMATCH
                     return null
                 }
-                return ResolvedAccount(existing.name, existing.currency, isNew = false)
+                return known
             }
             if (!options.createMissingAccounts) {
                 errors += RowErrorCode.UNKNOWN_ACCOUNT

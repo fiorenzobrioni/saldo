@@ -212,6 +212,35 @@ class TransactionCsvAnalyzerTest {
     }
 
     @Test
+    fun `a new account holds the currency of its first row and no other`() {
+        val analysis = analyze(
+            listOf(
+                row(description = "a", account = "Wallet", currency = "USD"),
+                row(description = "b", account = "wallet", currency = "EUR"),
+                // No currency of its own: it takes the account's, like on an existing one.
+                row(description = "c", account = "Wallet", currency = ""),
+                row(
+                    description = "d", type = "Transfer", toAccount = "Wallet",
+                    receivedAmount = "10,00", receivedCurrency = "EUR",
+                ),
+            ),
+        )
+
+        assertEquals(listOf("USD"), analysis.newAccounts.map { it.currency.currencyCode })
+        assertEquals(listOf("USD", "USD"), analysis.importable.map { it.movement.currency.currencyCode })
+        val invalid = analysis.rows.filterIsInstance<RowOutcome.Invalid>()
+        assertEquals(2, invalid.size)
+        assertTrue(invalid.all { RowErrorCode.ACCOUNT_CURRENCY_MISMATCH in it.errors })
+    }
+
+    @Test
+    fun `an expense with the minus after the currency symbol stays an expense`() {
+        val movement = analyze(listOf(row(type = "", amount = "€ -50,00"))).importable.single().movement
+        assertEquals(TransactionType.EXPENSE, movement.type)
+        assertEquals(0, movement.amount.compareTo(BigDecimal("-50.00")))
+    }
+
+    @Test
     fun `missing amount and invalid date are both reported`() {
         val analysis = analyze(listOf(row(date = "nope", amount = "")))
         val invalid = analysis.rows.single() as RowOutcome.Invalid

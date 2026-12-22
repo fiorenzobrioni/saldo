@@ -5,6 +5,7 @@ import com.callbackdev.saldo.core.database.entity.ExchangeRateEntity
 import com.callbackdev.saldo.core.domain.rates.ExchangeRate
 import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.ExchangeRateRepository
+import java.util.Currency
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -19,14 +20,16 @@ class RoomExchangeRateRepository @Inject constructor(
 ) : ExchangeRateRepository {
 
     /**
-     * Loads only the ledger's own currencies into memory: the cache may hold
+     * Loads only the ledger's own currencies (and the chosen primary) into memory: the cache may hold
      * the whole ECB basket (the fetch takes everything, ADR 40), but the
      * table serving the converters stays a handful of series. EUR is the
      * base of every quote and never has rows.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun observeRateTable(): Flow<RateTable> = observeLedgerCurrencies()
-        .map { codes -> codes.filter { it != EUR_CODE }.sorted() }
+    override fun observeRateTable(primaryOverride: Currency?): Flow<RateTable> = observeLedgerCurrencies()
+        .map { codes ->
+            (codes + listOfNotNull(primaryOverride?.currencyCode)).distinct().filter { it != EUR_CODE }.sorted()
+        }
         .distinctUntilChanged()
         .flatMapLatest { codes -> exchangeRateDao.observeRates(codes) }
         .map { rows -> RateTable.of(rows.mapNotNull { it.toDomain() }) }

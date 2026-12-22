@@ -2,6 +2,7 @@ package com.callbackdev.saldo.core.domain.repository
 
 import com.callbackdev.saldo.core.domain.rates.ExchangeRate
 import com.callbackdev.saldo.core.domain.rates.RateTable
+import java.util.Currency
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -12,12 +13,15 @@ interface ExchangeRateRepository {
      * The cached rate history for every currency the ledger touches, rebuilt
      * when either the cache or the set of ledger currencies changes. Empty
      * table when there is nothing foreign to convert or nothing cached yet.
+     *
+     * [primaryOverride] is the primary currency chosen by hand, whose rates are
+     * needed even when nothing in the ledger is held in it.
      */
-    fun observeRateTable(): Flow<RateTable>
+    fun observeRateTable(primaryOverride: Currency? = null): Flow<RateTable>
 
     /**
-     * ISO codes of every currency the ledger touches (account currencies and
-     * both legs of the movements). Feeds the "is there anything to convert"
+     * ISO codes of every currency the ledger touches (account currencies,
+     * both legs of the movements and the budgets). Feeds the "is there anything to convert"
      * gate of the sync policy.
      */
     fun observeLedgerCurrencies(): Flow<List<String>>

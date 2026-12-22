@@ -14,6 +14,32 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-22 - I quindici bug della review (2.4.10)
+
+**Fatto:** corretti i quindici bug trovati rileggendo il codice alla 2.4.9, ognuno con i suoi test.
+
+- **Rettifica del saldo**: confronta il saldo reale con quello ad oggi, nel dialogo come nel caso d'uso. I movimenti futuri restano fuori.
+- **"Elimina e mantieni i saldi"**: i movimenti futuri hanno un riporto a parte, alla loro ultima data. Con uno solo il saldo di oggi si spostava fino a quel giorno.
+- **Tassi**: la tabella carica anche la valuta principale scelta a mano e le valute dei budget.
+- **Card Obiettivi**: il totale converte gli obiettivi in valuta estera. Il calcolo è uno solo (`SavingsGoalsTotals`), usato anche dalla schermata Obiettivi.
+- **Previsione di fine mese**: conta solo le regole dei conti che entrano nel totale.
+- **Valuta di un conto**: bloccata anche da una regola ricorrente o da un obiettivo.
+- **Prestiti**: la prossima rata salta quella già registrata oggi.
+- **Import CSV**: il meno vale prima o dopo le cifre e il simbolo, trattino tipografico compreso; un conto nuovo ha la valuta della prima riga che lo nomina, e le altre valute sono righe scartate.
+- **Backup**: esporta e ripristina le card Ricorrenze e Confronto mese e l'espansione del confronto.
+- **Widget "Aggiunta rapida"**: la finitura si salva, "Parte da" vince sull'ultima scelta fatta dal widget. L'anteprima di tutti i widget segue subito la finitura.
+- **Eliminazione di un conto**: la guardia conta anche le regole che ci trasferiscono denaro.
+- **Storico BCE**: il download parte sette giorni prima del movimento più vecchio, così un fine settimana o un festivo non sembra uno storico incompleto.
+- **Filtri dei Movimenti**: una categoria o un conto eliminato esce dal filtro, come già i tag.
+
+**Decisioni:** «prossimo addebito» era calcolato in quattro punti con lo stesso codice ripetuto, e il prestito era il quinto che lo aveva dimenticato: ora è `RecurrenceCalculator.nextCharge`, uno per tutti. I tre campi nuovi del backup sono facoltativi, quindi la versione del formato non cambia e i file vecchi si leggono come prima. Un trattino dopo il separatore ("50.-") resta un modo di scrivere zero centesimi, non un segno.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1224 test di cui 14 saltati, e i test strumentati compilano (non eseguiti). I difetti nati nelle query sono provati su un database vero (`AccountAndRateQueriesTest`). Per i quattro che la review aveva solo letto nel codice (card Obiettivi, previsione, valuta del conto, filtri), rimesso il difetto il nuovo test fallisce. Le chiavi del `remember` dell'anteprima dei widget non hanno un test. Non provato su telefono.
+
+**Prossimo:** resta in «Bug conosciuti» l'elenco aperto dalle Statistiche con la conversione attiva, da decidere. Resta aperta la verifica su telefono della Fase 24.
+
+---
+
 ## 2026-12-22 - Due difetti chiusi e una review di tutto il codice (2.4.9)
 
 **Fatto:** chiusi i due difetti segnati alla 2.4.8.

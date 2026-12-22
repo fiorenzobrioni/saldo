@@ -117,6 +117,10 @@ class RateSyncManager @Inject constructor(
      * window the sparkline reads) and forward to the last expected
      * publication. A cache missing old history refetches from the floor in a
      * single request - a one-off that also refreshes the head.
+     *
+     * The fetch starts [BACKFILL_LEAD_DAYS] earlier than the day it must cover:
+     * the oldest movement may fall on a day without a publication, which is
+     * valued at the rate before it and would otherwise read as missing forever.
      */
     private suspend fun fetchWindowStart(): LocalDate? {
         val today = LocalDate.now(clock)
@@ -130,7 +134,7 @@ class RateSyncManager @Inject constructor(
         val needsBackfill = earliest == null || earliest > floor
         val needsTopUp = latest == null || latest < expectedLatestPublicationDay()
         return when {
-            needsBackfill -> floor
+            needsBackfill -> floor.minusDays(BACKFILL_LEAD_DAYS).coerceAtLeast(EcbRateFeed.FEED_START)
             needsTopUp -> latest?.plusDays(1) ?: floor
             else -> null
         }
@@ -163,6 +167,9 @@ class RateSyncManager @Inject constructor(
 
         /** How far back the stock conversions look (the sparkline window). */
         const val STOCK_WINDOW_DAYS = 30L
+
+        /** Longer than any run of days without a publication (Easter, Christmas and a weekend). */
+        const val BACKFILL_LEAD_DAYS = 7L
 
         /** 16:00 CET publication plus a margin for the concertation to settle. */
         val PUBLICATION_TIME: LocalTime = LocalTime.of(17, 0)

@@ -46,6 +46,8 @@ import com.callbackdev.saldo.core.domain.usecase.ObserveSafeToSpendUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveSavingsGoalsProgressUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveUpcomingMovementsUseCase
 import com.callbackdev.saldo.core.domain.usecase.SafeToSpend
+import com.callbackdev.saldo.core.domain.usecase.SavingsGoalsTotals
+import com.callbackdev.saldo.core.domain.usecase.totalsIn
 import com.callbackdev.saldo.feature.accounts.sortedByTypeThenName
 import com.callbackdev.saldo.feature.transactions.TransactionListItem
 import com.callbackdev.saldo.feature.transactions.countervalueIn
@@ -205,6 +207,8 @@ data class DashboardUiState(
     val safeToSpend: SafeToSpend? = null,
     /** Savings goals with progress, ordered for display (empty: no goals set). */
     val savingsGoals: List<SavingsGoalProgress> = emptyList(),
+    /** [savingsGoals] summed in the primary currency, foreign ones converted (ADR 40). */
+    val savingsTotals: SavingsGoalsTotals = SavingsGoalsTotals(),
     /** Credits and debts toward people; empty when nobody was ever recorded. */
     val counterparties: CounterpartyLedger = CounterpartyLedger(),
     /** Which optional cards the user keeps visible (Settings > Dashboard). */
@@ -529,6 +533,7 @@ class DashboardViewModel @Inject constructor(
         val comparison = previousReference?.let { totals.monthToDateSpend.subtract(it) }
 
         val accountById = accounts.associate { it.account.id to it.account }
+        val inTotal = totalAccountIds(active, primary, rates)
         val categoryById = sources.categories.associateBy { it.id }
         val recent = recentItems(sources.recent, accountById, categoryById, primary, rates)
 
@@ -555,10 +560,12 @@ class DashboardViewModel @Inject constructor(
                     balanceAsOfToday = todayBalance,
                     today = today,
                     nonRecurringMonthToDateSpend = totals.monthToDateNonRecurringSpend,
-                    rules = sources.rules,
+                    // Same accounts as the balance: a charge on an account left
+                    // out of the total never reaches it.
+                    rules = sources.rules.filter { it.accountId in inTotal },
                     upcoming = BalanceForecastCalculator.upcomingNetByDay(
                         movements = sources.upcoming,
-                        includedAccountIds = totalAccountIds(active, primary, rates),
+                        includedAccountIds = inTotal,
                         firstForecastDay = today.plusDays(1),
                         lastForecastDay = today.withDayOfMonth(today.lengthOfMonth()),
                         currencyByAccountId = active.associate {
@@ -586,6 +593,7 @@ class DashboardViewModel @Inject constructor(
             budgets = budgets,
             safeToSpend = safeToSpend,
             savingsGoals = savingsGoals,
+            savingsTotals = savingsGoals.totalsIn(primary, rates),
             counterparties = counterparties,
             cardPrefs = cardPrefs,
             // The Settings switch silences the teaser without touching the
@@ -732,8 +740,7 @@ class DashboardViewModel @Inject constructor(
         flows.mapNotNull { rule ->
             val amount = rule.amount ?: return@mapNotNull null
             val signed = if (rule.type == TransactionType.EXPENSE) amount.negate() else amount
-            val floor = rule.lastGeneratedDate?.plusDays(1)?.takeIf { it > today } ?: today
-            RecurrenceCalculator.nextOccurrence(rule, floor)?.let { date ->
+            RecurrenceCalculator.nextCharge(rule, today)?.let { date ->
                 NextRecurringEvent(rule.name, signed, rule.currency, date)
             }
         }.minByOrNull { it.date }

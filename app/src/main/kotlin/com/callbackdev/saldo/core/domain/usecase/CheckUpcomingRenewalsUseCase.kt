@@ -62,11 +62,7 @@ class CheckUpcomingRenewalsUseCase @Inject constructor(
     private fun RecurringRule.upcomingRenewal(today: LocalDate, leadDays: Int): UpcomingRenewal? {
         // A paused rule will not charge, so there is nothing to announce.
         if (isPaused) return null
-        // Same floor as the hub's "next charge": skip occurrences already generated,
-        // so a charge that fired today is not announced as upcoming.
-        val afterGenerated = lastGeneratedDate?.plusDays(1)
-        val floor = if (afterGenerated != null && afterGenerated > today) afterGenerated else today
-        val next = RecurrenceCalculator.nextOccurrence(this, floor) ?: return null
+        val next = RecurrenceCalculator.nextCharge(this, today) ?: return null
         val daysUntil = ChronoUnit.DAYS.between(today, next).toInt()
         val alreadyReminded = lastReminderDate != null && lastReminderDate >= next
         return if (daysUntil > leadDays || alreadyReminded) {

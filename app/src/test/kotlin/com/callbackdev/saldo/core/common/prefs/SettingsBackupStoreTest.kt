@@ -79,11 +79,41 @@ class SettingsBackupStoreTest {
             dashboardShowUpcoming = false,
             dashboardShowRecapTeaser = false,
             balanceAccountsExpandedByDefault = false,
+            dashboardShowRecurring = false,
+            dashboardShowMonthComparison = false,
+            monthComparisonExpanded = false,
         )
 
         store.restoreSettings(exported)
 
         assertEquals(exported, store.snapshotSettings())
+    }
+
+    @Test
+    fun `a key the restore clears is a key the file carries`() = runTest {
+        // One written value per setting: a key in backedUp that the snapshot
+        // forgets would silently go back to its default at every restore.
+        val exported = SettingsBackup(
+            defaultAccountId = 7L, primaryCurrencyCode = "CHF", currencyConversionEnabled = false,
+            themeMode = "LIGHT", useDynamicColor = true, font = "INTER",
+            renewalReminderEnabled = true, renewalReminderLeadDays = 7,
+            backupReminderEnabled = true, backupReminderIntervalDays = 30,
+            csvColumnMappings = listOf(CsvColumnMappingBackup("Bank", listOf("a"), mapOf("DATE" to 0))),
+            firstDayOfWeek = "SUNDAY", csvSeparator = "COMMA", backupEncryptionEnabled = true,
+            dashboardShowBudget = false, dashboardShowSafeToSpend = false,
+            dashboardShowRecentTransactions = false, dashboardShowSavingsGoals = false,
+            dashboardShowCounterparties = false, dashboardShowUpcoming = false,
+            dashboardShowRecapTeaser = false, balanceAccountsExpandedByDefault = false,
+            dashboardShowRecurring = false, dashboardShowMonthComparison = false,
+            monthComparisonExpanded = false,
+        )
+
+        store.restoreSettings(exported)
+
+        assertEquals(
+            UserPreferenceKeys.backedUp.map { it.name }.toSet(),
+            dataStore.data.first().asMap().keys.map { it.name }.toSet(),
+        )
     }
 
     @Test

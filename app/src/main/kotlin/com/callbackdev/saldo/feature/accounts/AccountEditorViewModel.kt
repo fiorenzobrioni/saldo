@@ -15,6 +15,8 @@ import com.callbackdev.saldo.core.domain.model.fallbackCurrency
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
+import com.callbackdev.saldo.core.domain.repository.RecurringRuleRepository
+import com.callbackdev.saldo.core.domain.repository.SavingsGoalRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.navigation.AccountEditorRoute
 import dagger.assisted.Assisted
@@ -46,7 +48,10 @@ data class AccountEditorUiState(
     val name: String = "",
     val type: AccountType = AccountType.CHECKING,
     val currency: Currency,
-    /** True when the account already has movements: its currency cannot change. */
+    /**
+     * True when something is already recorded in the account's currency (a
+     * movement, a recurring rule, a savings goal): it cannot change anymore.
+     */
     val isCurrencyLocked: Boolean = false,
     val initialBalanceInput: String = "",
     val color: Int,
@@ -99,6 +104,8 @@ class AccountEditorViewModel @AssistedInject constructor(
     @Assisted private val route: AccountEditorRoute,
     private val accountRepository: AccountRepository,
     private val transactionRepository: TransactionRepository,
+    private val recurringRuleRepository: RecurringRuleRepository,
+    private val savingsGoalRepository: SavingsGoalRepository,
     private val userPreferences: UserPreferencesRepository,
     private val clock: Clock,
 ) : ViewModel() {
@@ -255,7 +262,9 @@ class AccountEditorViewModel @AssistedInject constructor(
             // A persisted inclusion choice is the user's: never preset over it.
             userToggledBudget = true
             userToggledTotal = true
-            val movementCount = transactionRepository.countForAccount(accountId)
+            val isCurrencyLocked = transactionRepository.countForAccount(accountId) > 0 ||
+                recurringRuleRepository.countForAccount(accountId) > 0 ||
+                savingsGoalRepository.getGoalForAccount(accountId) != null
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -263,7 +272,7 @@ class AccountEditorViewModel @AssistedInject constructor(
                     name = account.name,
                     type = account.type,
                     currency = account.currency,
-                    isCurrencyLocked = movementCount > 0,
+                    isCurrencyLocked = isCurrencyLocked,
                     initialBalanceInput = account.initialBalance
                         .stripTrailingZeros()
                         .toPlainString(),

@@ -118,11 +118,14 @@ class TransactionsViewModelTest {
         tagAssignments: Map<Long, Set<Long>> = emptyMap(),
         // A live flow when the test needs the tag list to change mid-flight.
         tagsFlow: Flow<List<Tag>>? = null,
+        categoriesFlow: Flow<List<Category>> = flowOf(listOf(groceries)),
+        accountsFlow: Flow<List<Account>> = flowOf(accounts),
     ): TransactionsViewModel {
         every { transactionRepository.observeTransactions() } returns flowOf(transactions)
         every { accountRepository.observeAccountsWithBalance() } returns
             flowOf(accounts.map { AccountWithBalance(it, BigDecimal.ZERO) })
-        every { categoryRepository.observeCategories() } returns flowOf(listOf(groceries))
+        every { accountRepository.observeAccounts() } returns accountsFlow
+        every { categoryRepository.observeCategories() } returns categoriesFlow
         every { tagRepository.observeTags() } returns (tagsFlow ?: flowOf(tags))
         every { tagRepository.observeTagAssignments() } returns flowOf(tagAssignments)
         every { observeConversionState() } returns flowOf(ConversionState.INACTIVE)
@@ -137,6 +140,7 @@ class TransactionsViewModelTest {
             deleteFilteredTransactions = DeleteFilteredTransactionsUseCase(
                 accountRepository = accountRepository,
                 transactionRepository = transactionRepository,
+                clock = clock,
             ),
             observeConversionState = observeConversionState,
             clock = clock,
@@ -250,6 +254,29 @@ class TransactionsViewModelTest {
             state = awaitItem()
             while (state.filters.tagIds != setOf(5L)) state = awaitItem()
             assertEquals(setOf(5L), state.filters.tagIds)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a category or an account that disappears is pruned from the active filter`() = runTest {
+        val categories = MutableStateFlow(listOf(groceries, groceries.copy(id = 11L, name = "Books")))
+        val accounts = MutableStateFlow(listOf(checking, checking.copy(id = 2L, name = "Cash")))
+        val viewModel = viewModel(categoriesFlow = categories, accountsFlow = accounts)
+
+        viewModel.uiState.test {
+            var state = awaitItem()
+            while (state.isLoading) state = awaitItem()
+
+            viewModel.applyFilters(state.filters.copy(categoryIds = setOf(10L, 11L), accountIds = setOf(1L, 2L)))
+            while (state.filters.accountIds != setOf(1L, 2L)) state = awaitItem()
+
+            categories.value = listOf(groceries)
+            while (state.filters.categoryIds != setOf(10L)) state = awaitItem()
+
+            accounts.value = listOf(checking)
+            while (state.filters.accountIds != setOf(1L)) state = awaitItem()
+            assertEquals(setOf(10L), state.filters.categoryIds)
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -153,7 +153,7 @@
     </plurals>
     <string name="account_loan_paid_off">Loan paid off: archive the account to keep its history</string>
     <string name="accounts_adjust_title">Adjust balance</string>
-    <string name="accounts_adjust_current">Current balance: %1$s</string>
+    <string name="accounts_adjust_current">Balance as of today: %1$s</string>
     <string name="accounts_adjust_real_balance">Actual balance</string>
     <string name="accounts_adjust_preview">An adjustment of %1$s will be recorded</string>
     <string name="accounts_adjust_no_change">The balance is already correct</string>
@@ -177,7 +177,7 @@
     <string name="account_editor_name_error">Enter a name</string>
     <string name="account_editor_section_type">Type</string>
     <string name="account_editor_currency">Currency</string>
-    <string name="account_editor_currency_locked">Cannot be changed: the account already has transactions</string>
+    <string name="account_editor_currency_locked">Cannot be changed: the account already has transactions, recurring rules or a savings goal</string>
     <string name="account_editor_conversion_on_banner">This account\'s balance will join the totals as a countervalue in %1$s, estimated with the ECB rates (marked with ≈). Rates are downloaded over the internet; you can turn conversion off in Settings.</string>
     <string name="account_editor_conversion_off_banner">Automatic conversion is off: this account will stay out of the totals in %1$s. You can turn it on in Settings.</string>
     <string name="account_editor_initial_balance">Initial balance</string>
@@ -310,8 +310,8 @@
     <string name="transactions_delete_impact_recompute">Balances will change by</string>
     <string name="transactions_delete_impact_preserve">Current balances stay the same.</string>
     <plurals name="transactions_delete_carryover_note">
-        <item quantity="one">A carry-over adjustment will be created for %1$d account.</item>
-        <item quantity="other">A carry-over adjustment will be created for %1$d accounts.</item>
+        <item quantity="one">The carry-over will be recorded as an adjustment on %1$d account.</item>
+        <item quantity="other">The carry-over will be recorded as an adjustment on %1$d accounts.</item>
     </plurals>
     <string name="transactions_delete_export_first">Export before deleting</string>
     <string name="transactions_delete_confirm">Delete</string>

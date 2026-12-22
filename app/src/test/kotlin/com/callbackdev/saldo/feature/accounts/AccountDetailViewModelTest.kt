@@ -296,6 +296,25 @@ class AccountDetailViewModelTest {
     }
 
     @Test
+    fun `adjust flow starts from the balance as of today when future movements are booked`() = runTest {
+        val viewModel = viewModel(
+            accounts = listOf(AccountWithBalance(checking, BigDecimal("900.00"), BigDecimal("1000.00"))),
+        )
+
+        viewModel.uiState.test {
+            awaitLoaded()
+            viewModel.openAdjustBalance()
+            viewModel.onAdjustInputChanged("1000")
+            var state = awaitItem()
+            while ((state.dialog as? AccountsDialog.AdjustBalance)?.input != "1000") state = awaitItem()
+            val dialog = state.dialog
+            assertEquals(BigDecimal("1000.00"), dialog.currentBalance)
+            assertEquals(0, dialog.delta?.signum())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `deleting a movement hands it to the undo coordinator with its tags`() = runTest {
         val transaction = movement(9L, LocalDate.of(2026, 7, 3), "-12.00")
         every { tagRepository.observeTagsForTransaction(9L) } returns flowOf(listOf(Tag(id = 4L, name = "x")))
