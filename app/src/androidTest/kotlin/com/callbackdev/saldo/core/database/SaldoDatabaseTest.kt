@@ -164,8 +164,8 @@ class SaldoDatabaseTest {
         )
 
         val totals = transactionDao.observeCategoryTotals(
-            startMillis = 0L,
-            endMillis = Long.MAX_VALUE,
+            startEpochDay = 0L,
+            endEpochDayExclusive = Long.MAX_VALUE,
             currency = "EUR",
         ).first()
 
@@ -199,15 +199,25 @@ class SaldoDatabaseTest {
     }
 
     @Test
-    fun betweenFiltersByInstantRange() = runBlocking {
+    fun betweenFiltersByTheMovementsOwnLocalDay() = runBlocking {
         val a = accountDao.insert(account(initialMinor = 0L))
-        transactionDao.insert(movement(TransactionType.EXPENSE, -100L, a).copy(timestampEpochMilli = 1_000L))
-        transactionDao.insert(movement(TransactionType.EXPENSE, -200L, a).copy(timestampEpochMilli = 2_000L))
-        transactionDao.insert(movement(TransactionType.EXPENSE, -300L, a).copy(timestampEpochMilli = 3_000L))
+        val day = 20_000L
+        val midnightUtc = day * 86_400_000L
+        val hour = 3_600_000L
+        suspend fun insert(amountMinor: Long, millis: Long, offsetSeconds: Int = 0) = transactionDao.insert(
+            movement(TransactionType.EXPENSE, amountMinor, a)
+                .copy(timestampEpochMilli = millis, zoneOffsetSeconds = offsetSeconds),
+        )
+        insert(-100L, midnightUtc - 1L)
+        insert(-200L, midnightUtc)
+        insert(-300L, midnightUtc + 24 * hour)
+        // The widest offsets there are, so the coarse instant bounds are tested
+        // too: half a day before and after in UTC, inside the day where written.
+        insert(-400L, midnightUtc - 13 * hour, offsetSeconds = 14 * 3_600)
+        insert(-500L, midnightUtc + 35 * hour, offsetSeconds = -12 * 3_600)
 
-        val inRange = transactionDao.observeBetween(startMillis = 2_000L, endMillis = 3_000L).first()
+        val inRange = transactionDao.observeBetween(startEpochDay = day, endEpochDayExclusive = day + 1).first()
 
-        assertEquals(1, inRange.size)
-        assertEquals(-200L, inRange.single().amountMinor)
+        assertEquals(listOf(-500L, -200L, -400L), inRange.map { it.amountMinor })
     }
 }

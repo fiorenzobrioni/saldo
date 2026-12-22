@@ -67,7 +67,7 @@ Italian). The phone's status bar is not in the pictures. The command that redraw
 - 📉 **Loans**: the debt left, the installments paid and those still to come.
 - 🔁 **Recurring transactions**: subscriptions, salary, savings transfers, confirmed or automatic, and they can be paused.
 - ⏳ **Upcoming**: future transactions and occurrences to confirm, in one list.
-- 💰 **Budgets**: a monthly cap and caps per category, with alerts at 80% and 100%.
+- 💰 **Budgets**: an overall cap and caps per category, by the week, the month (from any day, payday included) or the year, with an optional carry-over and alerts at 80% and 100%.
 - 🟢 **Safe to spend today**: what is left in the budget, with the calculation shown.
 - 🎯 **Savings goals**: a target on a savings account, with the monthly amount it needs.
 - 🤝 **Credits and debts**: money lent to or borrowed from people, kept out of the spending statistics.
@@ -123,8 +123,7 @@ restore it on the first run. The notes of each version are in
 
 ## Roadmap
 
-- **v3.0**: budgets with a custom period and rollover, installment purchases, an expense split
-  across categories, search with suggestions.
+- **v3.0**: installment purchases, an expense split across categories, search with suggestions.
 
 The full plan, with the architecture decisions and the ideas still to weigh, is in
 [PLANNING.md](./PLANNING.md) (in Italian).

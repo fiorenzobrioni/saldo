@@ -10,28 +10,28 @@ import java.util.Currency
 
 /**
  * Pure companion of [RecurrenceCalculator] for the safe-to-spend figure: how
- * much recurring money is still due between today and the end of the month.
+ * much recurring money is still due before a budget's period ends.
  */
 object UpcomingChargesCalculator {
 
     /**
      * Positive total of the remaining expense charges of [rules] in
-     * [currency] from [today] (inclusive) to the end of its month.
+     * [currency] from [today] to [lastDay], both included.
      *
      * Only fixed-amount expense rules count: a variable-amount rule has no
      * knowable figure until confirmed. Each rule's window starts at the same
      * floor the dashboard uses (the day after `lastGeneratedDate`, when that
      * is in the future), so an occurrence already generated today is not
-     * counted again: if it is confirmed it sits in the month's spend, if it
+     * counted again: if it is confirmed it sits in the period's spend, if it
      * is pending the safe-to-spend committed figure carries it.
      */
-    fun remainingExpenseChargesInMonth(
+    fun remainingExpenseCharges(
         rules: List<RecurringRule>,
         today: LocalDate,
+        lastDay: LocalDate,
         currency: Currency,
         rates: RateTable = RateTable.EMPTY,
     ): BigDecimal {
-        val endOfMonth = today.withDayOfMonth(today.lengthOfMonth())
         return rules
             .filter { rule ->
                 rule.type == TransactionType.EXPENSE &&
@@ -51,8 +51,8 @@ object UpcomingChargesCalculator {
                         ?: return@fold acc
                 }
                 val floor = rule.lastGeneratedDate?.plusDays(1)?.takeIf { it > today } ?: today
-                if (floor > endOfMonth) return@fold acc
-                val occurrences = RecurrenceCalculator.occurrencesInClosedRange(rule, floor, endOfMonth)
+                if (floor > lastDay) return@fold acc
+                val occurrences = RecurrenceCalculator.occurrencesInClosedRange(rule, floor, lastDay)
                 if (occurrences.isEmpty()) return@fold acc
                 acc.add(amount.multiply(BigDecimal(occurrences.size)))
             }

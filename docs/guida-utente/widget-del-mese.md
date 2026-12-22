@@ -8,7 +8,7 @@ Due widget leggono il mese invece di registrare un movimento: "In parole" e "Il 
 
 Il mese in una frase, con i fatti che la misura del widget lascia stare sotto:
 
-- con un budget mensile complessivo, quanto puoi ancora spendere fino a fine mese e quanto al giorno (lo stesso calcolo della card "Spendibile" della Dashboard, che conta anche gli addebiti già in arrivo); se spese e addebiti superano il budget, di quanto;
+- con un budget complessivo, quanto puoi ancora spendere fino alla fine del suo periodo e quanto al giorno (lo stesso calcolo della card "Spendibile" della Dashboard, che conta anche gli addebiti già in arrivo); se spese e addebiti superano il budget, di quanto;
 - senza budget, quanto hai speso nel mese;
 - sotto, quanto hai speso sul budget, i giorni rimasti e il **prossimo addebito**: la prossima spesa ricorrente, con il giorno ("oggi", "domani", il giorno della settimana o la data) e l'importo quando è fisso.
 
@@ -16,9 +16,11 @@ Una riga stretta mostra solo la cifra che conta ("Ancora 410,00 €"); una riga 
 
 ## Il mese
 
-L'anello del budget mensile complessivo: si riempie con quanto hai speso, e una linea sottile all'interno segna quanto del mese è passato, così "64% speso a metà mese" si legge senza parole. Al centro la percentuale; accanto o sotto, quanto hai speso su quale budget e i giorni rimasti. Superato il budget, l'anello e la percentuale prendono il colore delle spese e la riga dice "oltre".
+L'anello del budget complessivo: si riempie con quanto hai speso, e una linea sottile all'interno segna quanto del periodo è passato, così "64% speso a metà mese" si legge senza parole. Al centro la percentuale; accanto o sotto, quanto hai speso su quale budget e i giorni rimasti. Superato il budget, l'anello e la percentuale prendono il colore delle spese e la riga dice "oltre".
 
-Senza un budget mensile complessivo il widget mostra "Imposta un budget": toccandolo, Saldo si apre sui budget.
+Senza un budget complessivo il widget mostra "Imposta un budget": toccandolo, Saldo si apre sui budget.
+
+Con un [budget](budget.md) che non segue il mese di calendario, tutti e due i widget seguono il suo periodo: al posto del nome del mese ci sono i suoi giorni ("27 set - 26 ott").
 
 ## Quando si aggiornano
 

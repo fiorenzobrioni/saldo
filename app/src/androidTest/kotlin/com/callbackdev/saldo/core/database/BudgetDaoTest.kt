@@ -105,17 +105,17 @@ class BudgetDaoTest {
     fun watermarkUpdatesAreTargetedAndMark100ImpliesBoth() = runBlocking {
         val id = budgetDao.insert(budget(category = null, amountMinor = 123L))
 
-        budgetDao.markNotified80(id, 24_318L)
+        budgetDao.markNotified80(id, 20_635L)
         var row = budgetDao.getById(id)!!
-        assertEquals(24_318L, row.lastNotified80EpochMonth)
-        assertNull(row.lastNotified100EpochMonth)
+        assertEquals(20_635L, row.lastNotified80EpochDay)
+        assertNull(row.lastNotified100EpochDay)
         // The targeted UPDATE leaves the rest of the row untouched.
         assertEquals(123L, row.amountMinor)
 
-        budgetDao.markNotified100(id, 24_319L)
+        budgetDao.markNotified100(id, 20_666L)
         row = budgetDao.getById(id)!!
-        assertEquals(24_319L, row.lastNotified80EpochMonth)
-        assertEquals(24_319L, row.lastNotified100EpochMonth)
+        assertEquals(20_666L, row.lastNotified80EpochDay)
+        assertEquals(20_666L, row.lastNotified100EpochDay)
     }
 
     @Test

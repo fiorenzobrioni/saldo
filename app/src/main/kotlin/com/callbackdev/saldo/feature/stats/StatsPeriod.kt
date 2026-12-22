@@ -22,8 +22,8 @@ sealed interface StatsPeriod {
 
 /**
  * A floor for open-start custom periods: earlier than any real ledger entry,
- * and (unlike `LocalDate.MIN`) safe to turn into epoch millis for the SQL
- * window. The query result is the same as "from the first movement", since
+ * and (unlike `LocalDate.MIN`) small enough to turn into epoch millis inside
+ * the SQL. The query result is the same as "from the first movement", since
  * nothing predates it.
  */
 val EARLIEST_LEDGER_DATE: LocalDate = LocalDate.of(1, 1, 1)

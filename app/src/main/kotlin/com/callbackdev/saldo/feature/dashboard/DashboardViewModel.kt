@@ -298,7 +298,7 @@ class DashboardViewModel @Inject constructor(
             val conversion = inputs.conversion
             val primary = primaryCurrency(accounts, inputs.currencyOverride)
             val rates = if (conversion.active) conversion.rates else RateTable.EMPTY
-            val windows = DashboardWindows.around(today, clock.zone)
+            val windows = DashboardWindows.around(today)
             // The base totals and their foreign residue collapse into one
             // merged figure right away (ADR 40): downstream nobody needs to
             // know there were two queries. With conversion off the residue
@@ -478,8 +478,8 @@ class DashboardViewModel @Inject constructor(
         return combine(
             userPreferences.dismissedRecapMonth,
             transactionRepository.observeMonthlyTotals(
-                start = previousMonth.atDay(1).atStartOfDay(clock.zone).toInstant(),
-                end = YearMonth.from(today).atDay(1).atStartOfDay(clock.zone).toInstant(),
+                start = previousMonth.atDay(1),
+                endExclusive = YearMonth.from(today).atDay(1),
                 currency = primary,
             ),
         ) { dismissed, previousTotals ->

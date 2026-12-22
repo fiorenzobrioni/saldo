@@ -1,10 +1,14 @@
 package com.callbackdev.saldo.core.domain.usecase
 
 import com.callbackdev.saldo.core.domain.model.Budget
+import com.callbackdev.saldo.core.domain.model.BudgetCarryOver
 import com.callbackdev.saldo.core.domain.model.BudgetLevel
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodRule
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
 import com.callbackdev.saldo.core.domain.model.Category
-import com.callbackdev.saldo.core.domain.model.CategoryTotal
+import com.callbackdev.saldo.core.domain.model.CategorySpendDayTotal
 import com.callbackdev.saldo.core.domain.model.CategoryType
+import com.callbackdev.saldo.core.domain.model.SpendDayTotal
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.repository.BudgetRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
@@ -22,7 +26,7 @@ import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.Instant
-import java.time.YearMonth
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Currency
 
@@ -31,7 +35,8 @@ class CheckBudgetThresholdsUseCaseTest {
     private val eur: Currency = Currency.getInstance("EUR")
     private val clock: Clock =
         Clock.fixed(Instant.parse("2026-07-12T09:00:00Z"), ZoneId.of("Europe/Rome"))
-    private val month: YearMonth = YearMonth.of(2026, 7)
+    private val today: LocalDate = LocalDate.now(clock)
+    private val period: LocalDate = LocalDate.of(2026, 7, 1)
 
     private val budgetRepository = mockk<BudgetRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
@@ -39,13 +44,13 @@ class CheckBudgetThresholdsUseCaseTest {
     private val userPreferences = mockk<UserPreferencesRepository>()
     private val exchangeRateRepository = mockk<ExchangeRateRepository>()
 
-    private val marked80 = mutableListOf<Pair<Long, YearMonth>>()
-    private val marked100 = mutableListOf<Pair<Long, YearMonth>>()
+    private val marked80 = mutableListOf<Pair<Long, LocalDate>>()
+    private val marked100 = mutableListOf<Pair<Long, LocalDate>>()
 
     private fun useCase(
         budgets: List<Budget>,
         totalSpend: BigDecimal = BigDecimal.ZERO,
-        categorySpends: List<CategoryTotal> = emptyList(),
+        categorySpends: List<CategorySpendDayTotal> = emptyList(),
     ): CheckBudgetThresholdsUseCase {
         marked80.clear()
         marked100.clear()
@@ -56,9 +61,10 @@ class CheckBudgetThresholdsUseCaseTest {
         coEvery { budgetRepository.markNotified100(any(), any()) } answers {
             marked100.add(firstArg<Long>() to secondArg())
         }
-        coEvery { transactionRepository.getStatsSpendTotal(any(), any(), any()) } returns totalSpend
+        coEvery { transactionRepository.getSpendByCurrencyDay(any(), any()) } returns
+            listOf(SpendDayTotal(eur, today, totalSpend))
         coEvery {
-            transactionRepository.getCategorySpendTotals(any(), any(), any())
+            transactionRepository.getCategorySpendByCurrencyDay(any(), any())
         } returns categorySpends
         coEvery { categoryRepository.getCategory(10L) } returns Category(
             id = 10L,
@@ -71,25 +77,27 @@ class CheckBudgetThresholdsUseCaseTest {
         every { userPreferences.currencyConversionEnabled } returns flowOf(false)
         return CheckBudgetThresholdsUseCase(
             budgetRepository = budgetRepository,
-            transactionRepository = transactionRepository,
             categoryRepository = categoryRepository,
-            userPreferences = userPreferences,
-            exchangeRateRepository = exchangeRateRepository,
+            getBudgetProgress = GetBudgetProgressUseCase(
+                transactionRepository = transactionRepository,
+                userPreferences = userPreferences,
+                exchangeRateRepository = exchangeRateRepository,
+            ),
             clock = clock,
         )
     }
 
     private fun overall(
         amount: String = "100.00",
-        notified80: YearMonth? = null,
-        notified100: YearMonth? = null,
+        notified80: LocalDate? = null,
+        notified100: LocalDate? = null,
     ) = Budget(
         id = 1L,
         categoryId = null,
         amount = BigDecimal(amount),
         currency = eur,
-        lastNotified80Month = notified80,
-        lastNotified100Month = notified100,
+        lastNotified80Period = notified80,
+        lastNotified100Period = notified100,
     )
 
     @Test
@@ -100,16 +108,16 @@ class CheckBudgetThresholdsUseCaseTest {
         ).invoke()
 
         val alert = alerts.single()
-        assertEquals(BudgetLevel.WARNING, alert.level)
+        assertEquals(BudgetLevel.WARNING, alert.progress.level)
         assertEquals(85, alert.percent)
-        assertEquals(listOf(1L to month), marked80)
+        assertEquals(listOf(1L to period), marked80)
         assertTrue(marked100.isEmpty())
     }
 
     @Test
-    fun `already notified this month stays silent`() = runTest {
+    fun `already notified this period stays silent`() = runTest {
         val alerts = useCase(
-            budgets = listOf(overall(notified80 = month)),
+            budgets = listOf(overall(notified80 = period)),
             totalSpend = BigDecimal("-85.00"),
         ).invoke()
 
@@ -118,14 +126,14 @@ class CheckBudgetThresholdsUseCaseTest {
     }
 
     @Test
-    fun `a watermark from a previous month re-arms the alert`() = runTest {
+    fun `a watermark from a previous period re-arms the alert`() = runTest {
         val alerts = useCase(
-            budgets = listOf(overall(notified80 = YearMonth.of(2026, 6))),
+            budgets = listOf(overall(notified80 = LocalDate.of(2026, 6, 1))),
             totalSpend = BigDecimal("-85.00"),
         ).invoke()
 
-        assertEquals(BudgetLevel.WARNING, alerts.single().level)
-        assertEquals(listOf(1L to month), marked80)
+        assertEquals(BudgetLevel.WARNING, alerts.single().progress.level)
+        assertEquals(listOf(1L to period), marked80)
     }
 
     @Test
@@ -136,28 +144,28 @@ class CheckBudgetThresholdsUseCaseTest {
         ).invoke()
 
         val alert = alerts.single()
-        assertEquals(BudgetLevel.OVER, alert.level)
+        assertEquals(BudgetLevel.OVER, alert.progress.level)
         assertEquals(140, alert.percent)
         // markNotified100 advances both watermarks; no separate WARNING fires.
-        assertEquals(listOf(1L to month), marked100)
+        assertEquals(listOf(1L to period), marked100)
         assertTrue(marked80.isEmpty())
     }
 
     @Test
-    fun `exceeding after an earlier warning still alerts OVER in the same month`() = runTest {
+    fun `exceeding after an earlier warning still alerts OVER in the same period`() = runTest {
         val alerts = useCase(
-            budgets = listOf(overall(notified80 = month)),
+            budgets = listOf(overall(notified80 = period)),
             totalSpend = BigDecimal("-101.00"),
         ).invoke()
 
-        assertEquals(BudgetLevel.OVER, alerts.single().level)
-        assertEquals(listOf(1L to month), marked100)
+        assertEquals(BudgetLevel.OVER, alerts.single().progress.level)
+        assertEquals(listOf(1L to period), marked100)
     }
 
     @Test
     fun `dropping back under a threshold never resets the watermark`() = runTest {
         val alerts = useCase(
-            budgets = listOf(overall(notified80 = month, notified100 = month)),
+            budgets = listOf(overall(notified80 = period, notified100 = period)),
             totalSpend = BigDecimal("-10.00"),
         ).invoke()
 
@@ -175,14 +183,14 @@ class CheckBudgetThresholdsUseCaseTest {
             ),
             totalSpend = BigDecimal("-60.00"),
             categorySpends = listOf(
-                CategoryTotal(categoryId = 10L, total = BigDecimal("-60.00"), count = 4),
+                CategorySpendDayTotal(10L, eur, today, BigDecimal("-60.00")),
             ),
         ).invoke()
 
         val alert = alerts.single()
-        assertEquals(2L, alert.budget.id)
+        assertEquals(2L, alert.progress.budget.id)
         assertEquals("Groceries", alert.categoryName)
-        assertEquals(BudgetLevel.OVER, alert.level)
+        assertEquals(BudgetLevel.OVER, alert.progress.level)
         assertEquals(120, alert.percent)
     }
 
@@ -191,6 +199,38 @@ class CheckBudgetThresholdsUseCaseTest {
         val alerts = useCase(budgets = emptyList()).invoke()
 
         assertTrue(alerts.isEmpty())
-        coVerify(exactly = 0) { transactionRepository.getStatsSpendTotal(any(), any(), any()) }
+        coVerify(exactly = 0) { transactionRepository.getSpendByCurrencyDay(any(), any()) }
+    }
+
+    @Test
+    fun `a weekly budget can alert twice in one month`() = runTest {
+        // Sunday July 12th: this week started on the 6th, the alert of the
+        // previous one was posted for June 29th.
+        val weekly = overall(notified80 = LocalDate.of(2026, 6, 29))
+            .copy(periodRule = BudgetPeriodRule(BudgetPeriodType.WEEK, 1))
+
+        val alerts = useCase(budgets = listOf(weekly), totalSpend = BigDecimal("-85.00")).invoke()
+
+        assertEquals(BudgetLevel.WARNING, alerts.single().progress.level)
+        assertEquals(listOf(1L to LocalDate.of(2026, 7, 6)), marked80)
+    }
+
+    @Test
+    fun `the thresholds are measured on the cap with what was carried over`() = runTest {
+        // 100.00 with 60.00 left from before: 85.00 is 53%, not 85%.
+        val carried = overall().copy(carryOver = BudgetCarryOver(since = period, opening = BigDecimal("60.00")))
+
+        assertTrue(useCase(budgets = listOf(carried), totalSpend = BigDecimal("-85.00")).invoke().isEmpty())
+    }
+
+    @Test
+    fun `a period left without room alerts on the first expense, not on the first day`() = runTest {
+        val noRoom = overall().copy(carryOver = BudgetCarryOver(since = period, opening = BigDecimal("-100.00")))
+
+        assertTrue(useCase(budgets = listOf(noRoom)).invoke().isEmpty())
+
+        val alert = useCase(budgets = listOf(noRoom), totalSpend = BigDecimal("-0.01")).invoke().single()
+        assertEquals(BudgetLevel.OVER, alert.progress.level)
+        assertEquals(100, alert.percent)
     }
 }

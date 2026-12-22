@@ -12,7 +12,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.math.BigDecimal
 import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -131,7 +130,7 @@ class SettleCreditCardStatementUseCase @Inject constructor(
      * to this figure, which is what keeps the two from adding up.
      */
     private suspend fun outstandingAsOf(account: Account, closing: LocalDate): BigDecimal {
-        val end = closing.plusDays(1).atStartOfDay(clock.zone).toInstant()
+        val end = closing.plusDays(1)
         val charges = transactionRepository.sumOwnMovements(account.id, BEGINNING, end, account.currency)
         val payments = transactionRepository.sumIncomingTransfers(account.id, BEGINNING, FOREVER, account.currency)
         return account.initialBalance.add(charges).add(payments).negate()
@@ -163,7 +162,7 @@ class SettleCreditCardStatementUseCase @Inject constructor(
         const val GENERATION_HOUR = 12
 
         /** Open window bounds: the whole ledger, in either direction. */
-        val BEGINNING: Instant = Instant.ofEpochMilli(Long.MIN_VALUE)
-        val FOREVER: Instant = Instant.ofEpochMilli(Long.MAX_VALUE)
+        val BEGINNING: LocalDate = LocalDate.MIN
+        val FOREVER: LocalDate = LocalDate.MAX
     }
 }

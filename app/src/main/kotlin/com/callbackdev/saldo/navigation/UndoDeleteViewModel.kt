@@ -21,7 +21,7 @@ import javax.inject.Inject
  * App-shell counterpart of [UndoDeleteCoordinator]: exposes editor deletions
  * to the app-level snackbar host and restores one on "Undo". Movements come
  * back with a fresh id plus their tags (the ledger swipe-delete semantics);
- * budgets go back through the repository's scope-aware write paths (their
+ * budgets go back through the repository's scope-aware write path (their
  * notification watermarks restart, so a restored budget can notify again);
  * savings goals are re-inserted as they were.
  */
@@ -60,11 +60,6 @@ class UndoDeleteViewModel @Inject constructor(
     }
 
     private suspend fun restoreBudget(budget: Budget) {
-        val categoryId = budget.categoryId
-        if (categoryId == null) {
-            budgetRepository.setOverallBudget(budget.amount, budget.currency)
-        } else {
-            budgetRepository.upsertCategoryBudget(categoryId, budget.amount, budget.currency)
-        }
+        budgetRepository.save(budget)
     }
 }

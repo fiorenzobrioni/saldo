@@ -365,8 +365,9 @@ Indicatori: 🟢 sotto budget (< 80%) - 🟡 vicino al limite (80-100%) - 🔴 s
 
 Comportamento:
 
-- il periodo di budget è il mese di calendario (configurabile in futuro: es. "dal 27 al 27" per chi ragiona per stipendio)
-- notifica opzionale all'80% e al superamento
+- il periodo di ogni budget si sceglie: settimana, mese (da un giorno qualsiasi, es. "dal 27 al 27" per chi ragiona per stipendio) o anno; il default è il mese di calendario
+- riporto opzionale: quello che avanza alza il tetto del periodo dopo, quello che si spende in più lo abbassa
+- notifica opzionale all'80% e al superamento, una volta per periodo
 - card riassuntiva in dashboard
 
 ---

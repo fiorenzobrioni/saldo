@@ -22,6 +22,7 @@ import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.domain.model.BudgetLevel
+import com.callbackdev.saldo.core.domain.model.BudgetPeriod
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import java.io.File
 import java.math.BigDecimal
@@ -103,6 +104,7 @@ internal object WidgetRendering {
         over: Boolean = false,
         ready: Boolean = true,
         nextName: String = "Gym",
+        period: BudgetPeriod = BudgetPeriod.calendarMonthOf(LocalDate.of(2026, 10, 16)),
     ) = MonthWidgetData(
         today = LocalDate.of(2026, 10, 16),
         currency = Currency.getInstance("EUR"),
@@ -111,6 +113,7 @@ internal object WidgetRendering {
             null
         } else if (over) {
             MonthBudget(
+                period = period,
                 limit = BigDecimal("1500.00"),
                 spent = BigDecimal("1545.20"),
                 fraction = 1.03f,
@@ -120,6 +123,7 @@ internal object WidgetRendering {
             )
         } else {
             MonthBudget(
+                period = period,
                 limit = BigDecimal("1500.00"),
                 spent = BigDecimal("960.00"),
                 fraction = 0.64f,

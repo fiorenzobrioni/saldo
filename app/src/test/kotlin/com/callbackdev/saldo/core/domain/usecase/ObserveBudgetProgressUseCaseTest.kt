@@ -2,14 +2,18 @@ package com.callbackdev.saldo.core.domain.usecase
 
 import com.callbackdev.saldo.core.domain.model.Budget
 import com.callbackdev.saldo.core.domain.model.BudgetLevel
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodRule
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
 import com.callbackdev.saldo.core.domain.model.Category
-import com.callbackdev.saldo.core.domain.model.CategoryTotal
+import com.callbackdev.saldo.core.domain.model.CategorySpendDayTotal
 import com.callbackdev.saldo.core.domain.model.CategoryType
+import com.callbackdev.saldo.core.domain.model.SpendDayTotal
 import com.callbackdev.saldo.core.domain.repository.BudgetRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -19,6 +23,7 @@ import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Currency
 
@@ -28,6 +33,8 @@ class ObserveBudgetProgressUseCaseTest {
     private val usd: Currency = Currency.getInstance("USD")
     private val clock: Clock =
         Clock.fixed(Instant.parse("2026-07-12T09:00:00Z"), ZoneId.of("Europe/Rome"))
+
+    private val today: LocalDate = LocalDate.now(clock)
 
     private val budgetRepository = mockk<BudgetRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
@@ -51,15 +58,15 @@ class ObserveBudgetProgressUseCaseTest {
     private fun useCase(
         budgets: List<Budget>,
         totalSpend: BigDecimal = BigDecimal.ZERO,
-        categorySpends: List<CategoryTotal> = emptyList(),
+        categorySpends: List<CategorySpendDayTotal> = emptyList(),
         categories: List<Category> = listOf(groceries, transport),
     ): ObserveBudgetProgressUseCase {
         every { budgetRepository.observeBudgets() } returns flowOf(budgets)
         every {
-            transactionRepository.observeStatsSpendTotal(any(), any(), any())
-        } returns flowOf(totalSpend)
+            transactionRepository.observeSpendByCurrencyDay(any(), any())
+        } returns flowOf(listOf(SpendDayTotal(eur, today, totalSpend)))
         every {
-            transactionRepository.observeCategorySpendTotals(any(), any(), any())
+            transactionRepository.observeCategorySpendByCurrencyDay(any(), any())
         } returns flowOf(categorySpends)
         every { categoryRepository.observeCategories() } returns flowOf(categories)
         return ObserveBudgetProgressUseCase(
@@ -125,8 +132,8 @@ class ObserveBudgetProgressUseCaseTest {
             ),
             totalSpend = BigDecimal("-120.00"),
             categorySpends = listOf(
-                CategoryTotal(categoryId = 10L, total = BigDecimal("-20.00"), count = 2),
-                CategoryTotal(categoryId = 11L, total = BigDecimal("-90.00"), count = 3),
+                CategorySpendDayTotal(10L, eur, today, BigDecimal("-20.00")),
+                CategorySpendDayTotal(11L, eur, today, BigDecimal("-90.00")),
             ),
         ).invoke(eur).first()
 
@@ -156,7 +163,7 @@ class ObserveBudgetProgressUseCaseTest {
         val progresses = useCase(
             budgets = listOf(forCategory(id = 2L, categoryId = 10L, amount = "80.00")),
             categorySpends = listOf(
-                CategoryTotal(categoryId = 11L, total = BigDecimal("-70.00"), count = 1),
+                CategorySpendDayTotal(11L, eur, today, BigDecimal("-70.00")),
             ),
         ).invoke(eur).first()
 
@@ -181,5 +188,33 @@ class ObserveBudgetProgressUseCaseTest {
         ).invoke(eur).first().single()
 
         assertEquals(1.12f, progress.fraction, 0.0001f)
+    }
+
+    @Test
+    fun `each budget counts only the days of its own period`() = runTest {
+        // Sunday July 12th: the week started on Monday the 6th, the month from
+        // the 27th on June 27th.
+        val rows = listOf(
+            CategorySpendDayTotal(10L, eur, LocalDate.of(2026, 6, 28), BigDecimal("-40.00")),
+            CategorySpendDayTotal(10L, eur, LocalDate.of(2026, 7, 8), BigDecimal("-5.00")),
+            CategorySpendDayTotal(11L, eur, LocalDate.of(2026, 7, 2), BigDecimal("-30.00")),
+            CategorySpendDayTotal(11L, eur, LocalDate.of(2026, 7, 8), BigDecimal("-7.00")),
+        )
+        val progresses = useCase(
+            budgets = listOf(
+                forCategory(id = 2L, categoryId = 10L, amount = "100.00")
+                    .copy(periodRule = BudgetPeriodRule(BudgetPeriodType.MONTH, 27)),
+                forCategory(id = 3L, categoryId = 11L, amount = "100.00")
+                    .copy(periodRule = BudgetPeriodRule(BudgetPeriodType.WEEK, 1)),
+            ),
+            categorySpends = rows,
+        ).invoke(eur).first().associateBy { it.budget.id }
+
+        assertEquals(BigDecimal("45.00"), progresses.getValue(2L).spent)
+        assertEquals(BigDecimal("7.00"), progresses.getValue(3L).spent)
+        // One read serves both, from the earliest day any of them needs.
+        verify {
+            transactionRepository.observeCategorySpendByCurrencyDay(LocalDate.of(2026, 6, 27), today.plusDays(1))
+        }
     }
 }

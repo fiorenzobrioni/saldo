@@ -17,6 +17,7 @@ import com.callbackdev.saldo.core.common.prefs.DashboardCardPreferences
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
+import com.callbackdev.saldo.core.domain.model.BudgetPeriod
 import com.callbackdev.saldo.core.domain.model.BudgetProgress
 import com.callbackdev.saldo.core.domain.repository.RecurringRuleRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
@@ -504,6 +505,7 @@ class DashboardViewModelTest {
                 currency = eur,
             ),
             category = null,
+            period = BudgetPeriod.calendarMonthOf(LocalDate.of(2026, 7, 8)),
             spent = BigDecimal("120.00"),
             fraction = 0.24f,
             level = com.callbackdev.saldo.core.domain.model.BudgetLevel.UNDER,
@@ -616,24 +618,11 @@ class DashboardViewModelTest {
         }
 
         val today = LocalDate.of(2026, 7, 8)
-        assertEquals(today.atStartOfDay(zone).toInstant(), windows.captured.todayStart)
-        assertEquals(today.plusDays(1).atStartOfDay(zone).toInstant(), windows.captured.todayEnd)
-        assertEquals(
-            LocalDate.of(2026, 7, 1).atStartOfDay(zone).toInstant(),
-            windows.captured.monthStart,
-        )
-        assertEquals(
-            LocalDate.of(2026, 8, 1).atStartOfDay(zone).toInstant(),
-            windows.captured.monthEnd,
-        )
-        assertEquals(
-            LocalDate.of(2026, 6, 1).atStartOfDay(zone).toInstant(),
-            windows.captured.previousStart,
-        )
-        assertEquals(
-            LocalDate.of(2026, 6, 9).atStartOfDay(zone).toInstant(),
-            windows.captured.previousToDateEnd,
-        )
+        assertEquals(today, windows.captured.todayStart)
+        assertEquals(today.plusDays(1), windows.captured.todayEnd)
+        assertEquals(LocalDate.of(2026, 7, 1), windows.captured.monthStart)
+        assertEquals(LocalDate.of(2026, 6, 1), windows.captured.previousStart)
+        assertEquals(LocalDate.of(2026, 6, 9), windows.captured.previousToDateEnd)
     }
 
     @Test

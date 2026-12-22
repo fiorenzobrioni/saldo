@@ -248,14 +248,26 @@ data class TransactionTagBackup(
 @Serializable
 data class BudgetBackup(
     val id: Long,
-    /** Null for the overall monthly budget. */
+    /** Null for the overall budget. */
     val categoryId: Long? = null,
     val amountMinor: Long,
     /** ISO 4217 code. */
     val currency: String,
-    /** Notification watermarks (proleptic month), kept so a restore does not re-alert. */
+    /**
+     * The notification watermarks as files up to 2.4.x wrote them (proleptic
+     * month). Read when the epoch days below are missing, no longer written.
+     */
     val lastNotified80EpochMonth: Long? = null,
     val lastNotified100EpochMonth: Long? = null,
+    /** `BudgetPeriodType` name; files without it hold calendar-month budgets. */
+    val periodType: String = "MONTH",
+    val periodAnchor: Int = 1,
+    /** Null when nothing is carried over. */
+    val carryOverSinceEpochDay: Long? = null,
+    val carryOverOpeningMinor: Long = 0L,
+    /** Notification watermarks (first day of the period), kept so a restore does not re-alert. */
+    val lastNotified80EpochDay: Long? = null,
+    val lastNotified100EpochDay: Long? = null,
 )
 
 @Serializable

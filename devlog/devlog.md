@@ -14,6 +14,52 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-21 - Fase 24: periodo e riporto dei budget (2.4.7)
+
+**Fatto:** ogni budget ha il suo periodo (settimana, mese da un giorno qualsiasi, anno) e può riportare al periodo dopo quello che avanza o quello che si è speso in più. Lo seguono la schermata Budget, la card della Dashboard, «Spendibile oggi», le notifiche di soglia e i due widget del mese. Nuova pagina «Budget» nella guida utente, che non l'aveva.
+
+**Analisi rivista prima di scrivere** (richiesta del committente): otto punti corretti o aggiunti, elencati in testa alla fase in `PLANNING.md`. I punti aperti sono chiusi nell'ADR 59.
+
+**Decisioni:**
+
+- Il riporto si calcola dai movimenti e non si salva. Nel DB restano la data da cui parte e un'apertura, che serve quando cambia l'importo.
+- Il residuo negativo toglie al massimo un periodo intero.
+- Un calcolo solo, `BudgetProgressCalculator`, al posto di quattro. Le quattro query per valuta singola usate solo dai budget sono state tolte da DAO e repository.
+- La migration 5 -> 6 ricrea la tabella `budgets`: i watermark passano dal mese al primo giorno del periodo, e `DROP COLUMN` non c'è nell'SQLite di Android 13.
+- I testi che dicevano «del mese» («Budget del mese», «entro fine mese») ora valgono per ogni periodo.
+
+**Problemi:**
+
+- Il watcher delle soglie osservava una finestra chiusa sul giorno di avvio: con il processo vivo dopo mezzanotte, la prima spesa del giorno nuovo non lo svegliava. Corretto con una finestra aperta.
+- Nel widget «Oltre il budget di 116,55 €» si leggeva come l'importo del budget. Ora è «Budget superato di 116,55 €».
+- `lintAnalyzeDebugAndroidTest` è andato in crash due volte (errore interno del lint su `BalanceAdjustmentTest.kt`, file non toccato) nei comandi che compilavano insieme anche i test strumentati. Da solo, e poi rifatto da zero due volte insieme alle altre due analisi, passa. Se ricapita in CI, si rilancia.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1192 test. `BudgetMigrationTest` costruisce un database della versione 5 dallo schema esportato, lo riempie e lo fa aprire a Room: gira in CI. I test strumentati dei DAO sono aggiornati ed eseguiti su Robolectric da una copia temporanea, non su un emulatore. Lista, editor, Dashboard e widget guardati disegnati, in italiano, con un mese dal 27 e il riporto acceso. Gli screenshot del README rigenerati sono identici. Non provato su telefono.
+
+**Prossimo:** sul telefono, l'ultima casella della fase: l'aggiornamento da 2.4.6 con i budget esistenti è la prova che conta. Poi la Fase 25.
+
+---
+
+## 2026-12-21 - Il periodo di un movimento è quello del suo giorno, in ogni fuso (2.4.6)
+
+**Fatto:** chiuso il bug dei fusi orari aperto il 18 ottobre 2026, l'unico in «Bug conosciuti». Una spesa scritta a New York la sera del 31 ottobre era in ottobre nella lista e in novembre nelle cifre, una volta tornati a Roma. Ora tutte le finestre di periodo sono intervalli di giorni locali del movimento, non di istanti nel fuso del telefono: statistiche, Dashboard, budget e soglie, «Spendibile oggi», recap, estratto della carta, widget del mese e le query gemelle per le valute estere.
+
+**Decisioni:**
+
+- Il repository prende `LocalDate` e non più `Instant` per ogni periodo, quindi una finestra di istanti non si può più passare per errore. `DashboardWindows` non ha più bisogno del fuso.
+- «Spendibile oggi» filtrava in memoria con gli stessi istanti: anche lì conta il giorno del movimento.
+- Restano istanti solo i limiti `since` delle euristiche (categorie più usate, suggerimento dalla descrizione, ricerca di ricorrenze): dicono quanto indietro leggere, e nessuna cifra ne dipende.
+- Nessun cambio di schema. Il piano di SQLite, misurato su 20.000 movimenti, è lo stesso di prima per gli aggregati provati, che usano gli indici su valuta, tipo o conto. Solo `observeBetween` usava l'indice temporale: tiene accanto un limite largo sull'istante, un giorno in più per lato, e resta a 0,4 ms invece di 5.
+- L'ADR 7 ora dice che la regola vale anche per le finestre di periodo.
+
+**Conseguenza sui dati esistenti:** chi ha movimenti scritti in un altro fuso vicino alla mezzanotte può vedere cambiare le cifre di un mese passato, che ora coincidono con la lista. I saldi non cambiano.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1153 test. Nuovo `LocalDayWindowsTest` (Robolectric con Room vero, quindi gira in CI): una spesa a New York e una a Tokyo a cavallo del mese, e ogni cifra confrontata con la lista. I test strumentati dei DAO sono aggiornati e compilano; quelli toccati sono stati eseguiti qui su Robolectric da una copia temporanea, non su un emulatore. Non provato su telefono.
+
+**Prossimo:** la Fase 25 o la Fase 24, a scelta del committente. La 24 parte da finestre già espresse in giorni.
+
+---
+
 ## 2026-12-17 - Tolti i nomi dei progetti annullati (committente)
 
 **Fatto:** tre progetti della serie sono annullati e i loro repository cancellati; il committente ha chiesto di togliere i riferimenti rimasti nei repository vivi. In `PLANNING.md` le decisioni 46 e 47 non li nominano più: la 47 dice «le app sorelle», la 46 «un'app sorella». Nessun file di codice cambia.

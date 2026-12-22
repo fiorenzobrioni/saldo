@@ -43,7 +43,8 @@ class UpcomingChargesCalculatorTest {
     )
 
     private fun remaining(rules: List<RecurringRule>, today: LocalDate) =
-        UpcomingChargesCalculator.remainingExpenseChargesInMonth(rules, today, eur)
+        UpcomingChargesCalculator
+            .remainingExpenseCharges(rules, today, today.withDayOfMonth(today.lengthOfMonth()), eur)
 
     @Test
     fun `a paused rule owes nothing this month`() = assertEquals(

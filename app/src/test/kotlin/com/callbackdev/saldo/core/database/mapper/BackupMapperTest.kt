@@ -1,5 +1,9 @@
 package com.callbackdev.saldo.core.database.mapper
 
+import java.time.LocalDate
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodRule
+import com.callbackdev.saldo.core.domain.backup.BudgetBackup
 import com.callbackdev.saldo.core.database.entity.AccountEntity
 import com.callbackdev.saldo.core.database.entity.BudgetEntity
 import com.callbackdev.saldo.core.database.entity.CategoryEntity
@@ -236,8 +240,8 @@ class BackupMapperTest {
             categoryId = null,
             amountMinor = 80_000L,
             currency = "EUR",
-            lastNotified80EpochMonth = 24_318L,
-            lastNotified100EpochMonth = null,
+            lastNotified80EpochDay = 20_635L,
+            lastNotified100EpochDay = null,
         )
 
         assertEquals(entity, entity.toBackup().toEntity())
@@ -250,11 +254,33 @@ class BackupMapperTest {
             categoryId = 3L,
             amountMinor = 25_000L,
             currency = "USD",
-            lastNotified80EpochMonth = 24_318L,
-            lastNotified100EpochMonth = 24_318L,
+            periodType = BudgetPeriodType.MONTH,
+            periodAnchor = 27,
+            carryOverSinceEpochDay = 20_600L,
+            carryOverOpeningMinor = -1_250L,
+            lastNotified80EpochDay = 20_631L,
+            lastNotified100EpochDay = 20_631L,
         )
 
         assertEquals(entity, entity.toBackup().toEntity())
+    }
+
+    @Test
+    fun `a budget from an older file is a calendar month, its watermark the 1st of that month`() {
+        // Proleptic month 24318 is July 2026.
+        val old = BudgetBackup(
+            id = 1L,
+            amountMinor = 80_000L,
+            currency = "EUR",
+            lastNotified80EpochMonth = 24_318L,
+        )
+
+        val budget = old.toEntity().toDomain()
+
+        assertEquals(BudgetPeriodRule(BudgetPeriodType.MONTH, 1), budget.periodRule)
+        assertNull(budget.carryOver)
+        assertEquals(LocalDate.of(2026, 7, 1), budget.lastNotified80Period)
+        assertNull(budget.lastNotified100Period)
     }
 
     @Test

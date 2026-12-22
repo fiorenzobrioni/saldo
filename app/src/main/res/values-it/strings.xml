@@ -162,7 +162,7 @@
     <string name="accounts_delete_title">Eliminare il conto?</string>
     <string name="accounts_delete_body">"%1$s" non ha movimenti e verrà eliminato definitivamente.</string>
     <string name="accounts_cannot_delete_title">Impossibile eliminare</string>
-    <string name="category_delete_budget_note">Verrà eliminato anche il suo budget mensile.</string>
+    <string name="category_delete_budget_note">Verrà eliminato anche il suo budget.</string>
     <plurals name="accounts_cannot_delete_body">
         <item quantity="one">"%1$s" ha %2$d movimento. Eliminandolo perderesti lo storico: archivialo invece.</item>
         <item quantity="many">"%1$s" ha %2$d movimenti. Eliminandolo perderesti lo storico: archivialo invece.</item>
@@ -1003,31 +1003,46 @@
     <string name="budgets_title">Budget</string>
     <string name="budgets_add">Nuovo budget</string>
     <string name="budgets_overall_title">Budget mensile</string>
-    <string name="budgets_overall_cta_title">Imposta un budget mensile</string>
-    <string name="budgets_overall_cta_body">Un unico tetto per tutte le spese del mese. Sblocca anche lo Spendibile oggi in Dashboard.</string>
+    <string name="budgets_overall_title_week">Budget settimanale</string>
+    <string name="budgets_overall_title_year">Budget annuale</string>
+    <string name="budgets_overall_cta_title">Imposta un budget complessivo</string>
+    <string name="budgets_overall_cta_body">Un unico tetto per tutte le spese, a settimana, mese o anno. Sblocca anche lo Spendibile oggi in Dashboard.</string>
     <string name="budgets_remaining">Ancora %1$s</string>
     <string name="budgets_overspent_by">Superato di %1$s</string>
     <string name="budgets_spent_of">Spesi %1$s di %2$s</string>
+    <string name="budgets_carried_more">Compresi %1$s riportati</string>
+    <string name="budgets_carried_less">Ridotto di %1$s già spesi in più</string>
     <string name="budgets_section_categories">Budget per categoria</string>
     <string name="budgets_over_a11y">Budget superato</string>
     <string name="budgets_empty_title">Nessun budget</string>
-    <string name="budgets_empty_body" formatted="false">Imposta un tetto mensile per tutte le spese o per singole categorie: Saldo segue i progressi e ti avvisa all\'80% e al 100%.</string>
+    <string name="budgets_empty_body" formatted="false">Imposta un tetto per tutte le spese o per singole categorie: Saldo segue i progressi e ti avvisa all\'80% e al 100%.</string>
     <string name="budgets_empty_cta">Crea un budget</string>
     <string name="budgets_editor_title_new">Nuovo budget</string>
     <string name="budgets_editor_title_edit">Modifica budget</string>
     <string name="budgets_editor_save">Salva budget</string>
     <string name="budgets_editor_section_scope">Cosa limita</string>
-    <string name="budgets_editor_scope_overall">Tutto il mese</string>
+    <string name="budgets_editor_scope_overall">Tutte le spese</string>
     <string name="budgets_editor_scope_locked">L\'ambito di un budget esistente non si può cambiare: eliminalo e creane uno nuovo.</string>
-    <string name="budgets_editor_no_scopes">Il budget mensile e tutte le categorie di spesa ne hanno già uno. Modificali dalla lista.</string>
-    <string name="budgets_editor_amount">Limite mensile</string>
+    <string name="budgets_editor_no_scopes">Il budget complessivo e tutte le categorie di spesa ne hanno già uno. Modificali dalla lista.</string>
+    <string name="budgets_editor_amount">Limite di spesa</string>
     <string name="budgets_editor_amount_hint">I budget usano la valuta principale.</string>
-    <string name="budgets_editor_info" formatted="false">Il budget vale per il mese di calendario e riparte il giorno 1. Misura la spesa effettiva: i rimborsi la riducono, mentre trasferimenti, rettifiche saldo e conti esclusi dal budget non contano mai. All\'80% e al superamento del limite ricevi una notifica.</string>
+    <string name="budgets_editor_info" formatted="false">Un budget misura la spesa effettiva: i rimborsi la riducono, mentre trasferimenti, rettifiche saldo e conti esclusi dal budget non contano mai. All\'80% e al superamento del limite ricevi una notifica, una volta per periodo.</string>
     <string name="budgets_editor_amount_error">Inserisci un importo maggiore di zero.</string>
+    <string name="budgets_editor_section_period">Periodo</string>
+    <string name="budgets_editor_period_week">Settimana</string>
+    <string name="budgets_editor_period_month">Mese</string>
+    <string name="budgets_editor_period_year">Anno</string>
+    <string name="budgets_editor_period_start">Inizia</string>
+    <string name="budgets_editor_period_day">Il giorno %1$d del mese</string>
+    <string name="budgets_editor_period_current">Ora: %1$s.</string>
+    <string name="budgets_editor_period_short_months">Nei mesi più corti inizia l\'ultimo giorno.</string>
+    <string name="budgets_editor_carry_over">Riporta quello che avanza</string>
+    <string name="budgets_editor_carry_over_hint">Quello che non spendi alza il limite successivo; quello che spendi in più lo abbassa, al massimo fino a zero. Conta dal periodo in corso.</string>
+    <string name="budgets_editor_carry_over_restarts">Con un periodo nuovo il riporto riparte da zero.</string>
     <string name="budgets_editor_delete">Elimina budget</string>
     <string name="budgets_snackbar_deleted">Budget eliminato</string>
     <string name="settings_budgets">Budget</string>
-    <string name="settings_budgets_hint">Tetti mensili e avvisi</string>
+    <string name="settings_budgets_hint">Tetti e avvisi</string>
 
     <!-- Budget notifications and dashboard card -->
     <string name="dashboard_budget_title">Budget</string>
@@ -1035,15 +1050,15 @@
     <string name="notif_budget_row_value">%1$s di %2$s</string>
     <string name="notif_budget_line">%1$s: %2$d%% · %3$s di %4$s</string>
     <string name="notif_budget_left">Restano %1$s: circa %2$s al giorno.</string>
-    <string name="notif_budget_left_last_day">Restano %1$s per oggi, l\'ultimo giorno del mese.</string>
+    <string name="notif_budget_left_last_day">Restano %1$s per oggi, l\'ultimo giorno.</string>
     <string name="notif_budget_over_by">Oltre il limite di %1$s.</string>
     <plurals name="notif_budget_days_left">
-        <item quantity="one">%d giorno alla fine del mese, oggi compreso.</item>
-        <item quantity="many">%d giorni alla fine del mese, oggi compreso.</item>
-        <item quantity="other">%d giorni alla fine del mese, oggi compreso.</item>
+        <item quantity="one">Ancora %d giorno, oggi compreso.</item>
+        <item quantity="many">Ancora %d giorni, oggi compreso.</item>
+        <item quantity="other">Ancora %d giorni, oggi compreso.</item>
     </plurals>
-    <string name="notif_budget_month_elapsed">Mese trascorso: %1$d%%.</string>
-    <string name="notif_budget_bar_caption">La parte chiara della barra è il mese già passato.</string>
+    <string name="notif_budget_elapsed">Tempo trascorso: %1$d%%.</string>
+    <string name="notif_budget_bar_caption">La parte chiara della barra è il tempo già passato.</string>
     <string name="notif_movement_line">%1$s · %2$s</string>
     <string name="notif_movement_line_variable">%1$s · importo variabile</string>
     <plurals name="notif_more_lines">
@@ -1098,17 +1113,18 @@
         <item quantity="many">Ancora %1$s per i prossimi %2$d giorni</item>
         <item quantity="other">Ancora %1$s per i prossimi %2$d giorni</item>
     </plurals>
-    <string name="dashboard_sts_upcoming">Già impegnati entro fine mese: %1$s</string>
-    <string name="dashboard_sts_exhausted">Budget del mese esaurito</string>
-    <string name="dashboard_sts_over_hint">Spese e addebiti in arrivo superano il budget mensile.</string>
+    <string name="dashboard_sts_upcoming">Già impegnati: %1$s</string>
+    <string name="dashboard_sts_exhausted">Budget esaurito</string>
+    <string name="dashboard_sts_over_hint">Spese e addebiti in arrivo superano il budget.</string>
     <string name="dashboard_sts_expand">Mostra il calcolo</string>
     <string name="dashboard_sts_collapse">Nascondi il calcolo</string>
-    <string name="dashboard_sts_detail_budget">Budget del mese</string>
+    <string name="dashboard_sts_detail_budget">Budget</string>
+    <string name="dashboard_sts_detail_carried">Riportato</string>
     <string name="dashboard_sts_detail_spent">Speso finora</string>
     <string name="dashboard_sts_detail_pending">Da confermare</string>
-    <string name="dashboard_sts_detail_future">Datati più avanti nel mese</string>
-    <string name="dashboard_sts_detail_upcoming">Ricorrenze entro fine mese</string>
-    <string name="dashboard_sts_detail_remaining">Rimane per il mese</string>
+    <string name="dashboard_sts_detail_future">Con data futura</string>
+    <string name="dashboard_sts_detail_upcoming">Ricorrenze in arrivo</string>
+    <string name="dashboard_sts_detail_remaining">Rimane</string>
     <string name="dashboard_sts_manage_budgets">Gestisci budget</string>
 
     <!-- Dashboard visibility settings -->
@@ -1116,9 +1132,9 @@
     <string name="settings_dashboard_accounts_expanded">Dettaglio conti aperto</string>
     <string name="settings_dashboard_accounts_expanded_hint">All\'avvio mostra l\'elenco dei conti nella card Saldo totale</string>
     <string name="settings_dashboard_show_sts">Scheda spendibile oggi</string>
-    <string name="settings_dashboard_show_sts_hint">Mostra quanto puoi ancora spendere oggi (richiede un budget mensile)</string>
+    <string name="settings_dashboard_show_sts_hint">Mostra quanto puoi ancora spendere oggi (richiede un budget complessivo)</string>
     <string name="settings_dashboard_show_budget">Scheda budget</string>
-    <string name="settings_dashboard_show_budget_hint">Mostra i progressi dei budget del mese</string>
+    <string name="settings_dashboard_show_budget_hint">Mostra i progressi dei budget</string>
     <string name="settings_dashboard_show_comparison">Card Confronto mensile</string>
     <string name="settings_dashboard_show_comparison_hint">Andamento del mese sovrapposto a quello del mese scorso (serve un mese di confronto)</string>
     <string name="settings_dashboard_show_recurring">Card movimenti ricorrenti</string>
@@ -1502,7 +1518,7 @@
     <string name="guide_dashboard_two_readings_title">Due letture dello stesso mese</string>
     <string name="guide_dashboard_two_readings_body">Le schede Oggi e Mese dicono quanto denaro è uscito ed entrato davvero. Le Statistiche e i budget dicono quanto hai consumato: lasciano fuori i prestiti e i movimenti esclusi, e un rimborso riduce la spesa invece di essere un\'entrata. Quando le due cifre differiscono non è un errore: sono due domande diverse.</string>
     <string name="guide_dashboard_spendable_title">Spendibile oggi</string>
-    <string name="guide_dashboard_spendable_body">Con un budget complessivo, è quanto resta del mese una volta tolti lo speso, i movimenti da confermare, quelli già datati più avanti nel mese e le ricorrenze in arrivo. Il calcolo si apre sotto la cifra, voce per voce.</string>
+    <string name="guide_dashboard_spendable_body">Con un budget complessivo, è quanto resta del suo periodo una volta tolti lo speso, i movimenti da confermare, quelli già datati più avanti e le ricorrenze in arrivo. Il calcolo si apre sotto la cifra, voce per voce.</string>
     <string name="guide_dashboard_forecast_title">La fine del mese</string>
     <string name="guide_dashboard_forecast_body">Il saldo previsto a fine mese parte da quello di oggi e aggiunge ogni cosa nota nel giorno in cui arriva. È una stima e lo dice: una ricorrenza a importo variabile non ha una cifra da prevedere e resta fuori.</string>
 
@@ -1514,13 +1530,13 @@
     <string name="guide_stats_recap_body">Chiuso un mese, il recap lo racconta in poche pagine: quanto hai speso, dove, come è andata rispetto al mese prima.</string>
 
     <string name="guide_budget_title">Budget e obiettivi</string>
-    <string name="guide_budget_p1">Un budget è un tetto per il mese di calendario, complessivo o per una categoria, e riparte il giorno 1. Misura la spesa effettiva: i rimborsi la riducono, i trasferimenti e i conti esclusi dal budget non contano.</string>
+    <string name="guide_budget_p1">Un budget è un tetto, complessivo o per una categoria, per il periodo che scegli: una settimana, un mese da un giorno qualsiasi (il 27, se conti dallo stipendio) o un anno. Se vuoi, quello che avanza passa al periodo dopo, e quello che spendi in più lo abbassa. Misura la spesa effettiva: i rimborsi la riducono, i trasferimenti e i conti esclusi dal budget non contano.</string>
     <string name="guide_sample_budget_name">Spesa alimentare</string>
     <string name="guide_sample_budget_share">%1$d%%</string>
     <string name="guide_sample_budget_amounts">%1$s di %2$s</string>
     <string name="guide_budget_caption">Un esempio: la percentuale e le cifre accanto alla barra, perché il colore non è mai l\'unico segnale.</string>
-    <string name="guide_budget_alerts_title">Due avvisi al mese</string>
-    <string name="guide_budget_alerts_body" formatted="false">All\'80% e al superamento del limite arriva una notifica, una sola per soglia e per mese. Aperta, dice quanto resta e a che ritmo al giorno, e quanto del mese è già passato.</string>
+    <string name="guide_budget_alerts_title">Due avvisi a periodo</string>
+    <string name="guide_budget_alerts_body" formatted="false">All\'80% e al superamento del limite arriva una notifica, una sola per soglia e per periodo. Aperta, dice quanto resta e a che ritmo al giorno, e quanto del periodo è già passato.</string>
     <string name="guide_budget_goals_title">Obiettivi di risparmio</string>
     <string name="guide_budget_goals_body">Un obiettivo vive su un conto di risparmio e avanza con il suo saldo reale: dice quanto mettere da parte al mese per arrivarci in tempo.</string>
 
@@ -1558,18 +1574,18 @@
     <string name="widget_words_label">In parole</string>
     <string name="widget_words_description">Il mese in una frase: quanto puoi ancora spendere e il prossimo addebito.</string>
     <string name="widget_ring_label">Il mese</string>
-    <string name="widget_ring_description_picker">L\'anello del budget mensile, con il mese che passa.</string>
+    <string name="widget_ring_description_picker">L\'anello del budget complessivo, con i giorni che passano.</string>
     <string name="widget_month_ring_setup">Imposta un budget</string>
     <string name="widget_month_percent">%1$d%%</string>
     <string name="widget_month_today">oggi</string>
     <string name="widget_month_tomorrow">domani</string>
     <string name="widget_month_spent_of">%1$s su %2$s</string>
     <string name="widget_words_can_spend">Puoi ancora spendere %1$s, %2$s al giorno.</string>
-    <string name="widget_words_can_spend_plain">Puoi ancora spendere %1$s questo mese.</string>
-    <string name="widget_words_can_spend_last_day">Puoi ancora spendere %1$s: è l\'ultimo giorno del mese.</string>
-    <string name="widget_words_over">Oltre il budget del mese di %1$s.</string>
-    <string name="widget_words_used">Hai usato il %1$d%% del budget del mese.</string>
-    <string name="widget_words_over_hidden">Il budget del mese è superato.</string>
+    <string name="widget_words_can_spend_plain">Puoi ancora spendere %1$s.</string>
+    <string name="widget_words_can_spend_last_day">Puoi ancora spendere %1$s: è l\'ultimo giorno.</string>
+    <string name="widget_words_over">Budget superato di %1$s.</string>
+    <string name="widget_words_used">Hai usato il %1$d%% del budget.</string>
+    <string name="widget_words_over_hidden">Il budget è superato.</string>
     <string name="widget_words_spent">Questo mese hai speso %1$s.</string>
     <string name="widget_words_next_only">Prossimo addebito: %1$s, %2$s.</string>
     <string name="widget_words_quiet">Nessun addebito ricorrente in arrivo.</string>
@@ -1590,6 +1606,7 @@
     <string name="widget_ring_over">Budget superato</string>
     <string name="widget_ring_month_budget">Budget di %1$s</string>
     <string name="widget_ring_description">Budget di %1$s: usato il %2$d%%. %3$s.</string>
+    <string name="widget_ring_description_period">Budget %1$s: usato il %2$d%%. %3$s.</string>
     <string name="widget_config_amounts">Gli importi</string>
     <string name="widget_config_amounts_caption">Le cifre sulla card. Con il blocco dell\'app attivo restano nascoste comunque: la home non è dietro il PIN.</string>
     <string name="widget_config_next_charge">Il prossimo addebito</string>
@@ -1605,7 +1622,7 @@
     <string name="settings_widget_pin_words">In parole sulla home</string>
     <string name="settings_widget_pin_words_hint">Il mese in una frase, con il prossimo addebito.</string>
     <string name="settings_widget_pin_ring">Il mese sulla home</string>
-    <string name="settings_widget_pin_ring_hint">L\'anello del budget mensile.</string>
+    <string name="settings_widget_pin_ring_hint">L\'anello del budget complessivo.</string>
     <plurals name="widget_month_days_left">
         <item quantity="one">Ultimo giorno del mese</item>
         <item quantity="many">%d giorni alla fine del mese</item>

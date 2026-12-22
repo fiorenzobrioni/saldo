@@ -2,19 +2,11 @@ package com.callbackdev.saldo.core.database.mapper
 
 import com.callbackdev.saldo.core.database.entity.BudgetEntity
 import com.callbackdev.saldo.core.domain.model.Budget
+import com.callbackdev.saldo.core.domain.model.BudgetCarryOver
+import com.callbackdev.saldo.core.domain.model.BudgetPeriodRule
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
-import java.time.YearMonth
+import java.time.LocalDate
 import java.util.Currency
-
-private const val MONTHS_PER_YEAR = 12
-
-/** Storage form of a [YearMonth]: the proleptic month (year * 12 + month - 1). */
-fun YearMonth.toEpochMonth(): Long = year * MONTHS_PER_YEAR.toLong() + (monthValue - 1)
-
-fun yearMonthOfEpochMonth(epochMonth: Long): YearMonth = YearMonth.of(
-    Math.floorDiv(epochMonth, MONTHS_PER_YEAR.toLong()).toInt(),
-    Math.floorMod(epochMonth, MONTHS_PER_YEAR.toLong()).toInt() + 1,
-)
 
 fun BudgetEntity.toDomain(): Budget {
     val currency = Currency.getInstance(currency)
@@ -23,8 +15,15 @@ fun BudgetEntity.toDomain(): Budget {
         categoryId = categoryId,
         amount = MoneyMapper.toAmount(amountMinor, currency),
         currency = currency,
-        lastNotified80Month = lastNotified80EpochMonth?.let(::yearMonthOfEpochMonth),
-        lastNotified100Month = lastNotified100EpochMonth?.let(::yearMonthOfEpochMonth),
+        periodRule = BudgetPeriodRule(periodType, periodAnchor),
+        carryOver = carryOverSinceEpochDay?.let { since ->
+            BudgetCarryOver(
+                since = LocalDate.ofEpochDay(since),
+                opening = MoneyMapper.toAmount(carryOverOpeningMinor, currency),
+            )
+        },
+        lastNotified80Period = lastNotified80EpochDay?.let(LocalDate::ofEpochDay),
+        lastNotified100Period = lastNotified100EpochDay?.let(LocalDate::ofEpochDay),
     )
 }
 
@@ -33,6 +32,10 @@ fun Budget.toEntity(): BudgetEntity = BudgetEntity(
     categoryId = categoryId,
     amountMinor = MoneyMapper.toMinorUnits(amount, currency),
     currency = currency.currencyCode,
-    lastNotified80EpochMonth = lastNotified80Month?.toEpochMonth(),
-    lastNotified100EpochMonth = lastNotified100Month?.toEpochMonth(),
+    periodType = periodRule.type,
+    periodAnchor = periodRule.anchor,
+    carryOverSinceEpochDay = carryOver?.since?.toEpochDay(),
+    carryOverOpeningMinor = carryOver?.let { MoneyMapper.toMinorUnits(it.opening, currency) } ?: 0L,
+    lastNotified80EpochDay = lastNotified80Period?.toEpochDay(),
+    lastNotified100EpochDay = lastNotified100Period?.toEpochDay(),
 )

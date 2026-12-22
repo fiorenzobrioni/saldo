@@ -1,5 +1,6 @@
 package com.callbackdev.saldo.feature.widget
 
+import com.callbackdev.saldo.core.domain.model.BudgetPeriod
 import com.callbackdev.saldo.core.domain.model.RecurrenceFrequency
 import com.callbackdev.saldo.core.domain.model.RecurringRule
 import com.callbackdev.saldo.core.domain.model.TransactionType
@@ -131,6 +132,13 @@ class MonthWidgetDataTest {
     fun `the month's elapsed share and days left count today`() {
         val data = WidgetRendering.monthData()
         assertEquals(16, data.daysLeft)
-        assertEquals(16f / 31f, data.monthElapsed)
+        assertEquals(16f / 31f, data.elapsed)
+    }
+
+    @Test
+    fun `a budget with its own period sets the card's days`() {
+        val data = WidgetRendering.monthData(period = BudgetPeriod(LocalDate.of(2026, 9, 27), LocalDate.of(2026, 10, 27)))
+        assertEquals(11, data.daysLeft)
+        assertEquals(20f / 30f, data.elapsed)
     }
 }

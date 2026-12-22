@@ -1,6 +1,6 @@
 package com.callbackdev.saldo.budget
 
-import com.callbackdev.saldo.core.domain.model.DashboardWindows
+import com.callbackdev.saldo.core.domain.budget.BudgetProgressCalculator
 import com.callbackdev.saldo.core.domain.repository.BudgetRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.core.domain.usecase.CheckBudgetThresholdsUseCase
@@ -16,15 +16,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
-import java.util.Currency
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Reactive leg of the budget alerts (the daily generation worker is the
- * other): watches the month's spend for every currency that has a budget and
- * re-runs the threshold check when it changes, so a manual expense that
- * crosses 80% or 100% notifies within moments, not on the next worker run.
+ * other): watches the spend since the first day any budget needs and re-runs
+ * the threshold check when it changes, so a manual expense that crosses 80% or
+ * 100% notifies within moments, not on the next worker run.
  *
  * The observed flows are change signals only; the check itself re-reads
  * everything one-shot with a fresh clock. Debounce coalesces write bursts
@@ -44,15 +43,9 @@ class BudgetThresholdWatcher @Inject constructor(
     fun start(scope: CoroutineScope) {
         scope.launch {
             budgetRepository.observeBudgets()
-                .map { budgets -> budgets.map { it.currency.currencyCode }.distinct().sorted() }
+                .map { budgets -> BudgetProgressCalculator.firstDay(budgets, LocalDate.now(clock)) }
                 .distinctUntilChanged()
-                .flatMapLatest { currencyCodes ->
-                    if (currencyCodes.isEmpty()) return@flatMapLatest emptyFlow()
-                    // The window only triggers; a stale one past midnight just
-                    // fires a check that recomputes its own fresh window.
-                    val windows = DashboardWindows.around(LocalDate.now(clock), clock.zone)
-                    combine(currencyCodes.map { code -> spendSignal(windows, code) }) { }
-                }
+                .flatMapLatest { firstDay -> firstDay?.let(::spendSignal) ?: emptyFlow() }
                 .debounce(DEBOUNCE_MILLIS)
                 .collect {
                     // A transient read/write failure must not kill the watcher;
@@ -62,17 +55,15 @@ class BudgetThresholdWatcher @Inject constructor(
         }
     }
 
-    private fun spendSignal(windows: DashboardWindows, currencyCode: String) = combine(
-        transactionRepository.observeStatsSpendTotal(
-            windows.monthStart,
-            windows.todayEnd,
-            Currency.getInstance(currencyCode),
-        ),
-        transactionRepository.observeCategorySpendTotals(
-            windows.monthStart,
-            windows.todayEnd,
-            Currency.getInstance(currencyCode),
-        ),
+    /**
+     * Anything spent from [firstDay] on, in any currency. Open-ended on purpose:
+     * a window closed on today would be yesterday's in a process that lives past
+     * midnight, and miss the first expense of the new day. It only triggers; the
+     * check works out the periods again.
+     */
+    private fun spendSignal(firstDay: LocalDate) = combine(
+        transactionRepository.observeSpendByCurrencyDay(firstDay, LocalDate.MAX),
+        transactionRepository.observeCategorySpendByCurrencyDay(firstDay, LocalDate.MAX),
         ::Pair,
     ).distinctUntilChanged()
 

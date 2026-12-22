@@ -1,18 +1,18 @@
 package com.callbackdev.saldo.feature.widget
 
 import com.callbackdev.saldo.core.domain.model.BudgetLevel
+import com.callbackdev.saldo.core.domain.model.BudgetPeriod
 import com.callbackdev.saldo.core.domain.model.RecurringRule
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.recurrence.RecurrenceCalculator
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.YearMonth
 import java.util.Currency
 
 /**
  * What the two month widgets («In words» and «The month») draw, read in one pass
- * by [MonthWidgetDataLoader]: the overall monthly budget and how far into it the
- * month is, what the month has cost when there is no budget, and the next
+ * by [MonthWidgetDataLoader]: the overall budget and how far into its period today
+ * is, what the month has cost when there is no budget, and the next
  * recurring charge (ADR 54).
  *
  * Pure on purpose: the sentence the card prints ([monthWords]) and the next
@@ -24,9 +24,9 @@ data class MonthWidgetData(
     val currency: Currency,
     /** False before onboarding: with no account at all the card can only open the app. */
     val hasAccounts: Boolean,
-    /** The overall monthly budget, or null when the reader has none in [currency]. */
+    /** The overall budget, or null when the reader has none in [currency]. */
     val budget: MonthBudget?,
-    /** Positive magnitude spent from the 1st through today (the statistics spend). */
+    /** Positive magnitude spent through today (the statistics spend): in the budget's period, else in the month. */
     val spent: BigDecimal,
     /** The next recurring expense, today included until it is recorded. */
     val next: NextCharge?,
@@ -39,27 +39,30 @@ data class MonthWidgetData(
     /** True when a figure includes amounts converted at their own day's rate (ADR 40). */
     val includesEstimates: Boolean = false,
 ) {
-    val month: YearMonth get() = YearMonth.from(today)
+    /** What the card is about: the budget's own period (ADR 59), or the calendar month without one. */
+    val period: BudgetPeriod get() = budget?.period ?: BudgetPeriod.calendarMonthOf(today)
 
-    /** Days of the month left, today included. */
-    val daysLeft: Int get() = today.lengthOfMonth() - today.dayOfMonth + 1
+    /** Days of the period left, today included. */
+    val daysLeft: Int get() = period.daysLeft(today)
 
-    /** How much of the month has gone by, today included: the ring's inner band. */
-    val monthElapsed: Float get() = today.dayOfMonth.toFloat() / today.lengthOfMonth()
+    /** How much of the period has gone by, today included: the ring's inner band. */
+    val elapsed: Float get() = period.daysElapsed(today).toFloat() / period.lengthInDays
 }
 
 /**
  * The overall budget as the cards read it: the limit and the statistics spend
  * against it (the budget card's figures), and what is still safely spendable
- * once the charges already committed this month are counted (the dashboard's
- * "safe to spend", which is what a sentence about the rest of the month means).
+ * once the charges already committed in its period are counted (the dashboard's
+ * "safe to spend", which is what a sentence about the rest of it means).
  */
 data class MonthBudget(
+    val period: BudgetPeriod,
+    /** The cap of the period, with what the previous ones carried into it. */
     val limit: BigDecimal,
     val spent: BigDecimal,
     val fraction: Float,
     val level: BudgetLevel,
-    /** The limit minus the spend and every charge still committed this month; negative when over. */
+    /** The limit minus the spend and every charge still committed in the period; negative when over. */
     val safeToSpend: BigDecimal,
     /** [safeToSpend] over the days left, floored; null when nothing remains. */
     val perDay: BigDecimal?,

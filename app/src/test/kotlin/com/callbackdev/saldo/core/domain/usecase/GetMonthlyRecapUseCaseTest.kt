@@ -16,23 +16,18 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
-import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Currency
 
 class GetMonthlyRecapUseCaseTest {
 
     private val eur: Currency = Currency.getInstance("EUR")
-    private val zone: ZoneId = ZoneId.of("Europe/Rome")
-    private val clock: Clock = Clock.fixed(Instant.parse("2026-07-08T10:00:00Z"), zone)
     private val month: YearMonth = YearMonth.of(2026, 6)
 
     private val repository = mockk<TransactionRepository>()
-    private val useCase = GetMonthlyRecapUseCase(repository, clock)
+    private val useCase = GetMonthlyRecapUseCase(repository)
 
     private fun stub(
         totals: StatsPeriodTotals = StatsPeriodTotals(BigDecimal.ZERO, BigDecimal.ZERO),
@@ -43,13 +38,13 @@ class GetMonthlyRecapUseCaseTest {
         previousTotals: StatsPeriodTotals = StatsPeriodTotals(BigDecimal.ZERO, BigDecimal.ZERO),
         previousCategoryTotals: List<CategoryTotal> = emptyList(),
     ) {
-        val monthStart = month.atDay(1).atStartOfDay(zone).toInstant()
+        val monthStart = month.atDay(1)
         coEvery { repository.getStatsPeriodTotals(monthStart, any(), eur) } returns totals
         coEvery { repository.getCategoryTotals(monthStart, any(), eur) } returns categoryTotals
         coEvery { repository.getDailyActivity(any(), any(), eur) } returns activity
         coEvery { repository.getBiggestExpense(any(), any(), eur) } returns biggestExpense
         coEvery { repository.getRecurringSpendTotal(any(), any(), eur) } returns recurringSpend
-        val previousStart = month.minusMonths(1).atDay(1).atStartOfDay(zone).toInstant()
+        val previousStart = month.minusMonths(1).atDay(1)
         coEvery { repository.getStatsPeriodTotals(previousStart, monthStart, eur) } returns previousTotals
         coEvery { repository.getCategoryTotals(previousStart, monthStart, eur) } returns previousCategoryTotals
     }
@@ -235,15 +230,15 @@ class GetMonthlyRecapUseCaseTest {
     }
 
     @Test
-    fun `windows are calendar months in the device zone`() = runTest {
-        val start = slot<Instant>()
-        val end = slot<Instant>()
+    fun `windows are calendar months of local days`() = runTest {
+        val start = slot<LocalDate>()
+        val end = slot<LocalDate>()
         stub()
         coEvery { repository.getDailyActivity(capture(start), capture(end), eur) } returns emptyList()
 
         useCase(month, eur)
 
-        assertEquals(month.atDay(1).atStartOfDay(zone).toInstant(), start.captured)
-        assertEquals(month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant(), end.captured)
+        assertEquals(month.atDay(1), start.captured)
+        assertEquals(month.plusMonths(1).atDay(1), end.captured)
     }
 }

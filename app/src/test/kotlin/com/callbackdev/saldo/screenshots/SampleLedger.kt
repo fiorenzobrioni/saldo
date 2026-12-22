@@ -6,6 +6,7 @@ import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.designsystem.visuals.AccountVisuals
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
+import com.callbackdev.saldo.core.domain.model.Budget
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CreditCardConfig
 import com.callbackdev.saldo.core.domain.model.RecurrenceFrequency
@@ -238,10 +239,10 @@ class SampleLedger @Inject constructor(
     }
 
     private suspend fun seedPlans() {
-        budgets.setOverallBudget(money("2000.00"), eur)
-        budgets.upsertCategoryBudget(category(R.string.seed_category_groceries), money("500.00"), eur)
-        budgets.upsertCategoryBudget(category(R.string.seed_category_dining), money("180.00"), eur)
-        budgets.upsertCategoryBudget(category(R.string.seed_category_shopping), money("150.00"), eur)
+        budgets.save(Budget(categoryId = null, amount = money("2000.00"), currency = eur))
+        budgets.save(Budget(categoryId = category(R.string.seed_category_groceries), amount = money("500.00"), currency = eur))
+        budgets.save(Budget(categoryId = category(R.string.seed_category_dining), amount = money("180.00"), currency = eur))
+        budgets.save(Budget(categoryId = category(R.string.seed_category_shopping), amount = money("150.00"), currency = eur))
         goals.upsert(
             SavingsGoal(
                 name = "Trip to Japan",

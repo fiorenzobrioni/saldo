@@ -114,8 +114,8 @@ class TransactionDaoRecapTest {
     private fun epochDay(year: Int, month: Int, day: Int): Long =
         LocalDate.of(year, month, day).toEpochDay()
 
-    private val monthStart = instantOf(2026, 6, 1).toEpochMilli()
-    private val monthEnd = instantOf(2026, 7, 1).toEpochMilli()
+    private val monthStart = epochDay(2026, 6, 1)
+    private val monthEnd = epochDay(2026, 7, 1)
 
     @Test
     fun dailyNetChangesGroupByLocalDayAndCountBothTransferLegs() = runBlocking {

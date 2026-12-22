@@ -20,6 +20,12 @@ import com.callbackdev.saldo.core.database.relation.MonthlyTotalRow
 import com.callbackdev.saldo.core.database.relation.StatsPeriodTotalsRow
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * Every period window is a range of the movements' own local days (ADR 7),
+ * passed as days since the epoch: never a range of instants, which would move
+ * a movement written in another timezone to a different day, or month, than
+ * the one the ledger shows it under.
+ */
 @Dao
 @Suppress("TooManyFunctions") // A data-access interface naturally has many queries.
 interface TransactionDao {
@@ -144,15 +150,26 @@ interface TransactionDao {
     @Query("UPDATE transactions SET lastReminderEpochDay = :epochDay WHERE id = :id")
     suspend fun updateReminderWatermark(id: Long, epochDay: Long)
 
+    /**
+     * Confirmed movements whose own local day is in
+     * `[startEpochDay, endEpochDayExclusive)`, most recent first. The day test
+     * decides; the instant bounds next to it, one day wider on each side (an
+     * offset never exceeds 18 hours), only let SQLite seek the timestamp index
+     * instead of scanning the ledger. The aggregates below do not need them:
+     * they are driven by the currency, type or account index.
+     */
     @Query(
         """
         SELECT * FROM transactions
         WHERE isPending = 0
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND timestampEpochMilli >= (:startEpochDay - 1) * 86400000
+            AND timestampEpochMilli < (:endEpochDayExclusive + 1) * 86400000
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         ORDER BY timestampEpochMilli DESC, id DESC
         """,
     )
-    fun observeBetween(startMillis: Long, endMillis: Long): Flow<List<TransactionEntity>>
+    fun observeBetween(startEpochDay: Long, endEpochDayExclusive: Long): Flow<List<TransactionEntity>>
 
     @Query(
         """
@@ -167,9 +184,10 @@ interface TransactionDao {
     suspend fun getById(id: Long): TransactionEntity?
 
     /**
-     * Per-category signed spend totals in `[startMillis, endMillis)`, restricted
+     * Per-category signed spend totals in `[startEpochDay, endEpochDayExclusive)`, restricted
      * to [currency]: expenses plus refunds (INCOME with isRefund = 1), the same
-     * predicate as [observeCategorySpendTotals] and [observeAccountSpendTotals].
+     * predicate as [observeAccountSpendTotals] and the budgets' own queries
+     * ([ForeignFlowDao.observeSpendByCurrencyDay]).
      * Ordinary incomes never enter: a category of type BOTH would otherwise see
      * its incomes offset its expenses and shrink its slice, while the trend bars
      * count the two flows apart. Transfers and adjustments are excluded by the
@@ -186,13 +204,14 @@ interface TransactionDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency = :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY categoryId
         """,
     )
     fun observeCategoryTotals(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): Flow<List<CategoryTotalRow>>
 
@@ -257,7 +276,7 @@ interface TransactionDao {
     ): List<DescriptionUsageRow>
 
     /**
-     * Per-month expense and income totals in `[startMillis, endMillis)` for the
+     * Per-month expense and income totals in `[startEpochDay, endEpochDayExclusive)` for the
      * statistics trend charts, restricted to [currency]. Months are the
      * movement's own local month (per-row offset, ADR 7). Refunds (INCOME with
      * isRefund = 1) count as negative spend, not income, mirroring how
@@ -282,19 +301,20 @@ interface TransactionDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency = :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY month
         ORDER BY month
         """,
     )
     fun observeMonthlyTotals(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): Flow<List<MonthlyTotalRow>>
 
     /**
-     * How many movements the statistics of `[startMillis, endMillis)` leave out
+     * How many movements the statistics of `[startEpochDay, endEpochDayExclusive)` leave out
      * for the sole reason of being in another currency: the exact filters of
      * [observeCategoryTotals] with the currency test inverted.
      *
@@ -310,17 +330,18 @@ interface TransactionDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency <> :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         """,
     )
     fun observeOtherCurrencyCount(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): Flow<Int>
 
     /**
-     * Per-account signed spend totals in `[startMillis, endMillis)`, restricted
+     * Per-account signed spend totals in `[startEpochDay, endEpochDayExclusive)`, restricted
      * to [currency]. Same statistics rules as [observeMonthlyTotals]: refunds
      * net the spend, transfers/adjustments/excluded/pending never count.
      */
@@ -332,111 +353,16 @@ interface TransactionDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency = :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY accountId
         """,
     )
     fun observeAccountSpendTotals(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): Flow<List<AccountTotalRow>>
-
-    /**
-     * Total signed spend in `[startMillis, endMillis)`, restricted to
-     * [currency], with the same statistics rules as [observeMonthlyTotals]:
-     * refunds net the spend, transfers/adjustments/excluded/pending never
-     * count. Spend on accounts excluded from the budget (`isIncludedInBudget = 0`)
-     * is also left out. Used for overall budget progress; NULL when nothing matches.
-     */
-    @Query(
-        """
-        SELECT SUM(t.amountMinor)
-        FROM transactions t
-        INNER JOIN accounts a ON a.id = t.accountId
-        WHERE (t.type = 'EXPENSE' OR (t.type = 'INCOME' AND t.isRefund = 1))
-            AND t.isExcludedFromStats = 0
-            AND t.isPending = 0
-            AND t.currency = :currency
-            AND a.isIncludedInBudget = 1
-            AND t.timestampEpochMilli >= :startMillis AND t.timestampEpochMilli < :endMillis
-        """,
-    )
-    fun observeStatsSpendTotal(
-        startMillis: Long,
-        endMillis: Long,
-        currency: String,
-    ): Flow<Long?>
-
-    /** One-shot variant of [observeStatsSpendTotal] for the budget threshold check. */
-    @Query(
-        """
-        SELECT SUM(t.amountMinor)
-        FROM transactions t
-        INNER JOIN accounts a ON a.id = t.accountId
-        WHERE (t.type = 'EXPENSE' OR (t.type = 'INCOME' AND t.isRefund = 1))
-            AND t.isExcludedFromStats = 0
-            AND t.isPending = 0
-            AND t.currency = :currency
-            AND a.isIncludedInBudget = 1
-            AND t.timestampEpochMilli >= :startMillis AND t.timestampEpochMilli < :endMillis
-        """,
-    )
-    suspend fun getStatsSpendTotal(
-        startMillis: Long,
-        endMillis: Long,
-        currency: String,
-    ): Long?
-
-    /**
-     * Per-category signed spend totals in `[startMillis, endMillis)`, restricted
-     * to [currency]. Unlike [observeCategoryTotals] this keeps the spend filter
-     * only (expenses plus refunds): pure incomes in a BOTH category must not
-     * offset its budget. Spend on accounts excluded from the budget
-     * (`isIncludedInBudget = 0`) is left out. Used for category budget progress.
-     */
-    @Query(
-        """
-        SELECT t.categoryId AS categoryId, SUM(t.amountMinor) AS totalMinor, COUNT(*) AS count
-        FROM transactions t
-        INNER JOIN accounts a ON a.id = t.accountId
-        WHERE t.categoryId IS NOT NULL
-            AND (t.type = 'EXPENSE' OR (t.type = 'INCOME' AND t.isRefund = 1))
-            AND t.isExcludedFromStats = 0
-            AND t.isPending = 0
-            AND t.currency = :currency
-            AND a.isIncludedInBudget = 1
-            AND t.timestampEpochMilli >= :startMillis AND t.timestampEpochMilli < :endMillis
-        GROUP BY t.categoryId
-        """,
-    )
-    fun observeCategorySpendTotals(
-        startMillis: Long,
-        endMillis: Long,
-        currency: String,
-    ): Flow<List<CategoryTotalRow>>
-
-    /** One-shot variant of [observeCategorySpendTotals] for the budget threshold check. */
-    @Query(
-        """
-        SELECT t.categoryId AS categoryId, SUM(t.amountMinor) AS totalMinor, COUNT(*) AS count
-        FROM transactions t
-        INNER JOIN accounts a ON a.id = t.accountId
-        WHERE t.categoryId IS NOT NULL
-            AND (t.type = 'EXPENSE' OR (t.type = 'INCOME' AND t.isRefund = 1))
-            AND t.isExcludedFromStats = 0
-            AND t.isPending = 0
-            AND t.currency = :currency
-            AND a.isIncludedInBudget = 1
-            AND t.timestampEpochMilli >= :startMillis AND t.timestampEpochMilli < :endMillis
-        GROUP BY t.categoryId
-        """,
-    )
-    suspend fun getCategorySpendTotals(
-        startMillis: Long,
-        endMillis: Long,
-        currency: String,
-    ): List<CategoryTotalRow>
 
     /**
      * Net effect per local month on the balance of the accounts included in the
@@ -569,45 +495,51 @@ interface TransactionDao {
      * is a different axis and deliberately does not apply here - it only
      * governs budget progress and safe-to-spend.
      */
-    @Suppress("LongParameterList") // One instant per window boundary; a DAO cannot take a POJO.
+    @Suppress("LongParameterList") // One day per window boundary; a DAO cannot take a POJO.
     @Query(
         """
         SELECT
             SUM(
                 CASE WHEN t.type = 'EXPENSE'
-                    AND t.timestampEpochMilli >= :todayStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :todayStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS todaySpendMinor,
             SUM(
                 CASE WHEN t.type = 'INCOME'
-                    AND t.timestampEpochMilli >= :todayStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :todayStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS todayIncomeMinor,
             SUM(
                 CASE WHEN t.type = 'EXPENSE'
-                    AND t.timestampEpochMilli >= :monthStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthSpendMinor,
             SUM(
                 CASE WHEN t.type = 'INCOME'
-                    AND t.timestampEpochMilli >= :monthStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthIncomeMinor,
             SUM(
                 CASE WHEN t.type = 'EXPENSE'
-                    AND t.timestampEpochMilli >= :monthStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthToDateSpendMinor,
             SUM(
                 CASE WHEN t.type = 'EXPENSE' AND t.recurringRuleId IS NULL
                     AND a.isIncludedInTotal = 1
-                    AND t.timestampEpochMilli >= :monthStart AND t.timestampEpochMilli < :todayEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthToDateNonRecurringSpendMinor,
             SUM(
                 CASE WHEN t.type = 'EXPENSE'
-                    AND t.timestampEpochMilli >= :previousStart
-                    AND t.timestampEpochMilli < :previousToDateEnd
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :previousStartEpochDay
+                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :previousEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS previousToDateSpendMinor
         FROM transactions t
@@ -617,16 +549,16 @@ interface TransactionDao {
         """,
     )
     fun observeDashboardTotals(
-        todayStart: Long,
-        todayEnd: Long,
-        monthStart: Long,
-        previousStart: Long,
-        previousToDateEnd: Long,
+        todayStartEpochDay: Long,
+        todayEndEpochDayExclusive: Long,
+        monthStartEpochDay: Long,
+        previousStartEpochDay: Long,
+        previousEndEpochDayExclusive: Long,
         currency: String,
     ): Flow<DashboardTotalsRow>
 
     /**
-     * One-shot statistics totals of `[startMillis, endMillis)` in a single
+     * One-shot statistics totals of `[startEpochDay, endEpochDayExclusive)` in a single
      * row: same filters and refund treatment as [observeMonthlyTotals], without
      * the per-month grouping. Feeds the monthly recap.
      */
@@ -646,12 +578,13 @@ interface TransactionDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency = :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         """,
     )
     suspend fun getStatsPeriodTotals(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): StatsPeriodTotalsRow
 
@@ -664,13 +597,14 @@ interface TransactionDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency = :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY categoryId
         """,
     )
     suspend fun getCategoryTotals(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): List<CategoryTotalRow>
 
@@ -687,20 +621,21 @@ interface TransactionDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency = :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         ORDER BY amountMinor ASC, id ASC
         LIMIT 1
         """,
     )
     suspend fun getBiggestExpense(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): TransactionEntity?
 
     /**
      * Per-local-day movement count and signed spend total (same statistics
-     * rules as [observeMonthlyTotals]) in `[startMillis, endMillis)`. Feeds
+     * rules as [observeMonthlyTotals]) in `[startEpochDay, endEpochDayExclusive)`. Feeds
      * the recap's busiest-day figure; days without movements are absent.
      */
     @Query(
@@ -717,14 +652,15 @@ interface TransactionDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency = :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY epochDay
         ORDER BY epochDay
         """,
     )
     suspend fun getDailyActivity(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): List<DailyActivityRow>
 
@@ -741,12 +677,13 @@ interface TransactionDao {
             AND isExcludedFromStats = 0
             AND isPending = 0
             AND currency = :currency
-            AND timestampEpochMilli >= :startMillis AND timestampEpochMilli < :endMillis
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         """,
     )
     suspend fun getRecurringSpendTotal(
-        startMillis: Long,
-        endMillis: Long,
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
         currency: String,
     ): Long?
 
@@ -817,7 +754,7 @@ interface TransactionDao {
     suspend fun distinctTypesForCategory(categoryId: Long): List<String>
 
     /**
-     * Signed sum of a single account's own movements in `[startMilli, endMilli)`,
+     * Signed sum of a single account's own movements in `[startEpochDay, endEpochDayExclusive)`,
      * confirmed only, in minor units. Only movements whose source is the account
      * count (`accountId`); incoming transfer legs are summed apart by
      * [sumIncomingTransfersInWindow]. Together the two drive the credit card
@@ -828,14 +765,15 @@ interface TransactionDao {
         """
         SELECT COALESCE(SUM(amountMinor), 0) FROM transactions
         WHERE accountId = :accountId AND isPending = 0
-            AND timestampEpochMilli >= :startMilli AND timestampEpochMilli < :endMilli
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         """,
     )
-    suspend fun sumOwnMovementsInWindow(accountId: Long, startMilli: Long, endMilli: Long): Long
+    suspend fun sumOwnMovementsInWindow(accountId: Long, startEpochDay: Long, endEpochDayExclusive: Long): Long
 
     /**
      * Positive sum, in minor units, of the transfer legs landing in the account
-     * in `[startMilli, endMilli)`, confirmed only: for a credit card, the
+     * in `[startEpochDay, endEpochDayExclusive)`, confirmed only: for a credit card, the
      * payments made to it (statement settlements and manual transfers alike).
      * Zero when none match.
      */
@@ -843,8 +781,9 @@ interface TransactionDao {
         """
         SELECT COALESCE(SUM(transferAmountMinor), 0) FROM transactions
         WHERE type = 'TRANSFER' AND transferAccountId = :accountId AND isPending = 0
-            AND timestampEpochMilli >= :startMilli AND timestampEpochMilli < :endMilli
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         """,
     )
-    suspend fun sumIncomingTransfersInWindow(accountId: Long, startMilli: Long, endMilli: Long): Long
+    suspend fun sumIncomingTransfersInWindow(accountId: Long, startEpochDay: Long, endEpochDayExclusive: Long): Long
 }

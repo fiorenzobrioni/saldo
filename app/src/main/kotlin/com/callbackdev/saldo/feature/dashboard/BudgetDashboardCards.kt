@@ -43,12 +43,14 @@ import com.callbackdev.saldo.core.designsystem.visuals.indicatorColor
 import com.callbackdev.saldo.core.domain.model.BudgetLevel
 import com.callbackdev.saldo.core.domain.model.BudgetProgress
 import com.callbackdev.saldo.core.domain.usecase.SafeToSpend
+import com.callbackdev.saldo.feature.budgets.budgetPeriodLabel
+import java.time.LocalDate
 import java.util.Currency
 import kotlin.math.roundToInt
 
 /**
  * The proactive hero figure, right under the balance: what can still be spent
- * today while staying on the monthly plan (budget minus spend, pending and
+ * today while staying on the budget's plan (budget minus spend, pending and
  * upcoming recurring charges, spread over the days left). Turns alarming when
  * the plan is blown, with an explicit icon and wording, never color alone.
  * Rendered only when an overall budget exists. Tapping the card expands the
@@ -138,11 +140,12 @@ internal fun SafeToSpendCard(
 }
 
 /**
- * The math behind the safe-to-spend figure, one row per leg: the month's
- * budget minus what is already spent, committed (pending confirmations) and
- * still due (fixed recurring charges before month end). Legs at zero are
- * omitted; the remainder row closes the sum. Ends with the link to the
- * budgets screen, which the card's tap no longer opens directly.
+ * The math behind the safe-to-spend figure, one row per leg: the budget, with
+ * what the previous periods carried into it, minus what is already spent,
+ * committed (pending confirmations) and still due (fixed recurring charges
+ * before the period ends). Legs at zero are omitted; the remainder row closes
+ * the sum. Ends with the link to the budgets screen, which the card's tap no
+ * longer opens directly.
  */
 @Composable
 private fun SafeToSpendBreakdown(
@@ -161,6 +164,13 @@ private fun SafeToSpendBreakdown(
             amount = MoneyFormatter.format(safeToSpend.budget, currency),
             contentColor = contentColor,
         )
+        if (safeToSpend.carriedOver.signum() != 0) {
+            BreakdownRow(
+                label = stringResource(R.string.dashboard_sts_detail_carried),
+                amount = MoneyFormatter.formatSigned(safeToSpend.carriedOver, currency),
+                contentColor = contentColor,
+            )
+        }
         BreakdownRow(
             label = stringResource(R.string.dashboard_sts_detail_spent),
             amount = MoneyFormatter.formatSigned(safeToSpend.spent.negate(), currency),
@@ -327,7 +337,7 @@ private fun SafeToSpendOverContent(
 }
 
 /**
- * Dashboard summary of the month's budgets: the overall budget with its
+ * Dashboard summary of the budgets, each in its own period: the overall budget with its
  * remaining amount and bar, then the category budgets closest to their cap.
  * With no budgets in the primary currency it shows an invitation to create
  * one, mirroring the recurring card; the whole card navigates to the budgets
@@ -336,6 +346,7 @@ private fun SafeToSpendOverContent(
 @Composable
 internal fun BudgetCard(
     budgets: List<BudgetProgress>,
+    today: LocalDate,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -365,20 +376,20 @@ internal fun BudgetCard(
             }
             if (overall != null) {
                 Spacer(Modifier.height(12.dp))
-                OverallBudgetSummary(overall)
+                OverallBudgetSummary(overall, today)
             }
             categories.forEach { progress ->
                 Spacer(Modifier.height(12.dp))
-                CategoryBudgetLine(progress)
+                CategoryBudgetLine(progress, today)
             }
         }
     }
 }
 
 @Composable
-private fun OverallBudgetSummary(progress: BudgetProgress, modifier: Modifier = Modifier) {
+private fun OverallBudgetSummary(progress: BudgetProgress, today: LocalDate, modifier: Modifier = Modifier) {
     val currency = progress.budget.currency
-    val remaining = progress.budget.amount.subtract(progress.spent)
+    val remaining = progress.remaining
     Column(modifier = modifier.fillMaxWidth()) {
         if (progress.level == BudgetLevel.OVER) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -429,7 +440,7 @@ private fun OverallBudgetSummary(progress: BudgetProgress, modifier: Modifier = 
                     // "≈" when the spend carries converted foreign movements (ADR 40).
                     (if (progress.includesConvertedSpend) "≈ " else "") +
                         MoneyFormatter.format(progress.spent, currency),
-                    MoneyFormatter.format(progress.budget.amount, currency),
+                    MoneyFormatter.format(progress.limit, currency),
                 ),
                 style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -437,11 +448,12 @@ private fun OverallBudgetSummary(progress: BudgetProgress, modifier: Modifier = 
             )
             PercentLabel(progress)
         }
+        PeriodLine(progress, today)
     }
 }
 
 @Composable
-private fun CategoryBudgetLine(progress: BudgetProgress, modifier: Modifier = Modifier) {
+private fun CategoryBudgetLine(progress: BudgetProgress, today: LocalDate, modifier: Modifier = Modifier) {
     val category = progress.category ?: return
     Column(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -459,7 +471,20 @@ private fun CategoryBudgetLine(progress: BudgetProgress, modifier: Modifier = Mo
             height = 6.dp,
             modifier = Modifier.fillMaxWidth(),
         )
+        PeriodLine(progress, today)
     }
+}
+
+/** The days a budget covers, unless they are the calendar month the rest of the card is about. */
+@Composable
+private fun PeriodLine(progress: BudgetProgress, today: LocalDate, modifier: Modifier = Modifier) {
+    if (progress.period.isCalendarMonth) return
+    Text(
+        text = budgetPeriodLabel(progress.period, today),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(top = 4.dp),
+    )
 }
 
 /** Percentage with, past the limit, an explicit icon: never color alone. */

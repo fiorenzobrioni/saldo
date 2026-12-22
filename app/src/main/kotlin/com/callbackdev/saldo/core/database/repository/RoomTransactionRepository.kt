@@ -66,93 +66,47 @@ class RoomTransactionRepository @Inject constructor(
     }
 
     override fun observeTransactionsBetween(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
     ): Flow<List<Transaction>> =
-        transactionDao.observeBetween(start.toEpochMilli(), end.toEpochMilli())
+        transactionDao.observeBetween(start.toEpochDay(), endExclusive.toEpochDay())
             .map { rows -> rows.map { it.toDomain() } }
 
     override fun observeTransactionsForAccount(accountId: Long): Flow<List<Transaction>> =
         transactionDao.observeForAccount(accountId).map { rows -> rows.map { it.toDomain() } }
 
     override fun observeCategoryTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<CategoryTotal>> =
         transactionDao.observeCategoryTotals(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         ).map { rows -> rows.map { it.toDomain(currency) } }
 
     override fun observeMonthlyTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<MonthlyTotal>> =
         transactionDao.observeMonthlyTotals(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         ).map { rows -> rows.map { it.toDomain(currency) } }
 
     override fun observeAccountSpendTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<AccountTotal>> =
         transactionDao.observeAccountSpendTotals(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         ).map { rows -> rows.map { it.toDomain(currency) } }
-
-    override fun observeStatsSpendTotal(
-        start: Instant,
-        end: Instant,
-        currency: Currency,
-    ): Flow<BigDecimal> =
-        transactionDao.observeStatsSpendTotal(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
-            currency.currencyCode,
-        ).map { MoneyMapper.toAmount(it ?: 0L, currency) }
-
-    override suspend fun getStatsSpendTotal(
-        start: Instant,
-        end: Instant,
-        currency: Currency,
-    ): BigDecimal = MoneyMapper.toAmount(
-        transactionDao.getStatsSpendTotal(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
-            currency.currencyCode,
-        ) ?: 0L,
-        currency,
-    )
-
-    override fun observeCategorySpendTotals(
-        start: Instant,
-        end: Instant,
-        currency: Currency,
-    ): Flow<List<CategoryTotal>> =
-        transactionDao.observeCategorySpendTotals(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
-            currency.currencyCode,
-        ).map { rows -> rows.map { it.toDomain(currency) } }
-
-    override suspend fun getCategorySpendTotals(
-        start: Instant,
-        end: Instant,
-        currency: Currency,
-    ): List<CategoryTotal> =
-        transactionDao.getCategorySpendTotals(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
-            currency.currencyCode,
-        ).map { it.toDomain(currency) }
 
     override fun observeMonthlyNetChanges(currency: Currency): Flow<List<MonthlyNet>> =
         transactionDao.observeMonthlyNetChanges(currency.currencyCode)
@@ -177,13 +131,13 @@ class RoomTransactionRepository @Inject constructor(
             .map { MoneyMapper.toAmount(it ?: 0L, currency) }
 
     override suspend fun getStatsPeriodTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): StatsPeriodTotals {
         val row = transactionDao.getStatsPeriodTotals(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         )
         return StatsPeriodTotals(
@@ -193,46 +147,46 @@ class RoomTransactionRepository @Inject constructor(
     }
 
     override suspend fun getCategoryTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): List<CategoryTotal> =
         transactionDao.getCategoryTotals(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         ).map { it.toDomain(currency) }
 
     override suspend fun getBiggestExpense(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Transaction? =
         transactionDao.getBiggestExpense(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         )?.toDomain()
 
     override suspend fun getDailyActivity(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): List<DailyActivity> =
         transactionDao.getDailyActivity(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         ).map { it.toDomain(currency) }
 
     override suspend fun getRecurringSpendTotal(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): BigDecimal = MoneyMapper.toAmount(
         transactionDao.getRecurringSpendTotal(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         ) ?: 0L,
         currency,
@@ -246,11 +200,11 @@ class RoomTransactionRepository @Inject constructor(
         currency: Currency,
     ): Flow<DashboardTotals> =
         transactionDao.observeDashboardTotals(
-            todayStart = windows.todayStart.toEpochMilli(),
-            todayEnd = windows.todayEnd.toEpochMilli(),
-            monthStart = windows.monthStart.toEpochMilli(),
-            previousStart = windows.previousStart.toEpochMilli(),
-            previousToDateEnd = windows.previousToDateEnd.toEpochMilli(),
+            todayStartEpochDay = windows.todayStart.toEpochDay(),
+            todayEndEpochDayExclusive = windows.todayEnd.toEpochDay(),
+            monthStartEpochDay = windows.monthStart.toEpochDay(),
+            previousStartEpochDay = windows.previousStart.toEpochDay(),
+            previousEndEpochDayExclusive = windows.previousToDateEnd.toEpochDay(),
             currency = currency.currencyCode,
         ).map { row -> row.toDomain(currency) }
 
@@ -360,12 +314,12 @@ class RoomTransactionRepository @Inject constructor(
         transactionDao.countForAccount(accountId)
 
     override fun observeOtherCurrencyCount(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<Int> = transactionDao.observeOtherCurrencyCount(
-        start.toEpochMilli(),
-        end.toEpochMilli(),
+        start.toEpochDay(),
+        endExclusive.toEpochDay(),
         currency.currencyCode,
     )
 
@@ -380,21 +334,21 @@ class RoomTransactionRepository @Inject constructor(
 
     override suspend fun sumOwnMovements(
         accountId: Long,
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): BigDecimal = MoneyMapper.toAmount(
-        transactionDao.sumOwnMovementsInWindow(accountId, start.toEpochMilli(), end.toEpochMilli()),
+        transactionDao.sumOwnMovementsInWindow(accountId, start.toEpochDay(), endExclusive.toEpochDay()),
         currency,
     )
 
     override suspend fun sumIncomingTransfers(
         accountId: Long,
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): BigDecimal = MoneyMapper.toAmount(
-        transactionDao.sumIncomingTransfersInWindow(accountId, start.toEpochMilli(), end.toEpochMilli()),
+        transactionDao.sumIncomingTransfersInWindow(accountId, start.toEpochDay(), endExclusive.toEpochDay()),
         currency,
     )
 
@@ -427,11 +381,11 @@ class RoomTransactionRepository @Inject constructor(
         currency: Currency,
     ): Flow<List<ForeignDashboardDayFlows>> =
         foreignFlowDao.observeForeignDashboardFlows(
-            todayStart = windows.todayStart.toEpochMilli(),
-            todayEnd = windows.todayEnd.toEpochMilli(),
-            monthStart = windows.monthStart.toEpochMilli(),
-            previousStart = windows.previousStart.toEpochMilli(),
-            previousToDateEnd = windows.previousToDateEnd.toEpochMilli(),
+            todayStartEpochDay = windows.todayStart.toEpochDay(),
+            todayEndEpochDayExclusive = windows.todayEnd.toEpochDay(),
+            monthStartEpochDay = windows.monthStart.toEpochDay(),
+            previousStartEpochDay = windows.previousStart.toEpochDay(),
+            previousEndEpochDayExclusive = windows.previousToDateEnd.toEpochDay(),
             currency = currency.currencyCode,
         ).map { rows ->
             rows.mapNotNull { row ->
@@ -461,13 +415,13 @@ class RoomTransactionRepository @Inject constructor(
         }
 
     override fun observeForeignCategoryTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<ForeignCategoryDayTotal>> =
         foreignFlowDao.observeForeignCategoryTotals(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         ).map { rows ->
             rows.mapNotNull { row ->
@@ -483,13 +437,13 @@ class RoomTransactionRepository @Inject constructor(
         }
 
     override fun observeForeignAccountSpendTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<ForeignAccountDayTotal>> =
         foreignFlowDao.observeForeignAccountSpendTotals(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         ).map { rows ->
             rows.mapNotNull { row ->
@@ -505,13 +459,13 @@ class RoomTransactionRepository @Inject constructor(
         }
 
     override fun observeForeignMonthlyTotals(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<ForeignMonthlyDayTotal>> =
         foreignFlowDao.observeForeignMonthlyTotals(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         ).map { rows ->
             rows.mapNotNull { row ->
@@ -526,42 +480,42 @@ class RoomTransactionRepository @Inject constructor(
         }
 
     override fun observeOtherCurrencyCounts(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
         currency: Currency,
     ): Flow<List<CurrencyMovementCount>> =
         foreignFlowDao.observeOtherCurrencyCounts(
-            start.toEpochMilli(),
-            end.toEpochMilli(),
+            start.toEpochDay(),
+            endExclusive.toEpochDay(),
             currency.currencyCode,
         ).map { rows -> rows.map { CurrencyMovementCount(it.currency, it.count) } }
 
     override fun observeSpendByCurrencyDay(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
     ): Flow<List<SpendDayTotal>> =
-        foreignFlowDao.observeSpendByCurrencyDay(start.toEpochMilli(), end.toEpochMilli())
+        foreignFlowDao.observeSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
             .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
 
     override suspend fun getSpendByCurrencyDay(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
     ): List<SpendDayTotal> =
-        foreignFlowDao.getSpendByCurrencyDay(start.toEpochMilli(), end.toEpochMilli())
+        foreignFlowDao.getSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
             .mapNotNull { it.toDomainOrNull() }
 
     override fun observeCategorySpendByCurrencyDay(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
     ): Flow<List<CategorySpendDayTotal>> =
-        foreignFlowDao.observeCategorySpendByCurrencyDay(start.toEpochMilli(), end.toEpochMilli())
+        foreignFlowDao.observeCategorySpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
             .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
 
     override suspend fun getCategorySpendByCurrencyDay(
-        start: Instant,
-        end: Instant,
+        start: LocalDate,
+        endExclusive: LocalDate,
     ): List<CategorySpendDayTotal> =
-        foreignFlowDao.getCategorySpendByCurrencyDay(start.toEpochMilli(), end.toEpochMilli())
+        foreignFlowDao.getCategorySpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
             .mapNotNull { it.toDomainOrNull() }
 
     private fun SpendCurrencyDayRow.toDomainOrNull(): SpendDayTotal? {
