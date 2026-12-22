@@ -50,7 +50,10 @@ class MonthWidgetDataLoader @Inject constructor(
         val accounts = accountRepository.observeAccountsWithBalance().first()
         val currency = primaryCurrency(accounts, userPreferences.primaryCurrencyOverride.first())
         val conversion = observeConversionState().first()
-        val progress = observeBudgetProgress(currency, conversion).first().firstOrNull { it.budget.isOverall }
+        // With conversion on, a budget in another currency is listed too: its
+        // figures are not in the card's, which then reads as with no budget.
+        val progress = observeBudgetProgress(currency, conversion).first()
+            .firstOrNull { it.budget.isOverall && it.budget.currency == currency }
         val safe = progress?.let { observeSafeToSpend(currency, conversion).first() }
         val budget = if (progress != null && safe != null) {
             MonthBudget(

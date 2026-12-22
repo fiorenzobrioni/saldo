@@ -14,6 +14,29 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-22 - Cinque bug dei budget trovati rileggendo la Fase 24 (2.4.8)
+
+**Fatto:** rilette le due modifiche della PR 114. I cinque bug trovati sono stati prima riprodotti con un test e poi corretti, ognuno con il suo test permanente.
+
+- Cambiare l'importo del budget due volte nello stesso periodo (un 50 scritto per errore e poi rimesso a 500) riduceva per sempre il riporto negativo. `SaveBudgetUseCase` ora lascia l'apertura com'è quando il riporto parte già dal periodo in corso.
+- Con il riporto acceso, «Spendibile oggi» non contava le spese da confermare dei periodi chiusi, e la cifra scendeva alla conferma. Ora le conta sotto «Da confermare».
+- Il widget «In parole» diceva «Budget superato di 0,00 €» con lo spendibile a zero esatto. Ora dice «Il budget è esaurito».
+- Con la conversione attiva e un budget complessivo in un'altra valuta, «In parole» ne mostrava la spesa col simbolo della valuta principale. Ora quel budget non entra nel widget, che mostra la spesa del mese.
+- Un backup con un giorno fuori scala nei budget passava l'ispezione e rendeva illeggibili i budget dopo il ripristino. Ora è rifiutato come danneggiato.
+
+**Decisioni:**
+
+- Le spese da confermare dei periodi chiusi si pesano rifacendo il calcolo del riporto come se fossero già confermate. Così la conferma non sposta la cifra, e vale lo stesso limite di un periodo intero. La card del budget resta sulle sole spese confermate, come prima.
+- I giorni accettati nei budget di un backup vanno dal 1970 al 9999.
+
+**Problemi:** gli altri giorni del backup (regole, movimenti, conti, obiettivi) hanno la stessa lacuna, precedente alla Fase 24. Segnata in «Bug conosciuti», non corretta qui. Lo stesso vale per «Spendibile oggi», che nel periodo in corso sottrae anche le spese da confermare o future escluse dalle statistiche.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1199 test di cui 14 saltati. Al primo giro `lintAnalyzeDebugAndroidTest` è andato nello stesso crash interno su `BalanceAdjustmentTest.kt` annotato alla 2.4.7; rilanciato, passa. Il nuovo `MonthWidgetDataLoaderTest` legge il widget attraverso i use case veri. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono della Fase 24, ancora aperta, ora sulla 2.4.8.
+
+---
+
 ## 2026-12-21 - Fase 24: periodo e riporto dei budget (2.4.7)
 
 **Fatto:** ogni budget ha il suo periodo (settimana, mese da un giorno qualsiasi, anno) e può riportare al periodo dopo quello che avanza o quello che si è speso in più. Lo seguono la schermata Budget, la card della Dashboard, «Spendibile oggi», le notifiche di soglia e i due widget del mese. Nuova pagina «Budget» nella guida utente, che non l'aveva.

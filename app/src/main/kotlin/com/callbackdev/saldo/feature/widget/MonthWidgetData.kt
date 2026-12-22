@@ -118,6 +118,9 @@ sealed interface MonthWords {
     /** Spend and committed charges past the budget, figures shown: by how much. */
     data class Over(val amount: BigDecimal) : MonthWords
 
+    /** Nothing left and nothing past it, figures shown: the dashboard's «used up». */
+    data object UsedUp : MonthWords
+
     /** A budget, figures hidden: how much of it the month has used. */
     data class UsedPercent(val percent: Int) : MonthWords
 
@@ -148,12 +151,11 @@ fun monthWords(data: MonthWidgetData, showAmounts: Boolean): MonthWords {
     val amounts = showAmounts && data.amountsAllowed
     val budget = data.budget
     return when {
-        budget != null && amounts ->
-            if (budget.safeToSpend.signum() > 0) {
-                MonthWords.CanSpend(budget.safeToSpend, budget.perDay)
-            } else {
-                MonthWords.Over(budget.safeToSpend.negate())
-            }
+        budget != null && amounts -> when (budget.safeToSpend.signum()) {
+            1 -> MonthWords.CanSpend(budget.safeToSpend, budget.perDay)
+            0 -> MonthWords.UsedUp
+            else -> MonthWords.Over(budget.safeToSpend.negate())
+        }
 
         budget != null ->
             if (budget.level == BudgetLevel.OVER) MonthWords.OverHidden else MonthWords.UsedPercent(budget.percent)

@@ -1584,6 +1584,7 @@
     <string name="widget_words_can_spend_plain">Puoi ancora spendere %1$s.</string>
     <string name="widget_words_can_spend_last_day">Puoi ancora spendere %1$s: è l\'ultimo giorno.</string>
     <string name="widget_words_over">Budget superato di %1$s.</string>
+    <string name="widget_words_used_up">Il budget è esaurito.</string>
     <string name="widget_words_used">Hai usato il %1$d%% del budget.</string>
     <string name="widget_words_over_hidden">Il budget è superato.</string>
     <string name="widget_words_spent">Questo mese hai speso %1$s.</string>
@@ -1591,6 +1592,7 @@
     <string name="widget_words_quiet">Nessun addebito ricorrente in arrivo.</string>
     <string name="widget_words_short_can_spend">Ancora %1$s</string>
     <string name="widget_words_short_over">Oltre di %1$s</string>
+    <string name="widget_words_short_used_up">Budget esaurito</string>
     <string name="widget_words_short_used">%1$d%% del budget</string>
     <string name="widget_words_short_over_hidden">Budget superato</string>
     <string name="widget_words_short_spent">Spesi %1$s</string>

@@ -58,6 +58,7 @@ class WidgetFitTest {
             Triple("$kind", kind, WidgetRendering.monthData()),
             Triple("$kind locked", kind, WidgetRendering.monthData(amounts = false)),
             Triple("$kind over", kind, WidgetRendering.monthData(over = true)),
+            Triple("$kind used up", kind, WidgetRendering.monthData(usedUp = true)),
             Triple("$kind own period", kind, WidgetRendering.monthData(period = OwnPeriod)),
             Triple("$kind own period locked", kind, WidgetRendering.monthData(amounts = false, period = OwnPeriod)),
             Triple("$kind no budget", kind, WidgetRendering.monthData(budget = false)),

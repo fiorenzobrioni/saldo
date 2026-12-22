@@ -202,6 +202,10 @@ class BackupCodecTest {
             weekly.copy(periodAnchor = 8),
             weekly.copy(periodType = "FORTNIGHT"),
             weekly.copy(carryOverSinceEpochDay = -1L),
+            // Days that decode, commit and then fail on every read.
+            weekly.copy(carryOverSinceEpochDay = UNREADABLE_EPOCH_DAY),
+            weekly.copy(lastNotified80EpochDay = UNREADABLE_EPOCH_DAY),
+            weekly.copy(lastNotified100EpochDay = UNREADABLE_EPOCH_DAY),
         ).forEach { tampered ->
             assertThrows(BackupDecodeException.Corrupted::class.java) {
                 BackupCodec.decode(BackupCodec.encode(file.copy(data = file.data.copy(budgets = listOf(tampered)))))
@@ -274,6 +278,9 @@ class BackupCodecTest {
 
 /** Fast but still accepted work factor; the default is asserted in BackupCryptoTest. */
 private const val TEST_ITERATIONS = 100_000
+
+/** Past what `LocalDate` can hold. */
+private const val UNREADABLE_EPOCH_DAY = 1_000_000_000_000_000L
 
 /** A backup exercising every field, shared by the codec and round-trip tests. */
 @Suppress("LongMethod") // Deliberately exhaustive fixture: every schema field appears once.

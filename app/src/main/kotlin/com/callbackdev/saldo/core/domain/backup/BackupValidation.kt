@@ -6,6 +6,7 @@ import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.domain.model.RecurrenceFrequency
 import com.callbackdev.saldo.core.domain.model.RecurrenceMode
 import com.callbackdev.saldo.core.domain.model.TransactionType
+import java.time.LocalDate
 import java.util.Currency
 
 /**
@@ -58,9 +59,9 @@ internal fun BackupData.validatePayload() {
         }
         // The carry-over is worked out period by period from this day on: a
         // day out of any real ledger would make that walk endless.
-        budget.carryOverSinceEpochDay?.let {
-            require(it >= 0L) { "Budget ${budget.id} has an invalid carry-over start" }
-        }
+        requireRealDay(budget.carryOverSinceEpochDay) { "Budget ${budget.id} has an invalid carry-over start" }
+        requireRealDay(budget.lastNotified80EpochDay) { "Budget ${budget.id} has an invalid 80% watermark" }
+        requireRealDay(budget.lastNotified100EpochDay) { "Budget ${budget.id} has an invalid 100% watermark" }
     }
     require(budgets.count { it.categoryId == null } <= 1) {
         "More than one overall budget"
@@ -74,6 +75,14 @@ internal fun BackupData.validatePayload() {
 private fun requireKnownCurrency(code: String) {
     Currency.getInstance(code)
 }
+
+/** A day `LocalDate.ofEpochDay` can read back, and one a ledger can hold; null is a day not set. */
+private fun requireRealDay(epochDay: Long?, message: () -> String) {
+    require(epochDay == null || epochDay in REAL_EPOCH_DAYS, message)
+}
+
+/** From 1970 to the end of the year 9999. */
+private val REAL_EPOCH_DAYS = 0L..LocalDate.of(9999, 12, 31).toEpochDay()
 
 /** Valid day-of-month values for the credit card cycle configuration. */
 private const val MAX_DAY_OF_MONTH = 31

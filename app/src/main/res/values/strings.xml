@@ -1564,6 +1564,7 @@
     <string name="widget_words_can_spend_plain">You can still spend %1$s.</string>
     <string name="widget_words_can_spend_last_day">You can still spend %1$s: it is the last day.</string>
     <string name="widget_words_over">%1$s over the budget.</string>
+    <string name="widget_words_used_up">The budget is used up.</string>
     <string name="widget_words_used">You have used %1$d%% of the budget.</string>
     <string name="widget_words_over_hidden">The budget is over its limit.</string>
     <string name="widget_words_spent">You have spent %1$s this month.</string>
@@ -1571,6 +1572,7 @@
     <string name="widget_words_quiet">No recurring charge coming up.</string>
     <string name="widget_words_short_can_spend">%1$s left</string>
     <string name="widget_words_short_over">%1$s over</string>
+    <string name="widget_words_short_used_up">Budget used up</string>
     <string name="widget_words_short_used">%1$d%% of budget</string>
     <string name="widget_words_short_over_hidden">Over budget</string>
     <string name="widget_words_short_spent">%1$s spent</string>
