@@ -9,8 +9,8 @@ import androidx.compose.ui.graphics.Color
 /**
  * Saldo's own Material 3 palette, used by default so the app has a recognizable
  * identity independent of the wallpaper (dynamic color remains an opt-in from
- * Settings). Seeded on the turquoise of the launcher icon (`#00AEB0`, Material's
- * HCT hue 198) since 22 Dec 2026: the primary and secondary families hold as
+ * Settings). Seeded on the app's turquoise (`#00AEB0`, Material's HCT hue 198)
+ * since 22 Dec 2026, which the launcher icon wears in deeper tones: the primary and secondary families hold as
  * much colour as each tone can carry and still read (ADR 60). The deep teal
  * before it kept the same hue at less than half the chroma, and looked dull.
  * The tertiary family is deliberately a green, because [MoneyColors.income]

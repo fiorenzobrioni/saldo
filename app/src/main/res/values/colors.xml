@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The notifications' accent (ADR 52 and 53): the small icon's disc and the app name
-         in the header. The deep tone of the launcher icon's ground (tools/draw_launcher_icon.py):
-         the one colour a user has already seen the app wear before opening it. -->
+         in the header. The deep tone of the app's turquoise (ADR 60), the hue the launcher icon
+         wears too, in deeper tones of its own (tools/draw_launcher_icon.py). -->
     <color name="notification_accent">#008284</color>
 
     <!--

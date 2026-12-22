@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by tools/draw_launcher_icon.py: change the script and run it, never this file.
-     The badge's ground: the app's turquoise, lit from the upper left. -->
+     The badge's ground: Baia, the app's turquoise in a deeper tone, lit from the upper left. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -10,8 +10,8 @@
 <path android:pathData="M 0,0 H 108 V 108 H 0 Z">
     <aapt:attr name="android:fillColor">
         <gradient android:type="linear" android:startX="18.00" android:startY="18.00" android:endX="90.00" android:endY="90.00">
-            <item android:offset="0" android:color="#FF00D8DA"/>
-            <item android:offset="1" android:color="#FF008284"/>
+            <item android:offset="0" android:color="#FF00C2C9"/>
+            <item android:offset="1" android:color="#FF006068"/>
         </gradient>
     </aapt:attr>
 </path>
