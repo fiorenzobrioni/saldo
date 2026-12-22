@@ -21,6 +21,7 @@ import com.callbackdev.saldo.core.domain.repository.TagRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.navigation.FilteredTransactionsRoute
+import com.callbackdev.saldo.navigation.StatsCurrencies
 import com.callbackdev.saldo.testing.MainDispatcherExtension
 import io.mockk.every
 import io.mockk.mockk
@@ -270,17 +271,30 @@ class FilteredTransactionsViewModelTest {
     }
 
     @Test
-    fun `the other-currencies list keeps every currency on its own`() = runTest {
-        val foreign = transaction(id = 1L, day = LocalDate.of(2026, 7, 7), amount = "-30.00")
-            .copy(currency = Currency.getInstance("USD"))
-        val route = julyRoute().copy(statsScope = true, otherCurrenciesOnly = true)
+    fun `each currency notice opens on the movements it counts, every currency on its own`() = runTest {
+        val day = LocalDate.of(2026, 7, 7)
+        val rows = listOf(
+            transaction(id = 1L, day = day),
+            transaction(id = 2L, day = day, amount = "-30.00").copy(currency = Currency.getInstance("USD")),
+            transaction(id = 3L, day = day, amount = "-40.00").copy(currency = Currency.getInstance("ARS")),
+        )
+        suspend fun open(currencies: StatsCurrencies, conversion: ConversionState) = viewModel(
+            route = julyRoute().copy(statsScope = true, currencies = currencies),
+            transactions = rows,
+            conversion = conversion,
+        ).loaded()
+        fun FilteredTransactionsUiState.ids() = days.flatMap { it.items }.map { it.id }.toSet()
 
-        val total = viewModel(route, listOf(foreign, transaction(2L, LocalDate.of(2026, 7, 7))), conversion)
-            .loaded().totals.single()
+        val converted = open(StatsCurrencies.CONVERTED, conversion)
+        assertEquals(setOf(2L), converted.ids())
+        assertTrue(converted.isOtherCurrencies)
+        assertEquals("USD", converted.totals.single().currency.currencyCode)
+        assertEquals(BigDecimal("-30.00"), converted.totals.single().net)
+        assertFalse(converted.totals.single().isEstimated)
 
-        assertEquals("USD", total.currency.currencyCode)
-        assertEquals(BigDecimal("-30.00"), total.net)
-        assertFalse(total.isEstimated)
+        assertEquals(setOf(3L), open(StatsCurrencies.LEFT_OUT, conversion).ids())
+        // With conversion off nothing foreign is counted.
+        assertEquals(setOf(2L, 3L), open(StatsCurrencies.LEFT_OUT, ConversionState.INACTIVE).ids())
     }
 
     @Test

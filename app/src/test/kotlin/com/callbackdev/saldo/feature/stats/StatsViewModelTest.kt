@@ -16,6 +16,8 @@ import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.core.domain.rates.ConversionState
+import com.callbackdev.saldo.core.domain.rates.ExchangeRate
+import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.usecase.ObserveBalanceHistoryUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.testing.MainDispatcherExtension
@@ -31,6 +33,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Currency
@@ -83,17 +86,18 @@ class StatsViewModelTest {
         currencyOverride: Currency? = null,
         expectedCurrency: Currency = eur,
         otherCurrencyCount: Int = 0,
+        otherCurrencies: List<CurrencyMovementCount> =
+            if (otherCurrencyCount > 0) listOf(CurrencyMovementCount("USD", otherCurrencyCount)) else emptyList(),
+        conversion: ConversionState = ConversionState.INACTIVE,
     ): StatsViewModel {
         every {
             transactionRepository.observeOtherCurrencyCounts(any(), any(), expectedCurrency)
-        } returns flowOf(
-            if (otherCurrencyCount > 0) {
-                listOf(CurrencyMovementCount("USD", otherCurrencyCount))
-            } else {
-                emptyList()
-            },
-        )
-        every { observeConversionState() } returns flowOf(ConversionState.INACTIVE)
+        } returns flowOf(otherCurrencies)
+        every { transactionRepository.observeForeignCategoryTotals(any(), any(), any()) } returns flowOf(emptyList())
+        every { transactionRepository.observeForeignAccountSpendTotals(any(), any(), any()) } returns
+            flowOf(emptyList())
+        every { transactionRepository.observeForeignMonthlyTotals(any(), any(), any()) } returns flowOf(emptyList())
+        every { observeConversionState() } returns flowOf(conversion)
         every { accountRepository.observeAccountsWithBalance() } returns
             flowOf(accounts.map { AccountWithBalance(it, BigDecimal.ZERO) })
         every { userPreferences.primaryCurrencyOverride } returns flowOf(currencyOverride)
@@ -289,6 +293,27 @@ class StatsViewModelTest {
             assertTrue(state.showsOtherCurrencyNotice)
             // The charts themselves stay scoped to the primary currency.
             assertEquals(eur, state.currency)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the euro is converted, not left out, when the primary currency is another`() = runTest {
+        val usd = Currency.getInstance("USD")
+        val viewModel = viewModel(
+            currencyOverride = usd,
+            expectedCurrency = usd,
+            otherCurrencies = listOf(CurrencyMovementCount("EUR", 4), CurrencyMovementCount("ARS", 1)),
+            conversion = ConversionState(
+                enabled = true,
+                rates = RateTable.of(listOf(ExchangeRate("USD", LocalDate.of(2026, 7, 1), BigDecimal("1.1")))),
+            ),
+        )
+
+        viewModel.uiState.test {
+            val state = loaded()
+            assertEquals(4, state.convertedCurrencyCount)
+            assertEquals(1, state.otherCurrencyCount)
             cancelAndIgnoreRemainingEvents()
         }
     }

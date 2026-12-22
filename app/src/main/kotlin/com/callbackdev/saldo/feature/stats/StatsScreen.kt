@@ -59,6 +59,7 @@ import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.callbackdev.saldo.feature.transactions.FilterDateRangeSheet
 import com.callbackdev.saldo.feature.transactions.periodLabel as customPeriodLabel
 import com.callbackdev.saldo.navigation.FilteredTransactionsRoute
+import com.callbackdev.saldo.navigation.StatsCurrencies
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -128,7 +129,7 @@ fun StatsScreen(
                                 periodRoute(
                                     uiState.period,
                                     uiState.today,
-                                    otherCurrenciesOnly = true,
+                                    currencies = StatsCurrencies.LEFT_OUT,
                                 ),
                             )
                         },
@@ -169,7 +170,7 @@ fun StatsScreen(
                                     periodRoute(
                                         uiState.period,
                                         uiState.today,
-                                        otherCurrenciesOnly = true,
+                                        currencies = StatsCurrencies.LEFT_OUT,
                                     ),
                                 )
                             },
@@ -177,9 +178,8 @@ fun StatsScreen(
                     }
                 }
                 // Foreign movements converted into the charts (ADR 40): the
-                // figures are estimates and the row says at which rate. Same
-                // drill-down as the excluded notice, so the underlying
-                // movements stay one tap away.
+                // figures are estimates and the row says at which rate, with
+                // exactly those movements one tap away.
                 if (uiState.showsConvertedNotice) {
                     item {
                         CurrencyNotice(
@@ -194,7 +194,7 @@ fun StatsScreen(
                                     periodRoute(
                                         uiState.period,
                                         uiState.today,
-                                        otherCurrenciesOnly = true,
+                                        currencies = StatsCurrencies.CONVERTED,
                                     ),
                                 )
                             },
@@ -424,7 +424,7 @@ private fun periodRoute(
     categoryId: Long? = null,
     accountId: Long? = null,
     uncategorizedOnly: Boolean = false,
-    otherCurrenciesOnly: Boolean = false,
+    currencies: StatsCurrencies = StatsCurrencies.COUNTED,
 ): FilteredTransactionsRoute {
     val range = period.dateRange(today)
     return FilteredTransactionsRoute(
@@ -434,7 +434,7 @@ private fun periodRoute(
         accountId = accountId,
         statsScope = true,
         uncategorizedOnly = uncategorizedOnly,
-        otherCurrenciesOnly = otherCurrenciesOnly,
+        currencies = currencies,
     )
 }
 

@@ -479,6 +479,33 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `balance forecast counts a euro account when the primary currency is another`() = runTest {
+        val rule = RecurringRule(
+            id = 1L, name = "Rent", type = TransactionType.EXPENSE, currency = eur, accountId = 1L,
+            frequency = com.callbackdev.saldo.core.domain.model.RecurrenceFrequency.MONTHLY,
+            startDate = LocalDate.of(2026, 1, 20), amount = BigDecimal("10.00"), dayOfReference = 20,
+        )
+        val viewModel = viewModel(
+            accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal("50.00"))),
+            rules = listOf(rule),
+            currencyOverride = usd,
+            balanceHistory = listOf(
+                DailyBalance(LocalDate.of(2026, 7, 7), BigDecimal("100.00")),
+                DailyBalance(LocalDate.of(2026, 7, 8), BigDecimal("100.00")),
+            ),
+            conversion = ConversionState(
+                enabled = true,
+                rates = RateTable.of(listOf(ExchangeRate("USD", LocalDate.of(2026, 7, 7), BigDecimal("2")))),
+            ),
+        )
+
+        viewModel.uiState.test {
+            assertEquals(BigDecimal("80.00"), awaitLoaded().balanceForecast.last().balance)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `savings goals add up converted, never currency on currency`() = runTest {
         fun goal(id: Long, currency: Currency, saved: String, target: String) = SavingsGoalProgress(
             goal = SavingsGoal(

@@ -636,7 +636,7 @@ class DashboardViewModel @Inject constructor(
     ): Set<Long> = accounts
         .filter {
             it.account.isIncludedInTotal &&
-                (it.account.currency == primary || rates.covers(it.account.currency.currencyCode))
+                CurrencyConverter.canConvert(it.account.currency.currencyCode, primary.currencyCode, rates)
         }
         .map { it.account.id }
         .toSet()

@@ -14,6 +14,21 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-22 - Convertiti e non conteggiati, e l'euro che non è la valuta principale (2.4.12)
+
+**Fatto:**
+
+- Le due righe delle Statistiche sulle altre valute aprono ognuna i propri movimenti: "convertiti" solo quelli, "non conteggiati" solo quelli rimasti fuori. Prima aprivano lo stesso elenco. Nella route `otherCurrenciesOnly` lascia il posto a `StatsCurrencies`.
+- Con una valuta principale diversa dall'euro, le spese in euro erano convertite nella cifra e dichiarate "non conteggiate", e la previsione di fine mese saltava i conti in euro. Difetto trovato lavorando al primo.
+
+**Decisioni:** "si può convertire" si decideva cercando i tassi della valuta di partenza, ma l'euro non ne ha: è la base di ogni quotazione BCE. La domanda ora ha un posto solo, `CurrencyConverter.canConvert`, che guarda entrambe le valute; un test verifica che risponda sì esattamente quando la conversione dà una cifra.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1231 test di cui 14 saltati. `lintAnalyzeDebugAndroidTest` è andato di nuovo nel crash interno già annotato; rilanciato, passa. Non provato su telefono.
+
+**Prossimo:** «Bug conosciuti» è vuoto. Resta aperta la verifica su telefono della Fase 24.
+
+---
+
 ## 2026-12-22 - L'elenco aperto dalle Statistiche comprende i movimenti convertiti (2.4.11)
 
 **Fatto:** con la conversione attiva, l'elenco aperto da una categoria, da un conto o da un mese comprende i movimenti in valuta estera che la cifra toccata conta. Prima li ometteva, e un conto in valuta estera si apriva vuoto. Fuori restano quelli senza un tasso, come nella cifra.

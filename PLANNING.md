@@ -345,4 +345,4 @@ Funziona offline, stringhe IT + EN, stati empty/loading/error gestiti, accessibi
 
 > Bug noti **da risolvere**. I bug risolti si rimuovono da qui: la loro storia sta nel devlog e nel messaggio del commit che li chiude, non in questo elenco.
 
-- [ ] **Nelle Statistiche, con la conversione attiva, la riga dei movimenti "non conteggiati" apre anche quelli convertiti.** Le due righe sulle valute (convertiti e non conteggiati) portano allo stesso elenco, `otherCurrenciesOnly`: con dollari convertiti e una valuta fuori dal paniere BCE, la riga dice 1 movimento e l'elenco ne mostra di più. Trovato il 22 dicembre 2026, dal codice.
+Nessun bug noto al momento.

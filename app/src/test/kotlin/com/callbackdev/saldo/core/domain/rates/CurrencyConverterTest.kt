@@ -123,4 +123,17 @@ class CurrencyConverterTest {
         assertEquals(BigDecimal("12.34"), estimate?.amount)
         assertNull(estimate?.rateDay)
     }
+
+    @Test
+    fun `canConvert answers exactly when a conversion would`() {
+        val tables = listOf(RateTable.EMPTY, rates(ExchangeRate("USD", friday, BigDecimal("1.1377"))))
+        val currencies = listOf(eur, usd, gbp)
+        for (table in tables) for (from in currencies) for (to in currencies) {
+            assertEquals(
+                CurrencyConverter.convertOn(BigDecimal.TEN, from, to, friday, table) != null,
+                CurrencyConverter.canConvert(from.currencyCode, to.currencyCode, table),
+                "$from to $to",
+            )
+        }
+    }
 }

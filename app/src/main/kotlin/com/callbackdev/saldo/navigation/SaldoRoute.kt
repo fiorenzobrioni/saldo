@@ -206,8 +206,8 @@ data object GuideRoute : NavKey
  *
  * [statsScope] restricts the list to what the statistics queries counted
  * (primary currency and converted foreign movements, excluded-from-stats
- * skipped, spend-only rows for an account drill-down), so the list always agrees with the tapped figure;
- * the dashboard's today/month drill-downs keep the cash view instead.
+ * skipped, spend-only rows for an account drill-down), so the list always
+ * agrees with the tapped figure; the dashboard's today/month drill-downs keep the cash view instead.
  * [uncategorizedOnly] narrows to movements without a category (the ring's
  * uncategorized slice). [counterparty] narrows to one person (ADR 34).
  */
@@ -220,10 +220,19 @@ data class FilteredTransactionsRoute(
     val accountId: Long? = null,
     val statsScope: Boolean = false,
     val uncategorizedOnly: Boolean = false,
-    /**
-     * Inverts the currency test of [statsScope]: the list shows only the
-     * movements in another currency, converted or not. Backs both currency
-     * notices on the statistics screen.
-     */
-    val otherCurrenciesOnly: Boolean = false,
+    /** Which currencies a [statsScope] list holds; ignored without it. */
+    val currencies: StatsCurrencies = StatsCurrencies.COUNTED,
 ) : NavKey
+
+/** The movements of a statistics period, told apart by what the figures do with their currency. */
+@Serializable
+enum class StatsCurrencies {
+    /** Everything the figures add up: the primary currency and what converts into it. */
+    COUNTED,
+
+    /** Only the foreign movements in the figures as estimates, behind the "converted" notice. */
+    CONVERTED,
+
+    /** Only the foreign movements the figures leave out, behind the "not included" notice. */
+    LEFT_OUT,
+}

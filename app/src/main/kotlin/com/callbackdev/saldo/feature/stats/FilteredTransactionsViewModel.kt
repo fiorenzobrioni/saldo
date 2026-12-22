@@ -7,6 +7,7 @@ import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
+import com.callbackdev.saldo.core.domain.rates.CurrencyConverter
 import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
@@ -25,6 +26,7 @@ import com.callbackdev.saldo.feature.transactions.filter.TransactionFilters
 import com.callbackdev.saldo.feature.transactions.filteredTotals
 import com.callbackdev.saldo.feature.transactions.localDate
 import com.callbackdev.saldo.navigation.FilteredTransactionsRoute
+import com.callbackdev.saldo.navigation.StatsCurrencies
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -47,7 +49,7 @@ data class FilteredTransactionsUiState(
     val title: String? = null,
     /** True when the list shows the uncategorized bucket (title resolved by the screen). */
     val isUncategorized: Boolean = false,
-    /** True when the list shows what the statistics left out for being in another currency. */
+    /** True when the list shows only movements in another currency (converted, or left out). */
     val isOtherCurrencies: Boolean = false,
     val today: LocalDate = LocalDate.ofEpochDay(0),
     val days: List<TransactionDayGroup> = emptyList(),
@@ -162,12 +164,12 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
                 ?: route.categoryId?.let { categoryById[it]?.name }
                 ?: route.accountId?.let { accountById[it]?.name },
             isUncategorized = route.uncategorizedOnly,
-            isOtherCurrencies = route.otherCurrenciesOnly,
+            isOtherCurrencies = route.currencies != StatsCurrencies.COUNTED,
             today = today,
             days = buildDayGroups(filtered),
             // One total in the primary currency where a statistics figure was
             // tapped; the other lists keep each currency on its own.
-            totals = if (route.statsScope && !route.otherCurrenciesOnly) {
+            totals = if (route.statsScope && route.currencies == StatsCurrencies.COUNTED) {
                 convertedTotals(filtered, currency, rates)
             } else {
                 filteredTotals(filtered)
@@ -194,10 +196,13 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
      */
     private fun matchesStatsScope(transaction: Transaction, currency: Currency, rates: RateTable): Boolean {
         if (!route.statsScope) return true
-        val currencyMatches = if (route.otherCurrenciesOnly) {
-            transaction.currency != currency
-        } else {
-            transaction.currency == currency || transaction.countervalueIn(currency, rates) != null
+        val isForeign = transaction.currency != currency
+        val isCounted =
+            CurrencyConverter.canConvert(transaction.currency.currencyCode, currency.currencyCode, rates)
+        val currencyMatches = when (route.currencies) {
+            StatsCurrencies.COUNTED -> isCounted
+            StatsCurrencies.CONVERTED -> isForeign && isCounted
+            StatsCurrencies.LEFT_OUT -> !isCounted
         }
         val counted = !transaction.isExcludedFromStats && currencyMatches
         val isRefund = transaction.type == TransactionType.INCOME && transaction.isRefund

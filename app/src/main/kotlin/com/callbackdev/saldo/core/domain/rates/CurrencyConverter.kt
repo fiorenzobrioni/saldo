@@ -65,6 +65,15 @@ object CurrencyConverter {
         rates: RateTable,
     ): Estimate? = convert(amount, from, to, rates) { code -> rates.latest(code) }
 
+    /**
+     * Whether an amount in [from] has a value in [to] at all, i.e. whether the
+     * two functions above answer. The one test of "convertible" for counts and
+     * account sets: looking for the rates of [from] alone gets the euro wrong
+     * (the base of every quote, it never has any) and ignores [to].
+     */
+    fun canConvert(from: String, to: String, rates: RateTable): Boolean =
+        from == to || (!rates.isEmpty && listOf(from, to).all { it == EUR_CODE || rates.covers(it) })
+
     private inline fun convert(
         amount: BigDecimal,
         from: Currency,
