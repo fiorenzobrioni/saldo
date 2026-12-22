@@ -214,6 +214,41 @@ class BackupCodecTest {
     }
 
     @Test
+    fun `a day or an offset no read could take back is rejected at decode time`() {
+        val file = fullyPopulatedBackupFile()
+        val data = file.data
+        val rule = data.recurringRules.first()
+        val movement = data.transactions.first()
+        listOf(
+            data.copy(accounts = listOf(data.accounts.first().copy(lastSettledClosingEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(recurringRules = listOf(rule.copy(startDateEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(recurringRules = listOf(rule.copy(endDateEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(recurringRules = listOf(rule.copy(lastGeneratedEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(recurringRules = listOf(rule.copy(lastReminderEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(recurringRules = listOf(rule.copy(dayOfReference = 0))),
+            data.copy(recurringRules = listOf(rule.copy(transferCurrency = "???"))),
+            data.copy(transactions = listOf(movement.copy(recurringOccurrenceEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(transactions = listOf(movement.copy(lastReminderEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(transactions = listOf(movement.copy(timestampEpochMilli = Long.MAX_VALUE))),
+            data.copy(transactions = listOf(movement.copy(zoneOffsetSeconds = 100_000))),
+            data.copy(savingsGoals = listOf(data.savingsGoals.first().copy(targetDateEpochDay = UNREADABLE_EPOCH_DAY))),
+        ).forEach { tampered ->
+            assertThrows(BackupDecodeException.Corrupted::class.java) {
+                BackupCodec.decode(BackupCodec.encode(file.copy(data = tampered)))
+            }
+        }
+    }
+
+    @Test
+    fun `an old movement is data, not damage`() {
+        val file = fullyPopulatedBackupFile()
+        // June 1952, before the epoch.
+        val old = file.data.transactions.first().copy(timestampEpochMilli = -554_000_000_000L)
+        val backup = file.copy(data = file.data.copy(transactions = listOf(old)))
+        assertEquals(backup, BackupCodec.decode(BackupCodec.encode(backup)))
+    }
+
+    @Test
     fun `summary counts every collection`() {
         val summary = fullyPopulatedBackupFile().summary()
 

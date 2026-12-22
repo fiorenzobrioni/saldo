@@ -185,9 +185,7 @@ class ObserveSafeToSpendUseCase @Inject constructor(
         if (progress.budget.carryOver == null) return BigDecimal.ZERO to false
         val closed = pending
             .filter { transaction ->
-                transaction.type == TransactionType.EXPENSE &&
-                    !transaction.isExcludedFromStats &&
-                    transaction.accountId !in budgetExcludedAccountIds &&
+                transaction.isBudgetSpend(budgetExcludedAccountIds) &&
                     transaction.localDate < progress.period.start
             }
             .map { SpendDayTotal(it.currency, it.localDate, it.amount) }
@@ -198,8 +196,10 @@ class ObserveSafeToSpendUseCase @Inject constructor(
     /**
      * The period's expenses among [transactions] (pending occurrences, or
      * confirmed movements dated later in the period) as a positive magnitude,
-     * excluding those charged to accounts left out of the budget. Foreign ones
-     * enter at the rate of their own day (ADR 40) or stay out without rates.
+     * excluding what will never be budget spend: the movements out of the
+     * statistics (a loan to a person among them, ADR 34) and those charged to
+     * accounts left out of the budget. Foreign ones enter at the rate of their
+     * own day (ADR 40) or stay out without rates.
      */
     private fun committedExpenses(
         transactions: List<Transaction>,
@@ -211,9 +211,7 @@ class ObserveSafeToSpendUseCase @Inject constructor(
         var converted = false
         val committed = transactions
             .filter { transaction ->
-                transaction.type == TransactionType.EXPENSE &&
-                    transaction.accountId !in budgetExcludedAccountIds &&
-                    transaction.localDate in period
+                transaction.isBudgetSpend(budgetExcludedAccountIds) && transaction.localDate in period
             }
             // Signed convention: pending expenses are negative, like confirmed ones.
             .fold(BigDecimal.ZERO) { acc, transaction ->
@@ -230,6 +228,10 @@ class ObserveSafeToSpendUseCase @Inject constructor(
             .max(BigDecimal.ZERO)
         return committed to converted
     }
+
+    /** Whether this will be budget spend once confirmed and due: the filters of the spend query. */
+    private fun Transaction.isBudgetSpend(budgetExcludedAccountIds: Set<Long>): Boolean =
+        type == TransactionType.EXPENSE && !isExcludedFromStats && accountId !in budgetExcludedAccountIds
 
     private fun perDay(remaining: BigDecimal, daysLeft: Int, currency: Currency): BigDecimal? {
         if (remaining.signum() <= 0 || daysLeft <= 0) return null

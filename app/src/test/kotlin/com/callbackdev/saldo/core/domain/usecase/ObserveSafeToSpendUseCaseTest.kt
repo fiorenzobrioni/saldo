@@ -227,6 +227,21 @@ class ObserveSafeToSpendUseCaseTest {
     }
 
     @Test
+    fun `an expense out of the statistics is not committed, as it is not spend`() = runTest {
+        // A loan to a person (ADR 34) leaves the account, never the budget.
+        val safeToSpend = useCase(
+            pending = listOf(pendingExpense("-30.00").copy(isExcludedFromStats = true)),
+            future = listOf(
+                futureExpense("-80.00", day = LocalDate.of(2026, 7, 25)).copy(isExcludedFromStats = true),
+            ),
+        ).invoke(eur).first()!!
+
+        assertEquals(0, safeToSpend.pendingCommitted.signum())
+        assertEquals(0, safeToSpend.futureCommitted.signum())
+        assertEquals(BigDecimal("500.00"), safeToSpend.remaining)
+    }
+
+    @Test
     fun `per day floors instead of rounding up`() = runTest {
         val safeToSpend = useCase(totalSpend = BigDecimal("-400.01")).invoke(eur).first()!!
 

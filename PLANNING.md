@@ -345,5 +345,32 @@ Funziona offline, stringhe IT + EN, stati empty/loading/error gestiti, accessibi
 
 > Bug noti **da risolvere**. I bug risolti si rimuovono da qui: la loro storia sta nel devlog e nel messaggio del commit che li chiude, non in questo elenco.
 
-- [ ] **Un backup con un giorno fuori scala in regole, movimenti, conti o obiettivi passa l'ispezione e fallisce alla prima lettura.** Trovato il 22 dicembre 2026 correggendo lo stesso difetto sui budget (2.4.8): `validatePayload` non controlla i giorni di regole ricorrenti, movimenti, conti e obiettivi (`startDateEpochDay`, `endDateEpochDay`, `lastGeneratedEpochDay`, `recurringOccurrenceEpochDay`, `lastReminderEpochDay`, `lastSettledClosingEpochDay`, `targetDateEpochDay`), che i mapper passano a `LocalDate.ofEpochDay`. Dedotto dal codice, non riprodotto. Riguarda solo file danneggiati o modificati a mano.
-- [ ] **"Spendibile oggi" sottrae anche le spese escluse dalle statistiche, se sono da confermare o con data futura nel periodo in corso.** Trovato il 22 dicembre 2026, precedente alla Fase 24: `committedExpenses` in `ObserveSafeToSpendUseCase` non guarda `isExcludedFromStats`, che le query della spesa invece scartano. Un prestito a una persona (ADR 34) datato più avanti nel mese abbassa la cifra fino al suo giorno, poi la cifra risale. Dedotto dal codice, non riprodotto.
+Trovati il 22 dicembre 2026 rileggendo tutto il codice (2.4.9). "Riprodotto" vuol dire con un test temporaneo, "dal codice" che il difetto si legge ma non è stato eseguito.
+
+Cifre sbagliate:
+
+- [ ] **La rettifica del saldo sbaglia se il conto ha movimenti con data futura.** `AdjustBalanceUseCase` e il suo dialogo confrontano il saldo reale con il saldo che comprende i movimenti futuri: conto a 1.000 € oggi e una spesa di 100 € fra cinque giorni, scrivendo 1.000 registra una rettifica di +100 e il saldo di oggi diventa 1.100 €. Riprodotto.
+- [ ] **"Elimina e mantieni i saldi" sposta il saldo di oggi se fra i movimenti eliminati ce n'è uno futuro.** `CarryOverCalculator` data il riporto unico al movimento più recente, quindi nel futuro: con 50 € oggi, dopo l'eliminazione se ne vedono 100 fino a quel giorno. Il filtro di partenza, "Questo mese", comprende i movimenti futuri. Riprodotto.
+- [ ] **La valuta principale scelta a mano non si converte se nessun conto la usa.** `observeRateTable` carica solo le valute di conti e movimenti: con conti in euro e franchi e dollari come principale, i tassi vengono scaricati ma non letti, e il saldo totale resta a zero. Riguarda allo stesso modo un budget in una valuta che nessun conto usa più. Riprodotto.
+- [ ] **La card Obiettivi della Dashboard somma valute diverse come se fossero una.** Con la conversione attiva riceve anche gli obiettivi in valuta estera (`DashboardViewModel`) e `SavingsGoalsCard` ne somma gli importi senza convertirli. La schermata Obiettivi li converte. Dal codice.
+- [ ] **La previsione di fine mese conta le regole ricorrenti dei conti esclusi dal totale o archiviati.** `DashboardViewModel` passa tutte le regole a `BalanceForecastCalculator`, mentre per i movimenti in arrivo filtra i conti. Dal codice.
+- [ ] **La valuta di un conto si può cambiare quando ha regole ricorrenti o un obiettivo ma nessun movimento.** `AccountEditorViewModel` la blocca solo in base ai movimenti; la regola resta nella valuta di prima e i suoi movimenti entrano nel saldo senza conversione. Dal codice.
+- [ ] **Il giorno della rata, un prestito indica come prossima la rata appena registrata** e la fine stimata cade un mese prima. `ObserveLoanProgressUseCase` non salta le occorrenze già generate, come fanno la scheda ricorrenze, la Dashboard e il widget. Riprodotto.
+
+Import CSV:
+
+- [ ] **Un importo con il meno dopo il simbolo o in coda è letto come positivo**: "€ -50,00", "EUR -12.50", "50,00-" e il meno tipografico (U+2212). Senza la colonna del tipo la spesa diventa un'entrata. `CsvFieldParsers.parseAmount` guarda solo il primo carattere. Riprodotto.
+- [ ] **Un conto nuovo citato nel file con due valute riceve movimenti in entrambe.** `TransactionCsvAnalyzer` controlla la valuta solo sui conti esistenti: il conto nasce in euro e i dollari entrano nel saldo come euro. Riprodotto.
+
+Impostazioni e dati:
+
+- [ ] **Il ripristino di un backup azzera tre impostazioni della Dashboard**: card Ricorrenze, card Confronto mese e la sua espansione. Sono in `UserPreferenceKeys.backedUp`, quindi cancellate al ripristino, ma `SettingsBackup` non le contiene. Riprodotto.
+- [ ] **La finitura del widget "Aggiunta rapida" non si può cambiare.** `QuickAddWidgetConfigViewModel.onLookChanged` copia solo sfondo, colore e opacità. Riprodotto. Nei widget del mese si salva, ma l'anteprima non cambia subito: `config.finish` manca dalle chiavi del `remember` in `QuickAddWidgetConfigActivity` (dal codice).
+- [ ] **"Parte da" del widget "Aggiunta rapida" non ha effetto riaprendo le impostazioni**: `onTypeSelected` non azzera `currentType`, e il widget resta sul tipo di prima. Riprodotto.
+- [ ] **Un conto che è solo la destinazione di una regola risulta eliminabile, e l'eliminazione fallisce con un errore generico.** `RecurringRuleDao.countForAccount` conta solo il conto di partenza. Riprodotto.
+- [ ] **Se il movimento più vecchio cade in un giorno senza tassi (fine settimana, festivo), tutto lo storico BCE si riscarica ogni 6 ore di uso.** `RateSyncManager` confronta la prima riga in cache con quel giorno, che non avrà mai una riga. Riprodotto.
+- [ ] **Una categoria o un conto eliminato mentre è un filtro attivo nei Movimenti continua a filtrare senza una chip per toglierlo.** Per i tag il caso è già gestito in `TransactionsViewModel`. Dal codice.
+
+Da decidere, prima che da correggere:
+
+- [ ] **Con la conversione attiva, l'elenco aperto da una fetta o da un conto nelle Statistiche non contiene i movimenti in valuta estera che la cifra comprende.** La KDoc di `FilteredTransactionsViewModel` promette che elenco e cifra coincidono. I movimenti esteri si raggiungono dalla riga "convertiti", tutti insieme. Dal codice.

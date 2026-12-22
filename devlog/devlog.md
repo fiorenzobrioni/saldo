@@ -14,6 +14,23 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-22 - Due difetti chiusi e una review di tutto il codice (2.4.9)
+
+**Fatto:** chiusi i due difetti segnati alla 2.4.8.
+
+- «Spendibile oggi» non sottrae più le spese escluse dalle statistiche, da confermare o future: un prestito a una persona datato più avanti non abbassa la cifra per poi farla risalire. I filtri ora sono quelli della query della spesa.
+- L'ispezione di un backup rifiuta un giorno illeggibile ovunque si trovi (conti, regole, movimenti, obiettivi), e con lui uno scarto dal fuso fuori dalle 18 ore, un giorno di riferimento fuori da 1-31 e una valuta di destinazione sconosciuta in una regola: tutto ciò che altrimenti fallirebbe alla prima lettura, dopo il ripristino.
+
+**Review:** letti per intero dominio, database, preferenze, worker, ViewModel, import ed export, dati e impostazioni dei widget e navigazione. Delle schermate, lette quelle con una logica propria; sulle altre solo controlli mirati (denaro in virgola mobile, stringhe IT/EN e loro argomenti, date senza `Clock`, `!!`). Sedici voci in «Bug conosciuti», non corrette qui; undici le ha riprodotte un test temporaneo, poi rimosso.
+
+**Decisioni:** i giorni accettati in un backup vanno dall'anno 1 al 9999, cioè quelli che sia `LocalDate` sia SQLite sanno rileggere: un movimento di prima del 1970 è un dato, non un danno.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1202 test di cui 14 saltati. `lintAnalyzeDebugAndroidTest` è andato di nuovo nel crash interno già annotato; rilanciato, passa. Non provato su telefono.
+
+**Prossimo:** decidere quali voci correggere e in che ordine. Resta aperta la verifica su telefono della Fase 24.
+
+---
+
 ## 2026-12-22 - Cinque bug dei budget trovati rileggendo la Fase 24 (2.4.8)
 
 **Fatto:** rilette le due modifiche della PR 114. I cinque bug trovati sono stati prima riprodotti con un test e poi corretti, ognuno con il suo test permanente.
