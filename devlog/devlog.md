@@ -14,6 +14,21 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-22 - L'icona su Baia, con il portafoglio ridotto (2.4.17)
+
+**Fatto:** Fase 52, emendamenti agli ADR 53 e 60.
+
+- Il fondo dell'icona passa dal turchese a Baia (`#00C2C9`, `#008D94`, `#006068`): quasi la stessa tinta, più profonda. Cambia anche nelle scorciatoie del launcher e nel segno dell'app dei widget. Tema, card dei widget, notifiche e badge restano al turchese.
+- Il simbolo è il portafoglio da solo, piegato in alto, con la chiusura ambra. La carta non c'è più.
+
+**Decisioni:** il turchese era il fondo più chiaro e meno saturo della famiglia, e la sua saturazione è già la massima di uno schermo sRGB: si poteva solo scendere di luce. Scartati un ottanio (vicino al blu di Chiaro), un prugna (l'icona non avrebbe più il colore dell'app) e un verde acqua molto scuro (fuori dalla luminosità della serie). I disegni scartati sono nell'ADR 53.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1236 test di cui 5 saltati. I vettori generati guardati accanto alle icone vere delle quattro sorelle, in maschera squadrata e rotonda, a tema, a 24 dp per la barra di stato, e il segno dell'app disegnato da Android nella card da configurare. Il simbolo arriva a 27,4 unità dal centro, entro le 28 della serie. Gli screenshot del README, rigenerati, non cambiano. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono, insieme a quelle delle Fasi 50 e 51.
+
+---
+
 ## 2026-12-22 - Le righe dei widget con la maiuscola, e la data nell'anello (2.4.16)
 
 **Fatto:** Fase 51, emendamento all'ADR 61.
