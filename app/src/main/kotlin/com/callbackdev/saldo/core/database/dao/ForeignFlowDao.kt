@@ -2,6 +2,7 @@ package com.callbackdev.saldo.core.database.dao
 
 import androidx.room.Dao
 import androidx.room.Query
+import com.callbackdev.saldo.core.database.entity.TransactionEntity
 import com.callbackdev.saldo.core.database.relation.CategorySpendCurrencyDayRow
 import com.callbackdev.saldo.core.database.relation.CurrencyCountRow
 import com.callbackdev.saldo.core.database.relation.ForeignAccountDayRow
@@ -198,6 +199,29 @@ interface ForeignFlowDao {
         endEpochDayExclusive: Long,
         currency: String,
     ): Flow<List<CurrencyCountRow>>
+
+    /**
+     * The statistics movements outside [currency] themselves, for the monthly
+     * recap. Rows and not sums: one read serves every figure of the recap, and
+     * the biggest expense can only be found by converting each one. A single
+     * window of two months, asked once per recap.
+     */
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE type IN ('EXPENSE', 'INCOME')
+            AND isExcludedFromStats = 0
+            AND isPending = 0
+            AND currency <> :currency
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
+        """,
+    )
+    suspend fun getForeignStatsMovements(
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
+        currency: String,
+    ): List<TransactionEntity>
 
     /**
      * Budget-relevant signed spend per (currency, local day), every currency

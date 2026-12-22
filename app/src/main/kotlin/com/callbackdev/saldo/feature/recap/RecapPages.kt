@@ -66,6 +66,9 @@ internal fun recapMonthTitle(month: YearMonth, locale: Locale): String {
     return month.format(DateTimeFormatter.ofPattern(pattern, locale))
 }
 
+/** "≈" before a figure that includes converted foreign amounts (ADR 40). */
+internal fun String.markedIf(isEstimated: Boolean): String = if (isEstimated) "≈ $this" else this
+
 /** Shared column scaffold of one page: centered, padded, semantics-merged. */
 @Composable
 private fun RecapPage(
@@ -118,7 +121,7 @@ internal fun RecapHeroPage(recap: MonthlyRecap, modifier: Modifier = Modifier) {
         PageOverline(stringResource(R.string.recap_title, recapMonthTitle(recap.month)))
         Spacer(Modifier.height(8.dp))
         PageHeroAmount(
-            text = MoneyFormatter.formatSigned(recap.net, recap.currency),
+            text = MoneyFormatter.formatSigned(recap.net, recap.currency).markedIf(recap.isNetEstimated),
             color = if (recap.net.signum() < 0) {
                 MaterialTheme.moneyColors.expense
             } else {
@@ -136,7 +139,31 @@ internal fun RecapHeroPage(recap: MonthlyRecap, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        if (recap.isNetEstimated) {
+            HeroNote(stringResource(R.string.recap_converted_note))
+        }
+        if (recap.leftOutCount > 0) {
+            HeroNote(
+                pluralStringResource(
+                    R.plurals.recap_left_out_note,
+                    recap.leftOutCount,
+                    recap.leftOutCount,
+                ),
+            )
+        }
     }
+}
+
+/** What the figures of the recap include or leave out, said once, up front. */
+@Composable
+private fun HeroNote(text: String) {
+    Spacer(Modifier.height(16.dp))
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
 }
 
 /** Page 2: total spend and the comparison against the previous month. */
@@ -146,14 +173,14 @@ internal fun RecapSpendingPage(recap: MonthlyRecap, modifier: Modifier = Modifie
         PageOverline(stringResource(R.string.recap_expense_title))
         Spacer(Modifier.height(8.dp))
         PageHeroAmount(
-            text = MoneyFormatter.format(recap.expenseTotal, recap.currency),
+            text = MoneyFormatter.format(recap.expenseTotal, recap.currency).markedIf(recap.isExpenseEstimated),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = stringResource(
                 R.string.recap_daily_average,
-                MoneyFormatter.format(recap.dailyAverageSpend, recap.currency),
+                MoneyFormatter.format(recap.dailyAverageSpend, recap.currency).markedIf(recap.isExpenseEstimated),
             ),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -176,15 +203,17 @@ internal fun RecapSpendingPage(recap: MonthlyRecap, modifier: Modifier = Modifie
 private fun spendingDeltaLine(recap: MonthlyRecap, previous: BigDecimal): String {
     val previousMonthName = recapMonthTitle(recap.month.minusMonths(1))
     val delta = recap.expenseTotal.subtract(previous)
+    val amount = MoneyFormatter.format(delta.abs(), recap.currency)
+        .markedIf(recap.isExpenseEstimated || recap.isPreviousExpenseEstimated)
     return when {
         delta.signum() > 0 -> stringResource(
             R.string.recap_expense_vs_previous_more,
-            MoneyFormatter.format(delta, recap.currency),
+            amount,
             previousMonthName,
         )
         delta.signum() < 0 -> stringResource(
             R.string.recap_expense_vs_previous_less,
-            MoneyFormatter.format(delta.negate(), recap.currency),
+            amount,
             previousMonthName,
         )
         else -> stringResource(R.string.recap_expense_vs_previous_same, previousMonthName)
@@ -208,7 +237,7 @@ internal fun RecapTopCategoriesPage(
                 name = category?.name ?: stringResource(R.string.transaction_uncategorized),
                 colorRgb = category?.color,
                 iconKey = category?.icon,
-                amountLabel = MoneyFormatter.format(share.amount, recap.currency),
+                amountLabel = MoneyFormatter.format(share.amount, recap.currency).markedIf(share.isEstimated),
                 percent = share.percent,
                 barFraction = if (topFraction > 0f) share.fraction / topFraction else 0f,
             )
@@ -292,8 +321,10 @@ internal fun RecapRecordsPage(
         recap.biggestExpense?.let { expense ->
             RecapRecordBlock(
                 label = stringResource(R.string.recap_biggest_expense_label),
-                value = MoneyFormatter.format(expense.amount, recap.currency),
+                value = MoneyFormatter.format(expense.amount, recap.currency).markedIf(expense.original != null),
                 detail = listOfNotNull(
+                    // What was really paid, next to its estimate.
+                    expense.original?.let { MoneyFormatter.format(it.amount, it.currency) },
                     expense.description?.takeIf { it.isNotBlank() }
                         ?: expense.categoryId?.let { categoryById[it]?.name },
                     recapDayLabel(expense.date),
@@ -311,7 +342,7 @@ internal fun RecapRecordsPage(
                     R.plurals.recap_busiest_day_value,
                     day.count,
                     day.count,
-                    MoneyFormatter.format(day.spend, recap.currency),
+                    MoneyFormatter.format(day.spend, recap.currency).markedIf(day.isEstimated),
                 ),
             )
         }
@@ -363,14 +394,16 @@ internal fun RecapIncomeExpensePage(recap: MonthlyRecap, modifier: Modifier = Mo
         val top = maxOf(recap.incomeTotal, recap.expenseTotal)
         RecapFlowBar(
             label = stringResource(R.string.recap_income_label),
-            amountLabel = MoneyFormatter.formatSigned(recap.incomeTotal, recap.currency),
+            amountLabel = MoneyFormatter.formatSigned(recap.incomeTotal, recap.currency)
+                .markedIf(recap.isIncomeEstimated),
             color = MaterialTheme.moneyColors.income,
             fraction = top.proportionOf(recap.incomeTotal),
         )
         Spacer(Modifier.height(16.dp))
         RecapFlowBar(
             label = stringResource(R.string.recap_expense_label),
-            amountLabel = MoneyFormatter.formatSigned(recap.expenseTotal.negate(), recap.currency),
+            amountLabel = MoneyFormatter.formatSigned(recap.expenseTotal.negate(), recap.currency)
+                .markedIf(recap.isExpenseEstimated),
             color = MaterialTheme.moneyColors.expense,
             fraction = top.proportionOf(recap.expenseTotal),
         )
@@ -436,7 +469,7 @@ internal fun RecapRecurringPage(recap: MonthlyRecap, modifier: Modifier = Modifi
         PageOverline(stringResource(R.string.recap_recurring_title))
         Spacer(Modifier.height(8.dp))
         PageHeroAmount(
-            text = MoneyFormatter.format(recap.recurringSpend, recap.currency),
+            text = MoneyFormatter.format(recap.recurringSpend, recap.currency).markedIf(recap.isRecurringEstimated),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(8.dp))

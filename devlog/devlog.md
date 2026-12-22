@@ -14,6 +14,23 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-22 - Il recap mensile converte le valute estere (2.4.14)
+
+**Fatto:** con la conversione attiva il recap di un mese comprende i movimenti in valuta estera e dà le stesse cifre delle Statistiche (ADR 40). Vale per spese, entrate, confronto col mese prima, categorie, spesa più grande, giorno più attivo e ricorrenze.
+
+- "≈" sta solo davanti alle cifre che contengono importi convertiti, anche nell'immagine da condividere, con una riga che lo spiega nella prima pagina e sull'immagine.
+- La spesa più grande si sceglie sul valore convertito e mostra accanto l'importo pagato davvero.
+- I movimenti in una valuta senza tasso restano fuori, e la prima pagina dice quanti sono.
+- L'invito al recap in Dashboard compare anche dopo un mese con sole spese estere convertibili.
+
+**Decisioni:** una sola query, `getForeignStatsMovements`, legge i movimenti esteri dei due mesi e li porta in tutte le cifre, invece di una gemella per ognuna delle cinque query: sono poche righe, lette una volta per recap, e la spesa più grande richiede comunque i singoli movimenti. Le somme convertono per giorno e valuta come le Statistiche, altrimenti gli arrotondamenti le separerebbero di qualche centesimo. Con la conversione disattivata la query non parte e il recap è quello di prima. Le cifre dell'immagine si stringono invece di essere tagliate.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1259 test di cui 14 saltati. `MonthlyRecapConversionTest` scrive 600 movimenti in cinque valute su un database vero e controlla che recap e Statistiche coincidano al centesimo. Pagine e immagine disegnate con Robolectric, con cifre lunghe, e guardate. Non provato su telefono.
+
+**Prossimo:** «Bug conosciuti» è vuoto. Resta aperta la verifica su telefono della Fase 24.
+
+---
+
 ## 2026-12-22 - I casi minori della review (2.4.13)
 
 **Fatto:** verificati i casi minori annotati rileggendo il codice alla 2.4.9 e corretti quelli confermati.

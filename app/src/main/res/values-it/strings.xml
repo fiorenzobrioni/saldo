@@ -1241,6 +1241,12 @@
 
     <!-- Recap mensile "Saldo Wrapped" (Fase 10.1) -->
     <string name="recap_title">Il tuo %1$s</string>
+    <string name="recap_converted_note">≈ comprende importi in altre valute, convertiti al tasso BCE del loro giorno (stima).</string>
+    <plurals name="recap_left_out_note">
+        <item quantity="one">%1$d movimento in un\'altra valuta non è conteggiato: manca un tasso BCE per convertirlo.</item>
+        <item quantity="many">%1$d movimenti in altre valute non sono conteggiati: manca un tasso BCE per convertirli.</item>
+        <item quantity="other">%1$d movimenti in altre valute non sono conteggiati: manca un tasso BCE per convertirli.</item>
+    </plurals>
     <string name="recap_net_label">Risultato netto</string>
     <plurals name="recap_movement_count">
         <item quantity="one">%1$d movimento registrato</item>

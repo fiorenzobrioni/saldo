@@ -1218,6 +1218,11 @@
 
     <!-- Monthly recap "Saldo Wrapped" (Phase 10.1) -->
     <string name="recap_title">Your %1$s</string>
+    <string name="recap_converted_note">≈ includes amounts in other currencies, converted at the ECB rate of their own day (estimated).</string>
+    <plurals name="recap_left_out_note">
+        <item quantity="one">%1$d transaction in another currency is not included: there is no ECB rate to convert it.</item>
+        <item quantity="other">%1$d transactions in other currencies are not included: there is no ECB rate to convert them.</item>
+    </plurals>
     <string name="recap_net_label">Net result</string>
     <plurals name="recap_movement_count">
         <item quantity="one">%1$d transaction tracked</item>
