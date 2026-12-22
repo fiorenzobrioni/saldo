@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * [CategoryIconBitmaps] rasterizes the app's own `ImageVector`s for the widget,
- * because Glance cannot draw one. Rasterizing needs a real Android canvas, so
+ * because a `RemoteViews` cannot draw one. Rasterizing needs a real Android canvas, so
  * the pixels are checked in an instrumented test; what runs here in CI is the
  * structural half: every mapped icon must be something the renderer can draw.
  *

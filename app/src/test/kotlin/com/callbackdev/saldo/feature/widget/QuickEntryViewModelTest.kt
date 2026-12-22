@@ -92,7 +92,7 @@ class QuickEntryViewModelTest {
     )
 
     private fun viewModel(
-        route: QuickEntryRoute = QuickEntryRoute(TransactionType.EXPENSE, groceries.id, checking.id),
+        route: QuickEntryRoute = QuickEntryRoute(TransactionType.EXPENSE, groceries.id),
         accounts: List<Account> = listOf(checking, cash),
         categories: List<Category> = listOf(groceries),
         defaultAccountId: Long? = null,
@@ -185,7 +185,7 @@ class QuickEntryViewModelTest {
     @Test
     fun `an account the widget no longer has falls back to the app default`() = runTest {
         val viewModel = viewModel(
-            route = QuickEntryRoute(TransactionType.EXPENSE, groceries.id, accountId = null),
+            route = QuickEntryRoute(TransactionType.EXPENSE, groceries.id),
             defaultAccountId = cash.id,
         )
         viewModel.uiState.test {
@@ -209,15 +209,15 @@ class QuickEntryViewModelTest {
     }
 
     /**
-     * The single-row widget has no grid, so it opens the sheet with no category
-     * at all. Landing on a sheet that cannot save would make those two buttons
-     * useless, so the most used category is preselected - visibly, at the top of
+     * Only a card about one category's budget names a category. From any other
+     * door the sheet would land on a form that cannot save, so the most used
+     * category is preselected - visibly, at the top of
      * the sheet, one tap from being changed.
      */
     @Test
     fun `with no category from the widget the most used one is preselected`() = runTest {
         val viewModel = viewModel(
-            route = QuickEntryRoute(TransactionType.EXPENSE, categoryId = null, accountId = checking.id),
+            route = QuickEntryRoute(TransactionType.EXPENSE, categoryId = null),
             categories = listOf(groceries, transport),
             mostUsed = listOf(transport.id),
         )
@@ -229,7 +229,7 @@ class QuickEntryViewModelTest {
     @Test
     fun `with no history at all it falls back to the first category rather than none`() = runTest {
         val viewModel = viewModel(
-            route = QuickEntryRoute(TransactionType.EXPENSE, categoryId = null, accountId = checking.id),
+            route = QuickEntryRoute(TransactionType.EXPENSE, categoryId = null),
             categories = listOf(groceries, transport),
             mostUsed = emptyList(),
         )
@@ -240,13 +240,12 @@ class QuickEntryViewModelTest {
 
     /**
      * The Quick Settings tile sends no extras at all (ADR 41): the sheet must
-     * resolve the account from the app's default chain and guess the category,
-     * exactly as it does when the single-row widget loses its account.
+     * resolve the account from the app's default chain and guess the category.
      */
     @Test
     fun `the tile's empty route resolves the default account and the most used category`() = runTest {
         val viewModel = viewModel(
-            route = QuickEntryRoute(TransactionType.EXPENSE, categoryId = null, accountId = null),
+            route = QuickEntryRoute(TransactionType.EXPENSE, categoryId = null),
             categories = listOf(groceries, transport),
             defaultAccountId = cash.id,
             mostUsed = listOf(transport.id),
@@ -267,7 +266,7 @@ class QuickEntryViewModelTest {
     @Test
     fun `with no accounts at all the sheet asks for setup instead of showing a dead form`() = runTest {
         val viewModel = viewModel(
-            route = QuickEntryRoute(TransactionType.EXPENSE, categoryId = null, accountId = null),
+            route = QuickEntryRoute(TransactionType.EXPENSE, categoryId = null),
             accounts = emptyList(),
         )
         viewModel.uiState.test {
@@ -280,7 +279,7 @@ class QuickEntryViewModelTest {
     @Test
     fun `a category the widget did send is never overridden by the guess`() = runTest {
         val viewModel = viewModel(
-            route = QuickEntryRoute(TransactionType.EXPENSE, groceries.id, checking.id),
+            route = QuickEntryRoute(TransactionType.EXPENSE, groceries.id),
             categories = listOf(groceries, transport),
             mostUsed = listOf(transport.id),
         )
@@ -414,7 +413,7 @@ class QuickEntryViewModelTest {
 
     @Test
     fun `an account archived or deleted since the widget drew it falls back to the default`() = runTest {
-        val route = QuickEntryRoute(TransactionType.EXPENSE, groceries.id, checking.id)
+        val route = QuickEntryRoute(TransactionType.EXPENSE, groceries.id)
         listOf(listOf(account(1L, archived = true), cash), listOf(cash)).forEach { accounts ->
             viewModel(route = route, accounts = accounts, defaultAccountId = 2L).uiState.test {
                 val state = expectMostRecentItem()

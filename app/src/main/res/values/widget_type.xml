@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The widgets' type scale (WidgetType.kt, ADR 52): the steps the cards print
-    in, as the dimens a RemoteViews layout can name. Only the steps a card uses
-    are here; WidgetTypeTest holds each to its step and every widget textSize
-    to one of these.
+    The widgets' type scale (WidgetType.kt, ADR 52): the steps the cards print in, as the dimens a
+    RemoteViews layout can name. The renderer sets a size the grant decides over them;
+    WidgetTypeTest holds each to its step and every widget textSize to one of these.
 -->
 <resources>
-    <!-- Read last: the badge of the account a widget is pinned to. -->
-    <dimen name="widget_type_caption">11sp</dimen>
-    <!-- A cell's label, a header: the tiles, the selector, the bar's buttons. -->
+    <!-- A slot's name, the figure under a one-cell ring. -->
     <dimen name="widget_type_label">13sp</dimen>
-    <!-- The second thing read: the message of a card with nothing to show yet. -->
+    <!-- The lines: a sentence, a fact, a name. -->
     <dimen name="widget_type_body">16sp</dimen>
-    <!-- The text of a card whose hero is a drawing: the month ring's words. -->
+    <!-- The figure of the picker's small previews. -->
     <dimen name="widget_type_title">22sp</dimen>
+    <!-- The figure of a one-row card. -->
+    <dimen name="widget_type_display">30sp</dimen>
+    <!-- The figure of a tall card. -->
+    <dimen name="widget_type_hero">34sp</dimen>
 </resources>

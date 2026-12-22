@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        The faces a widget's text is set and measured in (CardMeasure.kt, ADR 61): the phone's own
+        family (its maker's, on many) at three weights. The rest of the device's text appearance is
+        taken off, so nothing but the family and the weight reaches a card.
+    -->
+    <style name="WidgetTextFace" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:elegantTextHeight">@null</item>
+        <item name="android:fontFeatureSettings">@null</item>
+        <item name="android:fontVariationSettings">@null</item>
+        <item name="android:letterSpacing">@null</item>
+        <item name="android:shadowColor">@null</item>
+        <item name="android:shadowDx">@null</item>
+        <item name="android:shadowDy">@null</item>
+        <item name="android:shadowRadius">@null</item>
+        <item name="android:textColor">@null</item>
+        <item name="android:textColorLink">@null</item>
+        <item name="android:textSize">@null</item>
+        <item name="android:typeface">@null</item>
+    </style>
+    <style name="WidgetTextFace.Regular">
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <style name="WidgetTextFace.Medium">
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="WidgetTextFace.Bold">
+        <item name="android:textFontWeight">700</item>
+    </style>
+</resources>

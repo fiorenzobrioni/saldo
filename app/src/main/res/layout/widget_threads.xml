@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The glass's thread (ADR 58), on every layout of both widgets: a row at the top of a dark
+    The glass's thread (ADR 58), on every layout of the widgets: a row at the top of a dark
     card and one at the foot of a light one, each shown only where a branch draws a thread.
 
     A row is the two ends of the thread as they are painted, where it turns down the card's

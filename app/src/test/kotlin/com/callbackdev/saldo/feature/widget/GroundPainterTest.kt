@@ -12,6 +12,9 @@ import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
 import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 import com.callbackdev.saldo.core.designsystem.theme.WidgetGround
 import com.callbackdev.saldo.core.designsystem.theme.oklabDistance
+import com.callbackdev.saldo.core.designsystem.theme.oklchChroma
+import com.callbackdev.saldo.core.designsystem.theme.oklchLightness
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,7 +62,7 @@ class GroundPainterTest {
     }
 
     private fun painted(card: Card, finish: WidgetFinish, width: Int, height: Int): IntArray =
-        pixels(GroundPainter.paintGround(checkNotNull(card.ground(finish)), width, height, alpha = 1f))
+        pixels(GroundPainter.paintGround(checkNotNull(card.ground(finish)), width, height, PIXELS))
 
     private fun apart(one: IntArray, other: IntArray): Double =
         one.indices.map { oklabDistance(Color(one[it]), Color(other[it])) }.average()
@@ -159,20 +162,67 @@ class GroundPainterTest {
         }
     }
 
+    /**
+     * What the committente saw on the phone (22 Dec 2026): a greyish stripe a third of the way down
+     * a turquoise pane, and an edge at it. Down a pane nothing may turn back: not its lightness, not
+     * its colour, and no row may be paler than the one under it.
+     */
     @Test
-    fun `the thread weighs less than the ground it lies on`() {
+    fun `a pane of glass runs from its head to its foot without a stripe`() {
+        for (card in colours) {
+            val stops = checkNotNull(checkNotNull(card.ground(WidgetFinish.GLASS)).linear).stops.map { it.second }
+            val lightness = stops.map { oklchLightness(it) }
+            val chroma = stops.map { oklchChroma(it) }
+            val steps = lightness.zipWithNext { above, below -> above - below }
+            assertTrue("${card.name} turns back: $lightness", steps.all { it > 0f })
+            // The colour goes with the light, one way, a rounding of eight bits aside.
+            assertTrue("${card.name} pales and comes back: $chroma", chroma.zipWithNext { a, b -> a - b }.all { it > -0.002f })
+            // No corner: the slope of one stretch is near the next one's.
+            val corner = steps.zipWithNext { a, b -> abs(a - b) }.max()
+            assertTrue("${card.name} has a corner of $corner", corner < 0.004f)
+        }
+    }
+
+    /**
+     * Rounded to eight bits, a pane is some forty flat strips; painted with grain, the average of a
+     * row is the colour that row should have, so no strip has an edge to see. Measured on the green,
+     * the channel the eye reads lightness by.
+     */
+    @Test
+    fun `the grain keeps every row at its own colour, not at the nearest of forty`() {
+        val width = 893
+        val height = 437
+        val glass = checkNotNull(colours.first { it.name == "TEAL" }.ground(WidgetFinish.GLASS))
+        val stops = checkNotNull(glass.linear).stops
+        val painted = pixels(GroundPainter.paintGround(glass, width, height))
+        var worst = 0.0
+        for (y in 0 until height) {
+            val at = (y + 0.5f) / height
+            val next = stops.indexOfFirst { it.first >= at }.coerceAtLeast(1)
+            val (from, above) = stops[next - 1]
+            val (to, below) = stops[next]
+            val true255 = (above.green + (below.green - above.green) * (at - from) / (to - from)) * 255
+            val row = (0 until width).sumOf { (painted[y * width + it] shr 8) and 0xFF } / width.toDouble()
+            worst = maxOf(worst, abs(row - true255))
+        }
+        // Rounded to the nearest level a row is up to half a level off, all along it.
+        assertTrue("a row is $worst levels off", worst < 0.1)
+    }
+
+    @Test
+    fun `the same card is painted the same twice`() {
+        val ground = checkNotNull(colours.first().ground(WidgetFinish.AURORA))
+        assertArrayEquals(pixels(GroundPainter.paintGround(ground, 200, 100)), pixels(GroundPainter.paintGround(ground, 200, 100)))
+    }
+
+    @Test
+    fun `the thread's pieces weigh a fraction of the strip they are cut from`() {
         // A four-by-two card on a 2.6 density phone whose launcher rounds its cards by 28 dp.
         val width = (340 * 2.625f).roundToInt()
-        val height = (189 * 2.625f).roundToInt()
-        val glass = checkNotNull(colours.first().ground(WidgetFinish.GLASS))
-        val ground = GroundPainter.paintGround(glass, width, height, alpha = 1f)
-        val edge = checkNotNull(glass.edge)
+        val edge = checkNotNull(checkNotNull(colours.first().ground(WidgetFinish.GLASS)).edge)
         val strip = GroundPainter.paintEdge(edge, width, 28 * 2.625f, 2.625f, alpha = 1f)
         val thread = GroundPainter.paintThread(edge, width, 28 * 2.625f, 2.625f, alpha = 1f)
         val pieces = thread.start.byteCount + thread.run.byteCount + thread.end.byteCount
-        // The whole strip is why the thread is carried in pieces: it outweighs the ground.
-        assertTrue(strip.byteCount > ground.byteCount)
-        assertTrue(pieces < ground.byteCount / 2)
         assertTrue(pieces < strip.byteCount / 5)
     }
 
@@ -183,23 +233,18 @@ class GroundPainterTest {
         assertTrue(thread.start.width + thread.end.width <= 40)
     }
 
-    /** The quick-add row as a launcher holds it: inflated once, then repainted onto the same views. */
+    /** A row as a launcher holds it: inflated once, then repainted onto the same views. */
     private fun repainted(vararg palettes: WidgetPalette): Bitmap {
-        val density = context.resources.displayMetrics.density
-        val data = WidgetRendering.data(context)
-        val breakpoint = WidgetRendering.pickBreakpoint(GridWidgetSizes, ROW_WIDTH, ROW_HEIGHT)
+        val size = WidgetSize(ROW_WIDTH, ROW_HEIGHT)
         // A launcher lays its cards out in the direction of the phone's language.
         val host = FrameLayout(context).apply { layoutDirection = View.LAYOUT_DIRECTION_LOCALE }
-        val card = WidgetRenderer.render(context, 1, data, palettes.first(), breakpoint).apply(context, host)
-        host.addView(card)
-        palettes.drop(1).forEach { WidgetRenderer.render(context, 1, data, it, breakpoint).reapply(context, card) }
-        val w = (ROW_WIDTH * density).roundToInt()
-        val h = (ROW_HEIGHT * density).roundToInt()
-        host.measure(
-            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY),
+        fun views(palette: WidgetPalette) = CardRenderer.render(
+            context, SaldoWidgetKind.WORDS, WidgetRendering.data(), WidgetConfig(), palette, size,
         )
-        host.layout(0, 0, w, h)
+        val card = views(palettes.first()).apply(context, host)
+        host.addView(card)
+        palettes.drop(1).forEach { views(it).reapply(context, card) }
+        WidgetRendering.layout(host, ROW_WIDTH, ROW_HEIGHT)
         return WidgetRendering.draw(host)
     }
 
@@ -281,10 +326,13 @@ class GroundPainterTest {
         /** What the quietest finish on the quietest ground is held to: measured at 0.0296. */
         const val QUIET_SEEN = 0.025
 
+        /** The scale the whole-card measures are taken at: an average needs no more pixels than that. */
+        const val PIXELS = 4
+
         /** The thread over the ground beside it, in luminance: about half of what it gives. */
         const val THREAD_SEEN = 0.004f
 
-        /** The quick-add row's grant, in dp. */
+        /** A four-by-one row's grant, in dp. */
         const val ROW_WIDTH = 340f
         const val ROW_HEIGHT = 85f
     }

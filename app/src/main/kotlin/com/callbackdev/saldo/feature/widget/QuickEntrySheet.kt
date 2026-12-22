@@ -76,7 +76,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The sheet the widget opens: the chosen category at the top, the amount in the
+ * The sheet a card or the Quick Settings tile opens: the chosen category at the top, the amount in the
  * hero field with the keypad already up, and Save. The two things a quick entry
  * could still get wrong - the category and the account - are correctable in
  * place, so a mistap does not mean starting again in the full editor.
@@ -349,7 +349,7 @@ private fun QuickEntryHeader(
 /**
  * First launch from the tile, nothing to save onto yet: a short explanation
  * and a single way forward, into the app - the sheet's own version of the
- * widget's NotReady face.
+ * widgets' first card.
  */
 @Composable
 private fun SetupRedirect(onOpenApp: () -> Unit) {
@@ -369,7 +369,7 @@ private fun SetupRedirect(onOpenApp: () -> Unit) {
             textAlign = TextAlign.Center,
         )
         Button(onClick = onOpenApp) {
-            Text(text = stringResource(R.string.widget_quick_add_open))
+            Text(text = stringResource(R.string.widget_quick_entry_open))
         }
     }
 }

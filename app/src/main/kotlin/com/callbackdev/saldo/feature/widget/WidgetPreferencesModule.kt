@@ -20,16 +20,8 @@ import javax.inject.Singleton
 annotation class WidgetPreferences
 
 /**
- * One file for every placed widget, keyed by app widget id, where Glance kept
- * one file per instance.
- *
- * The count is the point. Glance's own state definition writes
- * `appWidget-<id>.preferences_pb` per widget and opens each of them separately;
- * a refresh that touched three widgets was three DataStore opens and three
- * writes. Here a render reads the single file once for every instance it is
- * about to draw, and a refresh writes nothing at all - there is no session to
- * poke, so the revision counter that used to cost one write per widget per
- * refresh is gone with it.
+ * One file for every placed widget, keyed by app widget id: a render reads it once for every
+ * instance it is about to draw, and a refresh writes nothing.
  *
  * Dedicated rather than folded into user preferences: a corrupted file must
  * cost widget settings (re-enterable, and the widget keeps working on its

@@ -74,9 +74,9 @@ data class QuickEntryUiState(
 
     /**
      * Nothing to save onto yet: no account, or no category of this type. The
-     * widget never opens the sheet in this state (its NotReady face covers it),
-     * but the Quick Settings tile has no such gate, so the sheet itself turns
-     * into a door to the app instead of a form that cannot save.
+     * widgets never open the sheet with no account (their first card opens the
+     * app), but the Quick Settings tile has no such gate, so the sheet itself
+     * turns into a door to the app instead of a form that cannot save.
      */
     val needsSetup: Boolean
         get() = !isLoading && (accounts.isEmpty() || categories.isEmpty())
@@ -151,7 +151,6 @@ class QuickEntryViewModel @AssistedInject constructor(
         Form(
             categoryId = route.categoryId,
             baselineCategoryId = route.categoryId,
-            accountId = route.accountId,
         ),
     )
 
@@ -201,12 +200,9 @@ class QuickEntryViewModel @AssistedInject constructor(
     )
 
     init {
-        // The widget passes the account it rendered with; if it was archived or
-        // deleted since, fall back to the app's own default chain rather than
-        // opening a sheet that cannot save.
         preselectAccount()
-        // The single-row widget has no grid, so it sends no category: the sheet
-        // opens on the one this user actually reaches for. It is shown at the
+        // Only a card about one category's budget names a category. From
+        // anywhere else the sheet opens on the one this user actually reaches for. It is shown at the
         // top of the sheet and is one tap from being changed - a guess in plain
         // sight, not a decision made for them.
         if (route.categoryId == null) preselectCategory()
@@ -415,7 +411,7 @@ class QuickEntryViewModel @AssistedInject constructor(
             val active = accountRepository.observeAccountsWithBalance().first()
                 .map { it.account }
                 .filter { !it.isArchived }
-            val default = active.firstOrNull { it.id == route.accountId } ?: DefaultAccountResolver.resolve(
+            val default = DefaultAccountResolver.resolve(
                 accounts = active,
                 defaultAccountId = userPreferences.defaultAccountId.first(),
                 lastUsedAccountId = userPreferences.lastUsedAccountId.first(),
@@ -423,11 +419,7 @@ class QuickEntryViewModel @AssistedInject constructor(
             if (default != null) {
                 form.update {
                     // Whatever was picked by hand in the meantime stays.
-                    if (it.accountId == null || it.accountId == route.accountId) {
-                        it.copy(accountId = default.id)
-                    } else {
-                        it
-                    }
+                    if (it.accountId == null) it.copy(accountId = default.id) else it
                 }
             }
         }
@@ -450,9 +442,8 @@ class QuickEntryViewModel @AssistedInject constructor(
 
         /**
          * Two months of history: long enough to be stable, short enough to
-         * follow a change of habits. Used only here, at sheet-open time - the
-         * widget itself never computes usage, so this costs one query per tap,
-         * not one per refresh.
+         * follow a change of habits. Used only here, at sheet-open time: one
+         * query per tap.
          */
         const val MOST_USED_WINDOW_DAYS = 60L
     }

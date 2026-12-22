@@ -11,7 +11,7 @@ import com.callbackdev.saldo.core.domain.model.TransactionType
  * The "Add expense" Quick Settings tile: one tap in the shade opens the quick
  * entry sheet from any screen of the phone (ADR 41). Always an expense - the
  * most frequent operation - with account and category resolved by the sheet's
- * own default chain, exactly as for the single-row widget.
+ * own default chain, exactly as from a card.
  *
  * Deliberately stateless (ADR 37): the tile shows no balances or totals, so
  * the lifecycle callbacks never touch the database and there is nothing to
@@ -50,7 +50,6 @@ class QuickAddTileService : TileService() {
             context = this,
             type = TransactionType.EXPENSE,
             categoryId = null,
-            accountId = null,
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startActivityAndCollapse(

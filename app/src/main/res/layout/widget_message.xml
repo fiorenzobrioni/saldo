@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A card with nothing to show yet: no account, no budget, or the budget it was about is gone. The
+    whole card is the door that helps, a target the size of the widget for the one moment there is
+    nothing else to touch. The mark is left out on a one-row card, where the words need the room.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg" />
+
+    <!-- The glass's thread (ADR 58): shown only on a card finished as Glass, painted at bind time. -->
+    <include layout="@layout/widget_threads" />
+
+    <LinearLayout
+        android:id="@+id/widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="6dp">
+
+        <ImageView
+            android:id="@+id/widget_message_mark"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginBottom="8dp"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/widget_message_text"
+            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:breakStrategy="balanced"
+            android:maxLines="8"
+            android:textAppearance="@style/WidgetTextFace.Medium"
+            android:textSize="@dimen/widget_type_body" />
+    </LinearLayout>
+</FrameLayout>

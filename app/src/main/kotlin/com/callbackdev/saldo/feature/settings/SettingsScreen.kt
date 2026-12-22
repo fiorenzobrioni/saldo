@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -96,9 +98,10 @@ import com.callbackdev.saldo.core.designsystem.theme.fontFamilyOf
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.CurrencyCatalog
-import com.callbackdev.saldo.feature.widget.MonthRingWidgetProvider
+import com.callbackdev.saldo.feature.widget.BudgetWidgetProvider
+import com.callbackdev.saldo.feature.widget.GlanceWidgetProvider
 import com.callbackdev.saldo.feature.widget.MonthWordsWidgetProvider
-import com.callbackdev.saldo.feature.widget.QuickAddWidgetProvider
+import com.callbackdev.saldo.feature.widget.SaldoWidgetProvider
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Currency
@@ -296,48 +299,19 @@ fun SettingsScreen(
             if (canPinWidgets) {
                 SettingsSectionHeader(stringResource(R.string.settings_section_widgets))
                 SettingsGroup {
-                    SettingsEntry(
-                        title = stringResource(R.string.settings_widget_pin_grid),
-                        hint = stringResource(R.string.settings_widget_pin_grid_hint),
-                        icon = Icons.Outlined.Widgets,
-                        onClick = {
-                            runCatching {
-                                AppWidgetManager.getInstance(widgetContext).requestPinAppWidget(
-                                    ComponentName(widgetContext, QuickAddWidgetProvider::class.java),
-                                    null,
-                                    null,
-                                )
-                            }
-                        },
-                    )
-                    SettingsEntry(
-                        title = stringResource(R.string.settings_widget_pin_words),
-                        hint = stringResource(R.string.settings_widget_pin_words_hint),
-                        icon = Icons.AutoMirrored.Outlined.ShortText,
-                        onClick = {
-                            runCatching {
-                                AppWidgetManager.getInstance(widgetContext).requestPinAppWidget(
-                                    ComponentName(widgetContext, MonthWordsWidgetProvider::class.java),
-                                    null,
-                                    null,
-                                )
-                            }
-                        },
-                    )
-                    SettingsEntry(
-                        title = stringResource(R.string.settings_widget_pin_ring),
-                        hint = stringResource(R.string.settings_widget_pin_ring_hint),
-                        icon = Icons.Outlined.DonutLarge,
-                        onClick = {
-                            runCatching {
-                                AppWidgetManager.getInstance(widgetContext).requestPinAppWidget(
-                                    ComponentName(widgetContext, MonthRingWidgetProvider::class.java),
-                                    null,
-                                    null,
-                                )
-                            }
-                        },
-                    )
+                    WidgetPins.forEach { pin ->
+                        SettingsEntry(
+                            title = stringResource(pin.title),
+                            hint = stringResource(pin.hint),
+                            icon = pin.icon,
+                            onClick = {
+                                runCatching {
+                                    AppWidgetManager.getInstance(widgetContext)
+                                        .requestPinAppWidget(ComponentName(widgetContext, pin.provider), null, null)
+                                }
+                            },
+                        )
+                    }
                 }
             }
 
@@ -513,6 +487,35 @@ fun SettingsScreen(
         )
     }
 }
+
+/** One of the cards the launcher can be asked to place. */
+private class WidgetPin(
+    val provider: Class<out SaldoWidgetProvider>,
+    @StringRes val title: Int,
+    @StringRes val hint: Int,
+    val icon: ImageVector,
+)
+
+private val WidgetPins = listOf(
+    WidgetPin(
+        GlanceWidgetProvider::class.java,
+        R.string.settings_widget_pin_glance,
+        R.string.settings_widget_pin_glance_hint,
+        Icons.Outlined.Widgets,
+    ),
+    WidgetPin(
+        BudgetWidgetProvider::class.java,
+        R.string.settings_widget_pin_budget,
+        R.string.settings_widget_pin_budget_hint,
+        Icons.Outlined.DonutLarge,
+    ),
+    WidgetPin(
+        MonthWordsWidgetProvider::class.java,
+        R.string.settings_widget_pin_words,
+        R.string.settings_widget_pin_words_hint,
+        Icons.AutoMirrored.Outlined.ShortText,
+    ),
+)
 
 /**
  * What the app is and whose work it rests on (ADR 56): at the foot of Settings, in the order and

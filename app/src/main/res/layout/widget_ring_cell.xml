@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A ring card on one cell (ADR 61): the ring, and its figure under it where the height holds one.
+    The renderer sizes the ring's view to the bitmap it paints; the paddings are the card's own.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg" />
+
+    <!-- The glass's thread (ADR 58): shown only on a card finished as Glass, painted at bind time. -->
+    <include layout="@layout/widget_threads" />
+
+    <LinearLayout
+        android:id="@+id/widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/widget_ring"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/widget_ring_figure"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_width="wrap_content"
+            android:maxLines="1"
+            android:textAppearance="@style/WidgetTextFace.Medium"
+            android:textSize="@dimen/widget_type_label" />
+    </LinearLayout>
+</FrameLayout>

@@ -218,7 +218,7 @@ interface TransactionDao {
     /**
      * The categories used most often for movements of [type] since
      * [sinceMillis], most used first, ties broken by the most recent use. Drives
-     * the quick-add widget's grid, which is a shortcut list rather than a
+     * the category the quick entry opens on, which is a shortcut rather than a
      * statistic: it counts movements of any currency and any account, including
      * ones excluded from statistics, because "what I usually tap" has nothing to
      * do with what the charts add up. Pending movements are left out: they were

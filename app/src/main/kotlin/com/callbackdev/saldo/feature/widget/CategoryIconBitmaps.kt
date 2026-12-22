@@ -18,8 +18,8 @@ import androidx.core.graphics.withSave
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 
 /**
- * Draws the app's category glyphs as bitmaps, because Glance renders through
- * `RemoteViews` and cannot take a Compose `ImageVector`.
+ * Draws the app's category glyphs as bitmaps, because a `RemoteViews` cannot
+ * take a Compose `ImageVector`.
  *
  * Rather than shipping a second, hand-maintained set of vector drawables (which
  * would silently drift from [CategoryVisuals] the first time an icon is added),
@@ -58,11 +58,7 @@ object CategoryIconBitmaps {
      * The glyph as an alpha-only mask ([Bitmap.Config.ALPHA_8], a quarter of
      * the bytes of ARGB), meant to be tinted by the `Image` that shows it: the
      * tint's `SRC_IN` uses only the destination alpha, so the mask needs no
-     * color channels of its own. The squircle behind it is not here on
-     * purpose: the wash is a Glance background, so only the glyph pixels ride
-     * the Binder transaction, around a third of a full tile bitmap - with four
-     * columns of tiles per row that margin is what keeps the update payload
-     * comfortably under the ceiling.
+     * color channels of its own.
      */
     fun glyph(vector: ImageVector, sizePx: Int): Bitmap =
         cached("glyph|${vector.name}|$sizePx") {
@@ -82,13 +78,12 @@ object CategoryIconBitmaps {
         }
 
     /**
-     * The app mark for the shortcut button, drawn past its own safe zone.
+     * The app mark for a card with nothing to show yet, drawn past its own safe zone.
      *
      * The mark is drawn on the adaptive icon's 108 canvas, its disc filling the
      * inner 72 a launcher shows, so drawn at face value it lands at two thirds of
-     * the button and reads as a stray small thing beside two large ones.
-     * Rendering it at [SAFE_ZONE_SCALE] and letting the margin fall outside the
-     * bitmap gives back the disc at the size the button is actually offering.
+     * its place. Rendering it at [SAFE_ZONE_SCALE] and letting the margin fall
+     * outside the bitmap gives back the disc at the size asked for.
      *
      * Drawn through the platform's own drawable rather than through the vector
      * walker above, which flattens everything to one colour: this artwork has

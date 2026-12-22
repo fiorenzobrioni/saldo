@@ -16,7 +16,7 @@ class WidgetTypeTest {
     private val res = File("src/main/res")
 
     private val layouts: List<File> = File(res, "layout").listFiles().orEmpty()
-        .filter { it.name.startsWith("widget_") || it.name.endsWith("_widget_preview.xml") }
+        .filter { it.name.startsWith("widget_") }
         .sortedBy { it.name }
 
     private val dimens: Map<String, Float> = Regex("""<dimen name="(widget_type_\w+)">([\d.]+)sp</dimen>""")
@@ -27,16 +27,18 @@ class WidgetTypeTest {
     fun `the widget layouts are the ones the cards and the picker draw`() {
         val names = layouts.map { it.name }.toSet()
         listOf(
-            "widget_quick_actions.xml",
-            "widget_quick_grid_narrow.xml",
-            "widget_quick_grid_wide.xml",
-            "widget_quick_setup.xml",
-            "quick_add_widget_preview.xml",
-            "widget_month_words.xml",
-            "widget_month_ring.xml",
-            "widget_month_ring_square.xml",
-            "month_words_widget_preview.xml",
-            "month_ring_widget_preview.xml",
+            "widget_ring_cell.xml",
+            "widget_ring_row.xml",
+            "widget_ring_tall.xml",
+            "widget_ring_days.xml",
+            "widget_budget_slot.xml",
+            "widget_words_row.xml",
+            "widget_words_tall.xml",
+            "widget_words_charge.xml",
+            "widget_message.xml",
+            "widget_glance_preview.xml",
+            "widget_budget_preview.xml",
+            "widget_words_preview.xml",
         ).forEach { assertTrue(it in names, "$it is not read") }
     }
 
@@ -71,15 +73,5 @@ class WidgetTypeTest {
             assertEquals(step, sp, "$name is $sp sp")
         }
         assertEquals(steps.values.toSet(), WidgetType.steps)
-    }
-
-    @Test
-    fun `the height budget of a label line follows the label step`() {
-        // 1.3275 em: the system face's line with its font padding, measured.
-        assertEquals(kotlin.math.ceil(WidgetType.LABEL * LineWithPaddingEm).toInt(), LabelLineDp)
-    }
-
-    private companion object {
-        const val LineWithPaddingEm = 1.3275f
     }
 }

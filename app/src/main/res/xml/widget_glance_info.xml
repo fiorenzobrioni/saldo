@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    «At a glance» (ADR 61). One spec for the three cards: any size from one cell up, with a form for
+    each. Never on a timer of the host's (updatePeriodMillis=0): the app redraws it when what it says
+    changes and just after midnight. initialLayout is a card with nothing on it yet, so a widget
+    just placed shows its ground and not a white box before the first bind.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.callbackdev.saldo.feature.widget.WidgetConfigActivity"
+    android:description="@string/widget_glance_description"
+    android:initialLayout="@layout/widget_message"
+    android:minWidth="250dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
+    android:previewLayout="@layout/widget_glance_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

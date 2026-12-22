@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A ring card on one row (ADR 61): the ring at the leading edge, the figure over its line, and at
+    the far edge what those leave room for.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg" />
+
+    <!-- The glass's thread (ADR 58): shown only on a card finished as Glass, painted at bind time. -->
+    <include layout="@layout/widget_threads" />
+
+    <LinearLayout
+        android:id="@+id/widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="6dp">
+
+        <ImageView
+            android:id="@+id/widget_ring"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_ring_figure"
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:maxLines="1"
+                android:textAppearance="@style/WidgetTextFace.Medium"
+                android:textSize="@dimen/widget_type_body" />
+
+            <TextView
+                android:id="@+id/widget_ring_figure_hero"
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:maxLines="1"
+                android:textAppearance="@style/WidgetTextFace.Bold"
+                android:textSize="@dimen/widget_type_display" />
+
+            <TextView
+                android:id="@+id/widget_ring_line"
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/WidgetTextFace.Regular"
+                android:textSize="@dimen/widget_type_body" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_ring_far"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_width="wrap_content"
+            android:gravity="end"
+            android:breakStrategy="balanced"
+            android:maxLines="2"
+            android:textAppearance="@style/WidgetTextFace.Medium"
+            android:textSize="@dimen/widget_type_body" />
+
+        <TextView
+            android:id="@+id/widget_ring_far_quiet"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_width="wrap_content"
+            android:gravity="end"
+            android:breakStrategy="balanced"
+            android:maxLines="2"
+            android:textAppearance="@style/WidgetTextFace.Regular"
+            android:textSize="@dimen/widget_type_body" />
+    </LinearLayout>
+</FrameLayout>

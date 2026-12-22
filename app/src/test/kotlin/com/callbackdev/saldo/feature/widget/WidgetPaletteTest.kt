@@ -39,7 +39,7 @@ class WidgetPaletteTest {
         val system = palette(WidgetBackground.SYSTEM)
         assertEquals(BrandLightColorScheme.surface.toArgb(), system.background.light)
         assertEquals(BrandDarkColorScheme.surface.toArgb(), system.background.dark)
-        assertNotEquals(system.onSurface.light, system.onSurface.dark)
+        assertNotEquals(system.ink.light, system.ink.dark)
     }
 
     @Test
@@ -47,21 +47,20 @@ class WidgetPaletteTest {
         listOf(WidgetBackground.LIGHT, WidgetBackground.DARK, WidgetBackground.COLOR).forEach { background ->
             val named = palette(background)
             assertEquals(named.background.light, named.background.dark, "$background ground")
-            assertEquals(named.onSurface.light, named.onSurface.dark, "$background ink")
-            assertEquals(named.expenseInk.light, named.expenseInk.dark, "$background expense")
+            assertEquals(named.ink.light, named.ink.dark, "$background ink")
+            assertEquals(named.over.light, named.over.dark, "$background over")
         }
     }
 
     @Test
-    fun `a colour card writes in white, with the card's own blue on the white pill`() {
+    fun `a colour card writes in white, and means things in the dark theme's colours`() {
         val blue = palette(WidgetBackground.COLOR)
         val card = widgetCardContainer(WidgetCardColor.BLUE).toArgb()
         assertEquals(card, blue.background.light)
-        assertEquals(Color.White.toArgb(), blue.onSurface.light)
-        assertEquals(Color.White.toArgb(), blue.pillFill.light)
-        assertEquals(card, blue.pillInk.light)
-        // The dark theme's money colours: the set made for a dark ground.
-        assertEquals(BrandDarkColorScheme.error.toArgb(), blue.expenseInk.light)
+        assertEquals(Color.White.toArgb(), blue.ink.light)
+        assertEquals(Color.White.toArgb(), blue.accent.light)
+        assertEquals(BrandDarkColorScheme.error.toArgb(), blue.over.light)
+        assertEquals(moneyColors(BrandDarkColorScheme, darkTheme = true).warning.toArgb(), blue.attention.light)
     }
 
     @Test
@@ -70,42 +69,28 @@ class WidgetPaletteTest {
         assertEquals(0, palette(WidgetBackground.COLOR, 0).backgroundAlpha)
         val half = palette(WidgetBackground.COLOR, 50)
         assertEquals(128, half.backgroundAlpha)
-        assertEquals(0xFF, half.onSurface.light ushr 24)
+        assertEquals(0xFF, half.ink.light ushr 24)
     }
 
     @Test
     fun `a see-through colour card over a bright wallpaper writes in dark ink`() {
         val clear = palette(WidgetBackground.COLOR, pct = 20, bright = true)
-        assertEquals(BrandLightColorScheme.onSurface.toArgb(), clear.onSurface.light)
-        assertEquals(BrandLightColorScheme.onSurface.toArgb(), clear.onSurface.dark)
+        assertEquals(BrandLightColorScheme.onSurface.toArgb(), clear.ink.light)
+        assertEquals(BrandLightColorScheme.onSurface.toArgb(), clear.ink.dark)
     }
 
-    /**
-     * The seed's mid-tone categories sink into a dark card; lifted towards white
-     * they keep their hue and clear 3:1, the floor for a graphic, on all seven.
-     */
+    /** A ring is a graphic, 3:1; the word that says a budget is over is text, 4.5:1. */
     @Test
-    fun `category glyphs are lifted on a colour card and readable on all seven`() {
-        val seed = listOf(0x5C6BC0, 0x7E57C2, 0x66BB6A, 0xEF5350, 0x42A5F5, 0x26A69A, 0xEC407A, 0x8D6E63)
-        WidgetCardColor.entries.forEach { color ->
-            val palette = widgetPalette(dress, WidgetBackground.COLOR, color, 100, false)
-            val ground = widgetCardContainer(color).toArgb()
-            seed.forEach { rgb ->
-                val ink = palette.categoryInk(Color(0xFF000000L or rgb.toLong())).light
-                assertTrue(contrast(ink, ground) >= 3.0, "#%06X on $color: %.2f".format(rgb, contrast(ink, ground)))
-            }
+    fun `what a ring is filled with reads on every ground`() {
+        val colours = WidgetCardColor.entries.map { it to WidgetBackground.COLOR }
+        val surfaces = listOf(WidgetBackground.LIGHT, WidgetBackground.DARK).map { WidgetCardColor.TEAL to it }
+        (colours + surfaces).forEach { (color, background) ->
+            val palette = widgetPalette(dress, background, color, 100, false)
+            val ground = palette.background.light
+            assertTrue(contrast(palette.accent.light, ground) >= 3.0, "accent on $color $background")
+            assertTrue(contrast(palette.attention.light, ground) >= 3.0, "attention on $color $background")
+            assertTrue(contrast(palette.over.light, ground) >= 4.5, "over on $color $background")
         }
-        val light = palette(WidgetBackground.LIGHT)
-        val indigo = Color(0xFF5C6BC0)
-        assertEquals(indigo.toArgb(), light.categoryInk(indigo).light)
-    }
-
-    @Test
-    fun `mix is opaque and exact at its ends`() {
-        val green = 0xFF66BB6A.toInt()
-        assertEquals(green, mix(green, -1, 0f))
-        assertEquals(-1, mix(green, -1, 1f))
-        assertEquals(0xFF, mix(0x8066BB6A.toInt(), -1, 0.5f) ushr 24)
     }
 
     private fun contrast(a: Int, b: Int): Double {

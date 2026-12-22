@@ -3,11 +3,10 @@ package com.callbackdev.saldo.feature.widget
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
-import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
 import com.callbackdev.saldo.core.designsystem.theme.WidgetGround
@@ -15,49 +14,49 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * A finished card's ground ([WidgetGround]), painted into bitmaps a `RemoteViews` can carry
- * (PLANNING.md, ADR 58, 30 Nov 2026). A `RemoteViews` takes no gradient drawable built at
- * run time, and the finish is computed from the reader's colour, so it is painted here, as the
- * ring is.
+ * (ADR 58). A `RemoteViews` takes no gradient drawable built at run time, and the finish is
+ * computed from the reader's colour, so it is painted here, as the ring is.
  *
- * Two bitmaps, each as small as it can be. The ground is all gradients, and a gradient enlarged
- * by the launcher's bilinear filtering stays smooth, so it is painted at a quarter of the card's
- * pixels ([GROUND_SCALE]): about 110 KB for a four-by-two card, where the full size would be
- * 1.8 MB sent at every repaint. The glass's thread is one pixel sharp, so it is painted at full
- * size, in a strip as tall as the corner ([paintEdge]), of which a card carries only the two
- * ends and a sliver of the run between them ([paintThread]).
+ * **The grain is what keeps a dark gradient smooth.** A card's ground moves by some forty levels
+ * of 255 over its height, so in eight bits it is forty flat strips a dozen pixels tall, unless each
+ * pixel is rounded up or down by chance, as often as its true value asks ([paintGround]). Until
+ * 22 Dec 2026 the ground was painted at a quarter of the card's pixels with the platform's ordered
+ * dither, whose pattern, enlarged four times by the launcher, came out as rows (ADR 60). It is now
+ * painted at the card's own pixels wherever [GroundBudget] allows, and with grain at any scale.
+ *
+ * The glass's thread is one pixel sharp, so it is painted at full size, in a strip as tall as the
+ * corner ([paintEdge]), of which a card carries only the two ends and a sliver of the run between
+ * them ([paintThread]).
  */
 internal object GroundPainter {
-    /** The ground is painted at 1/4 of the card's pixels on each side. */
-    const val GROUND_SCALE: Int = 4
 
     /**
-     * The ground for a card [widthPx] by [heightPx], at [alpha] (the reader's opacity): the whole
-     * ground thins as one, the way a flat card's colour does, rather than layer by layer.
+     * The ground for a card [widthPx] by [heightPx], at one pixel for every [scale] of the card's
+     * on each side; the launcher enlarges it. Opaque: the reader's opacity is the image's.
      */
-    fun paintGround(ground: WidgetGround, widthPx: Int, heightPx: Int, alpha: Float): Bitmap {
-        val w = ceil(widthPx.coerceAtLeast(1) / GROUND_SCALE.toFloat()).toInt().coerceAtLeast(MIN_SIDE)
-        val h = ceil(heightPx.coerceAtLeast(1) / GROUND_SCALE.toFloat()).toInt().coerceAtLeast(MIN_SIDE)
-        val bitmap = createBitmap(w, h)
-        val canvas = Canvas(bitmap)
-        val all = RectF(0f, 0f, w.toFloat(), h.toFloat())
-        canvas.saveLayerAlpha(all, (alpha.coerceIn(0f, 1f) * 255).roundToInt())
-        canvas.drawColor(ground.base.toArgb())
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-        ground.linear?.let { linear ->
-            paint.shader = linearShader(linear, w.toFloat(), h.toFloat())
-            canvas.drawRect(all, paint)
+    fun paintGround(ground: WidgetGround, widthPx: Int, heightPx: Int, scale: Int = 1): Bitmap {
+        val w = ceil(widthPx.coerceAtLeast(1) / scale.toFloat()).toInt().coerceAtLeast(MIN_SIDE)
+        val h = ceil(heightPx.coerceAtLeast(1) / scale.toFloat()).toInt().coerceAtLeast(MIN_SIDE)
+        val field = GroundField(ground, w, h)
+        val pixels = IntArray(w * h)
+        val grain = Grain()
+        val rgb = FloatArray(CHANNELS)
+        var at = 0
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                field.at(x + 0.5f, y + 0.5f, rgb)
+                pixels[at++] = Opaque or
+                    (grain.round(rgb[0]) shl 16) or
+                    (grain.round(rgb[1]) shl 8) or
+                    grain.round(rgb[2])
+            }
         }
-        ground.washes.forEach { wash ->
-            paint.shader = washShader(wash, w.toFloat(), h.toFloat())
-            canvas.drawRect(all, paint)
-        }
-        canvas.restore()
-        return bitmap
+        return createBitmap(w, h).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
     }
 
     /**
@@ -120,48 +119,146 @@ internal object GroundPainter {
     /** [paintThread]'s three pieces, from the card's left to its right, each as tall as the strip. */
     class EdgeThread(val start: Bitmap, val run: Bitmap, val end: Bitmap)
 
-    /**
-     * A gradient at [WidgetGround.Linear.angleDegrees] read as a page reads one: the line runs
-     * through the centre, long enough that its ends touch the far corners.
-     */
-    private fun linearShader(linear: WidgetGround.Linear, w: Float, h: Float): Shader {
-        val angle = linear.angleDegrees * PI / 180
-        val dx = sin(angle).toFloat()
-        val dy = -cos(angle).toFloat()
-        val half = (abs(w * dx) + abs(h * dy)) / 2f
-        val cx = w / 2f
-        val cy = h / 2f
-        return LinearGradient(
-            cx - dx * half,
-            cy - dy * half,
-            cx + dx * half,
-            cy + dy * half,
-            linear.stops.map { it.second.toArgb() }.toIntArray(),
-            linear.stops.map { it.first }.toFloatArray(),
-            Shader.TileMode.CLAMP,
-        )
+    private const val MIN_SIDE = 2
+    private const val CHANNELS = 3
+    private const val Opaque = 0xFF shl 24
+}
+
+/**
+ * The ground as a function of the place on the card: its base, the gradient over it, the washes
+ * over both, each composed in sRGB as a canvas would, but in floats, so what is rounded is only the
+ * final colour.
+ */
+private class GroundField(ground: WidgetGround, private val w: Int, private val h: Int) {
+    private val base = ground.base.channels()
+
+    private val line: Ramp? = ground.linear?.let { linear ->
+        Ramp(linear.stops.map { it.first }, linear.stops.map { it.second.channels() })
     }
 
-    /**
-     * A colour washed in from a corner: a radial gradient centred on it, stretched into an ellipse
-     * [WidgetGround.Wash.width] by [WidgetGround.Wash.height] times the card, its alpha at each stop.
-     */
-    private fun washShader(wash: WidgetGround.Wash, w: Float, h: Float): Shader {
-        val x = if (wash.corner == WidgetGround.Corner.TOP_START) 0f else w
-        val y = if (wash.corner == WidgetGround.Corner.TOP_START) 0f else h
-        val rx = wash.width * w
-        val ry = wash.height * h
-        return RadialGradient(
-            x,
-            y,
-            rx,
-            wash.alphas.map { (_, alpha) -> wash.color.copy(alpha = wash.color.alpha * alpha).toArgb() }.toIntArray(),
-            wash.alphas.map { (at, _) -> at }.toFloatArray(),
-            Shader.TileMode.CLAMP,
-        ).apply {
-            setLocalMatrix(Matrix().apply { setScale(1f, ry / rx, x, y) })
+    // A gradient's angle read as a page reads one: its line runs through the centre, long enough
+    // that its ends touch the far corners.
+    private val angle = (ground.linear?.angleDegrees ?: 0f) * PI / 180
+    private val dx = sin(angle).toFloat()
+    private val dy = -cos(angle).toFloat()
+    private val length = (abs(w * dx) + abs(h * dy)).coerceAtLeast(1f)
+
+    private val washes = ground.washes.map { WashField(it) }
+
+    /** A colour washed in from a corner: an ellipse centred on it, its strength by the distance. */
+    private inner class WashField(wash: WidgetGround.Wash) {
+        val color = wash.color.channels()
+        val strength = Ramp(
+            wash.alphas.map { it.first },
+            wash.alphas.map { floatArrayOf(it.second * wash.color.alpha) },
+        )
+        private val x = if (wash.corner == WidgetGround.Corner.TOP_START) 0f else w.toFloat()
+        private val y = if (wash.corner == WidgetGround.Corner.TOP_START) 0f else h.toFloat()
+        private val rx = wash.width * w
+        private val ry = wash.height * h
+
+        fun distance(px: Float, py: Float): Float {
+            val u = (px - x) / rx
+            val v = (py - y) / ry
+            return sqrt(u * u + v * v)
         }
     }
 
-    private const val MIN_SIDE = 2
+    /** The colour at [px], [py], its three channels from 0 to 255, into [out]. */
+    fun at(px: Float, py: Float, out: FloatArray) {
+        if (line == null) {
+            base.copyInto(out)
+        } else {
+            line.at(((px - w / 2f) * dx + (py - h / 2f) * dy) / length + 0.5f, out)
+        }
+        for (wash in washes) {
+            val alpha = wash.strength.first(wash.distance(px, py))
+            if (alpha <= 0f) continue
+            for (i in out.indices) out[i] += (wash.color[i] - out[i]) * alpha
+        }
+    }
+}
+
+/** Values along a gradient, read from a table fine enough that no step of it is a level. */
+private class Ramp(stops: List<Float>, values: List<FloatArray>) {
+    private val size = values.first().size
+    private val table = FloatArray((Steps + 1) * size).also { table ->
+        var next = 1
+        for (step in 0..Steps) {
+            val t = step / Steps.toFloat()
+            while (next < stops.lastIndex && t > stops[next]) next++
+            val span = (stops[next] - stops[next - 1]).coerceAtLeast(MinSpan)
+            val part = ((t - stops[next - 1]) / span).coerceIn(0f, 1f)
+            for (i in 0 until size) {
+                table[step * size + i] = values[next - 1][i] + (values[next][i] - values[next - 1][i]) * part
+            }
+        }
+    }
+
+    private fun value(t: Float, i: Int): Float {
+        val at = t.coerceIn(0f, 1f) * Steps
+        val low = at.toInt().coerceAtMost(Steps - 1)
+        val from = table[low * size + i]
+        return from + (table[(low + 1) * size + i] - from) * (at - low)
+    }
+
+    fun at(t: Float, out: FloatArray) {
+        for (i in 0 until size) out[i] = value(t, i)
+    }
+
+    fun first(t: Float): Float = value(t, 0)
+
+    private companion object {
+        const val Steps = 1024
+        const val MinSpan = 1e-6f
+    }
+}
+
+/**
+ * The chance a value is rounded by: a level up as often as its fraction says, so the average over
+ * any few pixels is the true value. The sequence is always the same, so a card repainted with
+ * nothing changed is the same picture.
+ */
+private class Grain {
+    private var state = Seed
+
+    fun round(value: Float): Int {
+        state = state xor (state shl 13)
+        state = state xor (state ushr 17)
+        state = state xor (state shl 5)
+        val chance = (state ushr 8) * Unit
+        return (value + chance).toInt().coerceIn(0, 255)
+    }
+
+    private companion object {
+        const val Seed = 0x2545F491
+        const val Unit = 1f / (1 shl 24)
+    }
+}
+
+private fun Color.channels(): FloatArray = floatArrayOf(red * 255f, green * 255f, blue * 255f)
+
+/**
+ * How finely the grounds of one update are painted. A launcher and the system both keep what an
+ * update carries, and Android refuses one whose bitmaps weigh more than a screen and a half, which
+ * crashes the app that sent it. So one update's grounds share [BYTES]: the first ones asked for,
+ * the size the card has with the phone upright, at the card's own pixels where that fits, the rest
+ * a half or a third of them, where the grain still hides the steps and only grows coarser.
+ */
+internal class GroundBudget(private var left: Int = BYTES) {
+
+    /** The scale for [images] grounds of [widthPx] by [heightPx], taken out of what is left. */
+    fun scaleFor(widthPx: Int, heightPx: Int, images: Int): Int {
+        fun cost(scale: Int) = widthPx.toLong() / scale * (heightPx / scale) * BYTES_PER_PIXEL * images
+        val scale = (1 until COARSEST).firstOrNull { cost(it) <= left } ?: COARSEST
+        left = (left - cost(scale)).coerceAtLeast(0).toInt()
+        return scale
+    }
+
+    companion object {
+        /** A four-by-two card at its own pixels on a phone of density 3 is 2.5 MB. */
+        const val BYTES = 3 * 1024 * 1024
+        const val COARSEST = 4
+        private const val BYTES_PER_PIXEL = 4
+    }
 }

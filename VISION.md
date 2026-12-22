@@ -550,9 +550,9 @@ L'export rispetta i filtri attivi ("esporta questa vista").
 
 # Widget
 
-- widget "aggiunta rapida": una griglia di categorie che, rimpicciolita a una riga, diventa Spesa ed Entrata (fino alla Fase 45 la barra era un widget a sé)
-- il widget di aggiunta è un punto di ingresso statico: niente saldi, totali o contenuti derivati dai movimenti (decisione di luglio 2026, Fase 10.21, ADR 37)
-- due widget di lettura del mese (Fase 45, ADR 54): "In parole" (quanto si può ancora spendere, il prossimo addebito) e "Il mese" (l'anello del budget mensile). Si aggiornano quando cambiano i movimenti e a mezzanotte, solo se piazzati; con il blocco app attivo non mostrano importi
+- tre card, nella forma dei widget delle app della famiglia (Fase 50, ADR 61): "A colpo d'occhio" (il mese rispetto al solito dell'utente, con il saldo), "Budget" (un budget, quanto resta e fino a quando), "In parole" (quanto si può ancora spendere, i prossimi addebiti)
+- la card Budget è anche una porta: un tocco aggiunge una spesa, nella categoria del budget. Il widget "aggiunta rapida", una griglia di categorie, è stato tolto: occupava mezza home per risparmiare un tocco
+- si aggiornano quando cambiano i movimenti e a mezzanotte, solo se piazzati; con il blocco app attivo non mostrano importi
 
 ---
 

@@ -10,7 +10,7 @@ what Saldo keeps: a balance for every account, the cash and the cards. The clasp
 button cut through it, is what makes the shape a wallet rather than a box.
 
 The series' rules, the same in every app of the family:
-- the badge's ground is the app's own colour, here the laguna teal, from its light tone at the
+- the badge's ground is the app's own colour, here a bright turquoise, from its light tone at the
   upper left to its deep tone at the lower right; the symbol is white with one amber accent;
 - every shape is lit from the upper left: a linear ramp from its light tone at the upper left of
   its box to a darker one at the lower right (the white to its deep tone, which is still nearly
@@ -45,7 +45,10 @@ CENTRE = 54.0
 KEYLINE = 28.0  # the symbol's reach from the centre: measured 27.5
 
 # The family's palette, the tones this mark uses: (light, base, deep).
-LAGUNA = ("2AC3BB", "079390", "026F70")
+# Brighter since 22 Dec 2026 (committente: "a bit dull"; ADR 60). A teal has the least chroma of
+# any hue a screen can show, and the laguna before it (2AC3BB, 079390, 026F70) was already at that
+# edge, so it could only be lifted in lightness; it also moved a step toward cyan, away from green.
+TURQUOISE = ("00D8DA", "00AEB0", "008284")
 SUN = ("FFD36A", "FDB528", "F28C17")
 WHITE = ("FFFFFF", "F4F7FB", "E3EAF4")
 STRIPE_ALPHA = "BF"  # the card's stripe: the amber's deep tone at 75%
@@ -214,11 +217,11 @@ def wallet(colour, gap=GAP, button=BUTTON[2], stripe=CARD_STRIPE[1]):
 
 
 def ground(d="M 0,0 H 108 V 108 H 0 Z"):
-    return shaded(d, GROUND_LIGHT_BOX, LAGUNA[0], LAGUNA[2])
+    return shaded(d, GROUND_LIGHT_BOX, TURQUOISE[0], TURQUOISE[2])
 
 
 def background():
-    what = "The badge's ground: the app's laguna teal, lit from the upper left."
+    what = "The badge's ground: the app's turquoise, lit from the upper left."
     return HEADER.format(what=what) + vector(ground())
 
 

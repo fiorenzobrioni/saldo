@@ -7,14 +7,14 @@
 An offline-first, privacy-first Android app for tracking personal expenses.
 Free, no account, no ads, no tracking, no link to your bank.
 
-![Platform](https://img.shields.io/badge/platform-Android-026F70?labelColor=FCFAF6)
-![Release](https://img.shields.io/github/v/release/fiorenzobrioni/saldo?label=release&labelColor=FCFAF6&color=026F70)
-![CI](https://img.shields.io/github/actions/workflow/status/fiorenzobrioni/saldo/ci.yml?branch=main&label=CI&labelColor=FCFAF6&color=026F70)
+![Platform](https://img.shields.io/badge/platform-Android-008284?labelColor=FCFAF6)
+![Release](https://img.shields.io/github/v/release/fiorenzobrioni/saldo?label=release&labelColor=FCFAF6&color=008284)
+![CI](https://img.shields.io/github/actions/workflow/status/fiorenzobrioni/saldo/ci.yml?branch=main&label=CI&labelColor=FCFAF6&color=008284)
 ![License](https://img.shields.io/badge/license-GPL--3.0-007DB6?labelColor=FCFAF6)
 ![minSdk](https://img.shields.io/badge/minSdk-33-70569C?labelColor=FCFAF6)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3-F1A000?labelColor=FCFAF6)
 ![Compose](https://img.shields.io/badge/UI-Compose%20Material%203-007DB6?labelColor=FCFAF6)
-![Account](https://img.shields.io/badge/account-none%20needed-026F70?labelColor=FCFAF6)
+![Account](https://img.shields.io/badge/account-none%20needed-008284?labelColor=FCFAF6)
 
 [**⬇️ Download the latest release**](https://github.com/fiorenzobrioni/saldo/releases/latest)
 
@@ -43,9 +43,9 @@ balance is always computed from its transactions, never stored on its own.
     <td align="center"><img src="docs/screenshots/recurrences.png" width="250" alt="Recurring transactions: the month's total, the yearly projection, the next charges"><br><sub><b>Recurring</b>: total and yearly projection</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/widgets.png" width="250" alt="The widgets on a home screen: quick add squashed to one row, the month ring, the month in words, and quick add as the category grid"><br><sub><b>Widgets</b>: quick add and the month</sub></td>
-    <td align="center"><img src="docs/screenshots/quick-entry.png" width="250" alt="Quick entry from the widget: the chosen category, the keypad, the amount"><br><sub><b>Quick entry</b>, without opening the app</sub></td>
-    <td align="center"><img src="docs/screenshots/widget-settings.png" width="250" alt="Widget settings: the real widget at the sizes it can be given, then the account it records on, its background and what it carries"><br><sub><b>Widget settings</b>, with a live preview</sub></td>
+    <td align="center"><img src="docs/screenshots/widgets.png" width="250" alt="The three widgets on a home screen: At a glance on one row, with what was spent in September against the usual month; Budget in ochre with what is left and until when; In words in blue with what can still be spent and the next charge; Budget four cells wide with three other budgets at its foot; At a glance with a bar for each day of the month"><br><sub><b>Widgets</b>: the month, a budget, what is ahead</sub></td>
+    <td align="center"><img src="docs/screenshots/quick-entry.png" width="250" alt="Quick entry from a budget on the home screen: its category, the keypad, the amount"><br><sub><b>Quick entry</b>, without opening the app</sub></td>
+    <td align="center"><img src="docs/screenshots/widget-settings.png" width="250" alt="Widget settings: the real card at the sizes it can be given, then which budget it is about and its background"><br><sub><b>Widget settings</b>, with a live preview</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/exchange-rates.png" width="250" alt="ECB exchange rates with a quick converter and the recent trend"><br><sub><b>Exchange rates</b> from the ECB, and a converter</sub></td>
@@ -74,7 +74,7 @@ Italian). The phone's status bar is not in the pictures. The command that redraw
 - 📈 **Statistics**: spending by category, monthly trend, income against expenses, balance over time.
 - ✨ **Saldo Wrapped**: the story of the month just closed, shareable as an image.
 - 🌍 **Multi-currency**: every transaction in its own currency, converted with the ECB reference rates.
-- 🏠 **Widgets and Quick Settings**: an expense recorded without opening the app, even typed in one line ("12.50 pizza yesterday"); the month on the home screen, in one sentence or as the budget's ring; every card in seven colours or light or dark, flat or with a finish (Glow, Glass, Aurora).
+- 🏠 **Widgets and Quick Settings**: three cards that change form with their size: the month against your usual, a budget with what is left, what you can still spend and the charges ahead; an expense recorded without opening the app, from a budget's card or the Quick Settings tile, even typed in one line ("12.50 pizza yesterday"); every card in seven colours or light or dark, flat or with a finish (Glow, Glass, Aurora).
 - 💾 **Backup**: to a file of yours, optionally encrypted with a passphrase, with an optional reminder.
 - 📥 **CSV**: export of the filtered transactions, import with format detection or manual column mapping.
 - 🔒 **App lock**: PIN, fingerprint or face, content hidden in recent apps.

@@ -2,6 +2,7 @@ package com.callbackdev.saldo.core.common.money
 
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -35,6 +36,25 @@ object MoneyFormatter {
     ): String = "≈ ${format(amount, currency, locale)}"
 
     /**
+     * [amount] in whole units, e.g. `1.448 €`: the figure of a home-screen card, read from across a
+     * room, where the cents are noise the app has a page for (ADR 61). Under [WHOLE_FROM] the cents
+     * stay, because there they are the figure: three euros and a half are not four. [rounding] says
+     * which way: what is left to spend is never rounded up.
+     */
+    fun formatWhole(
+        amount: BigDecimal,
+        currency: Currency,
+        locale: Locale = Locale.getDefault(),
+        rounding: RoundingMode = RoundingMode.HALF_UP,
+    ): String {
+        val whole = amount.setScale(0, rounding)
+        val keepsCents = amount.abs() < WHOLE_FROM && amount.stripTrailingZeros().scale() > 0
+        return if (keepsCents) format(amount, currency, locale) else currencyFormat(currency, locale, 0).format(whole)
+    }
+
+    private val WHOLE_FROM = BigDecimal.TEN
+
+    /**
      * Like [format] but with an explicit leading `+` for positive amounts, for
      * places where the direction of the movement matters (e.g. adjustments).
      */
@@ -57,12 +77,15 @@ object MoneyFormatter {
      */
     private val cache = ThreadLocal.withInitial { HashMap<String, NumberFormat>() }
 
-    private fun currencyFormat(currency: Currency, locale: Locale): NumberFormat {
-        val key = "${currency.currencyCode}|${locale.toLanguageTag()}"
+    private fun currencyFormat(
+        currency: Currency,
+        locale: Locale,
+        digits: Int = MoneyMapper.fractionDigits(currency),
+    ): NumberFormat {
+        val key = "${currency.currencyCode}|${locale.toLanguageTag()}|$digits"
         return cache.get()!!.getOrPut(key) {
             NumberFormat.getCurrencyInstance(locale).apply {
                 this.currency = currency
-                val digits = MoneyMapper.fractionDigits(currency)
                 minimumFractionDigits = digits
                 maximumFractionDigits = digits
             }

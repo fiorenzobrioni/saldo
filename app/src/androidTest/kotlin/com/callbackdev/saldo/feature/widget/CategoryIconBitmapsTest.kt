@@ -3,6 +3,7 @@ package com.callbackdev.saldo.feature.widget
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -55,10 +56,8 @@ class CategoryIconBitmapsTest {
     }
 
     /**
-     * The wash behind a glyph is a Glance background, not part of the bitmap.
-     * That is a payload decision, not a cosmetic one: `RemoteViews` carry their
-     * bitmaps to the launcher through a size-capped transaction, and a
-     * whole-tile bitmap is roughly three times the pixels of the glyph in it.
+     * The glyph is a mask and nothing else: a ring draws it in the card's own
+     * ink, and a slot tints it, so a ground of its own would show on either.
      */
     @Test
     fun theGlyphCarriesNoBackgroundOfItsOwn() {
@@ -92,7 +91,7 @@ class CategoryIconBitmapsTest {
     fun theAppMarkFillsMoreThanItsSafeZone() {
         val context = androidx.test.core.app.ApplicationProvider
             .getApplicationContext<android.content.Context>()
-        val mark = CategoryIconBitmaps.appMark(context, AppShortcutIcon, size)
+        val mark = CategoryIconBitmaps.appMark(context, R.drawable.ic_app_mark, size)
         assertEquals(size, mark.width)
         assertTrue(
             "The mark should be drawn, not blank",
@@ -105,7 +104,7 @@ class CategoryIconBitmapsTest {
     fun theAppMarkStaysFullColor() {
         val context = androidx.test.core.app.ApplicationProvider
             .getApplicationContext<android.content.Context>()
-        val mark = CategoryIconBitmaps.appMark(context, AppShortcutIcon, size)
+        val mark = CategoryIconBitmaps.appMark(context, R.drawable.ic_app_mark, size)
         assertEquals(Bitmap.Config.ARGB_8888, mark.config)
     }
 

@@ -8,16 +8,18 @@ import android.widget.FrameLayout
 import android.widget.RemoteViews
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -36,35 +38,34 @@ import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.prefs.ThemePreferences
 import com.callbackdev.saldo.core.designsystem.theme.SaldoTheme
 import com.callbackdev.saldo.core.designsystem.theme.WidgetCardColor
-import com.callbackdev.saldo.core.domain.model.CategoryType
+import com.callbackdev.saldo.core.designsystem.theme.WidgetFinish
 import com.callbackdev.saldo.core.domain.model.TransactionType
-import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.feature.guide.GuideScreen
 import com.callbackdev.saldo.feature.rates.ExchangeRatesScreen
 import com.callbackdev.saldo.feature.recurring.RecurrencesScreen
-import com.callbackdev.saldo.feature.widget.MonthWidgetConfig
-import com.callbackdev.saldo.feature.widget.MonthWidgetDataLoader
-import com.callbackdev.saldo.feature.widget.MonthWidgetKind
-import com.callbackdev.saldo.feature.widget.MonthWidgetRenderer
-import androidx.compose.foundation.layout.Row
-import com.callbackdev.saldo.feature.widget.QuickAddWidgetConfig
-import com.callbackdev.saldo.feature.widget.QuickAddWidgetConfigScreen
-import com.callbackdev.saldo.feature.widget.QuickAddWidgetConfigUiState
-import com.callbackdev.saldo.feature.widget.QuickAddWidgetDataLoader
+import com.callbackdev.saldo.feature.widget.CardRenderer
 import com.callbackdev.saldo.feature.widget.QuickEntryRoute
 import com.callbackdev.saldo.feature.widget.QuickEntrySheet
 import com.callbackdev.saldo.feature.widget.QuickEntryViewModel
-import com.callbackdev.saldo.feature.widget.WidgetRenderer
+import com.callbackdev.saldo.feature.widget.SaldoWidgetKind
+import com.callbackdev.saldo.feature.widget.WidgetConfig
+import com.callbackdev.saldo.feature.widget.WidgetConfigScreen
+import com.callbackdev.saldo.feature.widget.WidgetConfigUiState
+import com.callbackdev.saldo.feature.widget.WidgetData
+import com.callbackdev.saldo.feature.widget.WidgetDataLoader
 import com.callbackdev.saldo.feature.widget.WidgetSize
 import com.callbackdev.saldo.feature.widget.resolveWidgetTheme
-import com.callbackdev.saldo.feature.widget.wideGridHeight
-import com.callbackdev.saldo.feature.widget.wordsMinWidth
 import com.callbackdev.saldo.navigation.SaldoApp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import java.io.File
+import java.util.Currency
+import java.util.Locale
+import java.util.TimeZone
+import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
@@ -75,11 +76,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.util.Currency
-import java.util.Locale
-import java.util.TimeZone
-import javax.inject.Inject
 
 /**
  * The README's pictures (docs/screenshots), drawn from the real app on the
@@ -112,16 +108,10 @@ class ReadmeScreenshots {
     lateinit var ledger: SampleLedger
 
     @Inject
-    lateinit var widgetData: QuickAddWidgetDataLoader
-
-    @Inject
-    lateinit var monthData: MonthWidgetDataLoader
+    lateinit var widgetData: WidgetDataLoader
 
     @Inject
     lateinit var categories: CategoryRepository
-
-    @Inject
-    lateinit var accounts: AccountRepository
 
     @Inject
     @ApplicationContext
@@ -222,35 +212,20 @@ class ReadmeScreenshots {
     }
 
     /**
-     * The grid widget's own settings, as the launcher's reconfigure flow opens
-     * them: the real widget at the top at the sizes it can be given, then the
-     * account it records on and its background.
+     * «Budget»'s own settings, as the launcher's reconfigure flow opens them: the real card at the
+     * top at the sizes it can be given, then which budget it is about and its background.
      */
     @Test
     fun widgetSettings() {
-        val config = QuickAddWidgetConfig()
-        val state = runBlocking {
-            QuickAddWidgetConfigUiState(
-                isLoading = false,
-                config = config,
-                accounts = accounts.observeAccounts().first().filter { !it.isArchived },
-                categories = categories.observeCategories(CategoryType.EXPENSE).first(),
-            )
-        }
-        val theme = resolveWidgetTheme(context, ThemePreferences(), config)
+        val config = WidgetConfig.defaultFor(SaldoWidgetKind.BUDGET)
+        val data = runBlocking { widgetData.load() }
         show {
-            QuickAddWidgetConfigScreen(
-                state = state,
-                theme = theme,
+            WidgetConfigScreen(
+                state = WidgetConfigUiState(isLoading = false, config = config, data = data),
+                kind = SaldoWidgetKind.BUDGET,
+                theme = resolveWidgetTheme(context, ThemePreferences(), config),
                 placed = null,
-                onAccountSelected = {},
-                onTypeSelected = {},
-                onShowAppShortcutChanged = {},
-                onButtonsSelected = {},
-                onCustomCategoriesChanged = {},
-                onCategoryToggled = {},
-                onPinnedReordered = {},
-                onLookChanged = {},
+                onChange = {},
                 onOpacityDrag = {},
                 onOpacityDone = {},
                 onReset = {},
@@ -262,7 +237,7 @@ class ReadmeScreenshots {
     }
 
     /**
-     * What a tap on the widget's dining tile opens: the quick-entry
+     * What a touch on a card about the dining budget opens: the quick-entry
      * sheet over the home screen, with an amount half typed on its keypad.
      */
     @Test
@@ -270,7 +245,7 @@ class ReadmeScreenshots {
         val home = homeScreenWidgets()
         val diningName = context.getString(R.string.seed_category_dining)
         val dining = runBlocking { categories.observeCategories().first().first { it.name == diningName } }
-        val route = QuickEntryRoute(type = TransactionType.EXPENSE, categoryId = dining.id, accountId = null)
+        val route = QuickEntryRoute(type = TransactionType.EXPENSE, categoryId = dining.id)
         show(applyBackground = false) {
             HomeScreen(home)
             QuickEntrySheet(
@@ -335,41 +310,35 @@ class ReadmeScreenshots {
     }
 
     /**
-     * The widgets as the launcher gets them, the real `RemoteViews`: the
-     * quick-add widget at one row and as the grid, and the two month widgets
-     * (ADR 54) side by side, two cells by two each.
+     * The cards as the launcher gets them, the real `RemoteViews` (ADR 61): «At a glance» on a row
+     * and with the days of the month, «Budget» and «In words» side by side between them. The pair is
+     * in two others of the seven colours and the rest on the default turquoise, one of them as
+     * glass: the picture shows the choice as well as the cards.
      */
-    private fun homeScreenWidgets(): HomeWidgets {
-        fun render(config: QuickAddWidgetConfig, size: WidgetSize): RemoteViews {
-            val snapshot = runBlocking { widgetData.loadShared(config) }
-            return WidgetRenderer.render(
-                context = context,
-                appWidgetId = 1,
-                data = snapshot.data,
-                palette = snapshot.theme.palette,
-                size = size,
-            )
-        }
-        val grid = WidgetSize(WIDE_WIDGET_DP, wideGridHeight(GRID_ROWS))
-        // The single row with its words, at the height of a common launcher row.
-        val bar = WidgetSize(wordsMinWidth(BAR_HEIGHT_DP), BAR_HEIGHT_DP)
-        val month = runBlocking { monthData.load() }
-        fun renderMonth(kind: MonthWidgetKind, color: WidgetCardColor): RemoteViews {
-            val config = MonthWidgetConfig(cardColor = color)
-            val palette = resolveWidgetTheme(context, ThemePreferences(), config.background, color, config.opacityPct).palette
-            return MonthWidgetRenderer.render(context, kind, month, config, palette, WidgetSize(HALF_WIDGET_DP, MONTH_HEIGHT_DP))
-        }
-        return HomeWidgets(
-            // The one-row form in another of the seven colours, the grid on the
-            // default sea green: the picture shows the choice as well as the widgets.
-            bar = render(QuickAddWidgetConfig(cardColor = WidgetCardColor.PLUM), bar),
-            barHeightDp = bar.height,
-            grid = render(QuickAddWidgetConfig(), grid),
-            gridHeightDp = grid.height,
-            ring = renderMonth(MonthWidgetKind.RING, WidgetCardColor.OCHRE),
-            words = renderMonth(MonthWidgetKind.WORDS, WidgetCardColor.BLUE),
-            monthHeightDp = MONTH_HEIGHT_DP,
+    private fun homeScreenWidgets(): List<List<PlacedCard>> {
+        val data = runBlocking { widgetData.load() }
+        val glass = WidgetFinish.GLASS
+        return listOf(
+            listOf(card(data, SaldoWidgetKind.GLANCE, WideCard, ROW_DP) { copy(finish = glass) }),
+            listOf(
+                card(data, SaldoWidgetKind.BUDGET, HalfCard, TALL_DP) { copy(cardColor = WidgetCardColor.OCHRE) },
+                card(data, SaldoWidgetKind.WORDS, HalfCard, TALL_DP) { copy(cardColor = WidgetCardColor.BLUE) },
+            ),
+            listOf(card(data, SaldoWidgetKind.BUDGET, WideCard, TALL_DP)),
+            listOf(card(data, SaldoWidgetKind.GLANCE, WideCard, TALL_DP) { copy(finish = glass) }),
         )
+    }
+
+    private fun card(
+        data: WidgetData,
+        kind: SaldoWidgetKind,
+        width: Float,
+        height: Float,
+        change: WidgetConfig.() -> WidgetConfig = { this },
+    ): PlacedCard {
+        val config = WidgetConfig.defaultFor(kind).change()
+        val palette = resolveWidgetTheme(context, ThemePreferences(), config).palette
+        return PlacedCard(CardRenderer.render(context, kind, data, config, palette, WidgetSize(width, height)), height)
     }
 
     /**
@@ -402,43 +371,39 @@ class ReadmeScreenshots {
         return (views as List<*>).filterIsInstance<View>().filter { it.isShown }
     }
 
-    private class HomeWidgets(
-        val bar: RemoteViews,
-        val barHeightDp: Float,
-        val grid: RemoteViews,
-        val gridHeightDp: Float,
-        val ring: RemoteViews,
-        val words: RemoteViews,
-        val monthHeightDp: Float,
-    )
+    private class PlacedCard(val views: RemoteViews, val heightDp: Float)
 
-    /** A plain wallpaper with the widgets placed on it, four cells wide. */
+    /** A plain wallpaper with the cards placed on it, four cells wide. */
     @Composable
-    private fun HomeScreen(widgets: HomeWidgets) {
+    private fun HomeScreen(rows: List<List<PlacedCard>>) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Brush.verticalGradient(listOf(WallpaperTop, WallpaperBottom)))
-                .padding(horizontal = 16.dp, vertical = 56.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+                .padding(horizontal = 16.dp, vertical = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            PlacedWidget(widgets.bar, heightDp = widgets.barHeightDp)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                PlacedWidget(widgets.ring, heightDp = widgets.monthHeightDp, modifier = Modifier.weight(1f))
-                PlacedWidget(widgets.words, heightDp = widgets.monthHeightDp, modifier = Modifier.weight(1f))
+            rows.forEach { cards ->
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    cards.forEach { Placed(it, Modifier.weight(1f)) }
+                }
             }
-            PlacedWidget(widgets.grid, heightDp = widgets.gridHeightDp)
         }
     }
 
+    /**
+     * Clipped here to the launcher's corner: a card clips a finished ground by its outline, which a
+     * hardware canvas honours and the one these pictures are drawn on does not.
+     */
     @Composable
-    private fun PlacedWidget(views: RemoteViews, heightDp: Float, modifier: Modifier = Modifier.fillMaxWidth()) {
-        Box(modifier = modifier.height(heightDp.dp)) {
-            AndroidView(
-                factory = { context -> FrameLayout(context).apply { addView(views.apply(context, this)) } },
-                modifier = Modifier.fillMaxSize(),
-            )
+    private fun Placed(card: PlacedCard, modifier: Modifier) {
+        val corner = with(LocalDensity.current) {
+            context.resources.getDimension(android.R.dimen.system_app_widget_background_radius).toDp()
         }
+        AndroidView(
+            factory = { context -> FrameLayout(context).apply { addView(card.views.apply(context, this)) } },
+            modifier = modifier.height(card.heightDp.dp).clip(RoundedCornerShape(corner)),
+        )
     }
 
     private companion object {
@@ -446,13 +411,12 @@ class ReadmeScreenshots {
         const val LOAD_TIMEOUT_MS = 10_000L
         const val QUIET_ROUNDS = 5
         const val QUIET_ROUND_MS = 200L
-        const val WIDE_WIDGET_DP = 250f
-        const val GRID_ROWS = 4
-        const val BAR_HEIGHT_DP = 64f
 
-        /** Two cells by two on this screen: half the row less the gap, a launcher's two rows. */
-        const val HALF_WIDGET_DP = 172f
-        const val MONTH_HEIGHT_DP = 189f
+        /** Four cells on this screen, and two: half the row less the gap; one row of a launcher, and two. */
+        const val WideCard = 361f
+        const val HalfCard = 172.5f
+        const val ROW_DP = 85f
+        const val TALL_DP = 189f
         val WallpaperTop = Color(0xFF1F4E5A)
         val WallpaperBottom = Color(0xFFD9895B)
     }
