@@ -194,6 +194,40 @@ class TransactionCsvAnalyzerTest {
     }
 
     @Test
+    fun `of two accounts with one name the row's currency picks`() {
+        val usd = Currency.getInstance("USD")
+        val accounts = listOf(checking, checking.copy(id = 9L, currency = usd))
+        val analysis = analyze(listOf(row(currency = "EUR"), row(currency = "USD")), context(accounts = accounts))
+
+        assertEquals(listOf(eur, usd), analysis.importable.map { it.movement.currency })
+    }
+
+    @Test
+    fun `a new category serves every side of the ledger that uses it`() {
+        val analysis = analyze(
+            listOf(
+                row(description = "a", category = "Books"),
+                row(description = "b", type = "Income", amount = "5", category = "Books"),
+                row(description = "c", type = "Income", amount = "5", category = "Shoes", refund = "yes"),
+            ),
+        )
+
+        assertEquals(
+            mapOf("Books" to CategoryType.BOTH, "Shoes" to CategoryType.EXPENSE),
+            analysis.newCategories.associate { it.name to it.type },
+        )
+    }
+
+    @Test
+    fun `a received amount out of range is an error of its row, not of the import`() {
+        val analysis = analyze(
+            listOf(row(type = "Transfer", toAccount = "Savings", receivedAmount = "99999999999999999999")),
+        )
+        val invalid = analysis.rows.single() as RowOutcome.Invalid
+        assertTrue(RowErrorCode.AMOUNT_OUT_OF_RANGE in invalid.errors)
+    }
+
+    @Test
     fun `an unknown account is an error when creation is off`() {
         val analysis = analyze(
             listOf(row(account = "Wallet")),

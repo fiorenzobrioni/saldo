@@ -14,6 +14,29 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-22 - I casi minori della review (2.4.13)
+
+**Fatto:** verificati i casi minori annotati rileggendo il codice alla 2.4.9 e corretti quelli confermati.
+
+- **Categoria usata solo da una ricorrenza**: eliminarla propone la riassegnazione, come per i movimenti. Prima la ricorrenza la perdeva senza avviso.
+- **Conto collegato a una carta**: eliminandolo il collegamento si azzera e la conferma nomina la carta. "Paga estratto conto" compare solo se il pagamento può andare a buon fine.
+- **Ripristino di un backup**: azzera l'esito della ricerca ricorrenze, che parlava dei movimenti sostituiti.
+- **Proiezione annuale delle ricorrenze**: somma gli addebiti dell'anno e non dodici mesi già arrotondati. 100,00 € l'anno non diventano 99,96.
+- **"Segna come restituito"**: apre un conto nella valuta della posizione; se non ce n'è uno, l'importo resta da scrivere.
+- **Aggiunta rapida**: "0.500" e "1234.567" non sono più letti come migliaia. Se il conto del widget è stato archiviato o eliminato, si apre su quello predefinito.
+- **Tassi di cambio** su una base di poco valore (yen, rupia): il valore tiene quattro cifre significative e la variazione si calcola prima di arrotondare.
+- **In arrivo**: a mezzanotte passa al giorno nuovo anche se la schermata resta aperta.
+- **Import CSV**: fra due conti omonimi sceglie quello nella valuta della riga, fra due categorie omonime quella adatta al tipo. Una categoria nuova usata da spese ed entrate nasce di tipo "Entrambi". Un importo ricevuto fuori scala scarta la sua riga invece di far fallire tutta la scrittura.
+- **Ispezione di un backup**: un `format` o una `version` di forma sbagliata danno il messaggio giusto invece di un errore generico.
+
+**Decisioni:** il recap mensile, che non converte le valute estere, resta com'è ed è in «Bug conosciuti» fra le cose da decidere: portarci la conversione tocca cinque query e ogni sua pagina. Se una categoria omonima esiste ma è dell'altro tipo, l'import la usa comunque: il tipo di una categoria si può cambiare dopo averla usata, e un file esportato dall'app deve rientrare com'era.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1250 test di cui 14 saltati. Controprova: rimessi i difetti nel codice, fallisce il test di ognuno e nessun altro. La scrittura dell'import CSV, che non aveva test, ne ha tre. Non provato su telefono.
+
+**Prossimo:** decidere sul recap. Resta aperta la verifica su telefono della Fase 24.
+
+---
+
 ## 2026-12-22 - Convertiti e non conteggiati, e l'euro che non è la valuta principale (2.4.12)
 
 **Fatto:**

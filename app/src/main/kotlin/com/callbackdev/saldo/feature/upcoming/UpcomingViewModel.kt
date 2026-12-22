@@ -3,6 +3,7 @@ package com.callbackdev.saldo.feature.upcoming
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.common.coroutines.suspendRunCatching
+import com.callbackdev.saldo.core.common.time.midnightTicker
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.RecurringRule
@@ -20,6 +21,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -134,8 +137,6 @@ class UpcomingViewModel @AssistedInject constructor(
         fun create(route: UpcomingRoute): UpcomingViewModel
     }
 
-    private val today = LocalDate.now(clock)
-
     // The route only chooses where the screen opens; from then on the filter is
     // the user's, and it lives here so rotating does not snap it back.
     private val filterState = MutableStateFlow(
@@ -143,38 +144,42 @@ class UpcomingViewModel @AssistedInject constructor(
     )
     val filter: StateFlow<UpcomingFilter> = filterState.asStateFlow()
 
-    val uiState: StateFlow<UpcomingUiState> = combine(
-        observeUpcomingMovements(today),
-        accountRepository.observeAccountsWithBalance(),
-        categoryRepository.observeCategories(),
-        recurringRuleRepository.observeRules(),
-        filterState,
-    ) { ledger, accounts, categories, rules, filter ->
-        val accountById = accounts.associate { it.account.id to it.account }
-        val categoryById = categories.associateBy { it.id }
-        val ruleById = rules.associateBy { it.id }
-        UpcomingUiState(
-            isLoading = false,
-            ledger = ledger,
-            items = ledger.items
-                .filter { filter == UpcomingFilter.ALL || it.isPending }
-                .map { movement ->
-                    val transaction = movement.transaction
-                    UpcomingItem(
-                        movement = movement,
-                        account = accountById[transaction.accountId],
-                        transferAccount = transaction.transferAccountId?.let { accountById[it] },
-                        category = transaction.categoryId?.let { categoryById[it] },
-                        rule = transaction.recurringRuleId?.let { ruleById[it] },
-                    )
-                },
-            filter = filter,
-            today = today,
-        )
+    /** Re-anchored at midnight: what was tomorrow's leaves the list on its day. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<UpcomingUiState> = midnightTicker(clock).flatMapLatest { today ->
+        combine(
+            observeUpcomingMovements(today),
+            accountRepository.observeAccountsWithBalance(),
+            categoryRepository.observeCategories(),
+            recurringRuleRepository.observeRules(),
+            filterState,
+        ) { ledger, accounts, categories, rules, filter ->
+            val accountById = accounts.associate { it.account.id to it.account }
+            val categoryById = categories.associateBy { it.id }
+            val ruleById = rules.associateBy { it.id }
+            UpcomingUiState(
+                isLoading = false,
+                ledger = ledger,
+                items = ledger.items
+                    .filter { filter == UpcomingFilter.ALL || it.isPending }
+                    .map { movement ->
+                        val transaction = movement.transaction
+                        UpcomingItem(
+                            movement = movement,
+                            account = accountById[transaction.accountId],
+                            transferAccount = transaction.transferAccountId?.let { accountById[it] },
+                            category = transaction.categoryId?.let { categoryById[it] },
+                            rule = transaction.recurringRuleId?.let { ruleById[it] },
+                        )
+                    },
+                filter = filter,
+                today = today,
+            )
+        }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        initialValue = UpcomingUiState(today = today),
+        initialValue = UpcomingUiState(today = LocalDate.now(clock)),
     )
 
     private val _events = Channel<UpcomingEvent>(Channel.BUFFERED)

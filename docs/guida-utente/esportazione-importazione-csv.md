@@ -83,7 +83,7 @@ Quando un dato non è perfetto ma è ricavabile, l'importazione lo sistema e te 
 
 I conti, le categorie e i tag citati nel file sono cercati per nome tra quelli esistenti (senza distinzione tra maiuscole e minuscole). Se un nome non esiste, il comportamento dipende dalle opzioni:
 
-- **Crea i conti mancanti** (attiva di default): i conti nuovi vengono creati, con la valuta indicata nella riga (o la valuta principale se manca). Un conto ha una valuta sola, quella della prima riga che lo nomina: le righe successive in un'altra valuta vengono scartate e segnalate. Se la disattivi, le righe con un conto sconosciuto vengono scartate.
+- **Crea i conti mancanti** (attiva di default): i conti nuovi vengono creati, con la valuta indicata nella riga (o la valuta principale se manca). Un conto ha una valuta sola, quella della prima riga che lo nomina: le righe successive in un'altra valuta vengono scartate e segnalate. Se hai già due conti con lo stesso nome, vale quello nella valuta della riga. Se la disattivi, le righe con un conto sconosciuto vengono scartate.
 - **Crea le categorie mancanti** (attiva di default): le categorie nuove vengono create. Se la disattivi, la categoria sconosciuta viene semplicemente lasciata vuota sul movimento.
 - **Crea i tag mancanti** (attiva di default): i tag nuovi vengono creati. Se la disattivi, i tag sconosciuti vengono ignorati.
 

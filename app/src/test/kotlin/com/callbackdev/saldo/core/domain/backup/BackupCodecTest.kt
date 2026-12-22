@@ -63,6 +63,16 @@ class BackupCodecTest {
     }
 
     @Test
+    fun `a marker of the wrong shape is a bad file, not a crash`() {
+        assertThrows(BackupDecodeException.NotABackup::class.java) {
+            BackupCodec.decode("""{"format": {"name": "saldo-backup"}}""")
+        }
+        assertThrows(BackupDecodeException.Corrupted::class.java) {
+            BackupCodec.decode("""{"format": "saldo-backup", "version": [1], "data": {}}""")
+        }
+    }
+
+    @Test
     fun `a json array is rejected as not a backup`() {
         assertThrows(BackupDecodeException.NotABackup::class.java) {
             BackupCodec.decode("""[1, 2, 3]""")

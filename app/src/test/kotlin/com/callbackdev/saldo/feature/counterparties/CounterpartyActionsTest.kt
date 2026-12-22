@@ -52,7 +52,9 @@ class CounterpartyActionsTest {
     fun `a position in another currency is taken only when the primary one is closed`() {
         // Amounts arrive primary-currency first: an open primary position wins.
         assertEquals("70.00", settlementRoute(entry(eur to "-70.00", usd to "-10.00"))?.initialAmountInput)
-        assertEquals("10.00", settlementRoute(entry(eur to "0.00", usd to "-10.00"))?.initialAmountInput)
+        val dollars = settlementRoute(entry(eur to "0.00", usd to "-10.00"))
+        assertEquals("10.00", dollars?.initialAmountInput)
+        assertEquals("USD", dollars?.initialCurrencyCode)
     }
 
     @Test

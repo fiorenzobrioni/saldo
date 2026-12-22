@@ -51,12 +51,21 @@ internal fun CategoryDeleteDialogHost(
 
         is CategoryDeleteDialog.ConfirmUncategorize -> DeleteAlert(
             title = stringResource(R.string.category_delete_title),
-            body = pluralStringResource(
-                R.plurals.category_delete_uncategorize_body,
-                dialog.movementCount,
-                categoryName,
-                dialog.movementCount,
-            ).withBudgetNote(alsoRemovesBudget),
+            body = if (dialog.movementCount > 0) {
+                pluralStringResource(
+                    R.plurals.category_delete_uncategorize_body,
+                    dialog.movementCount,
+                    categoryName,
+                    dialog.movementCount,
+                )
+            } else {
+                pluralStringResource(
+                    R.plurals.category_delete_uncategorize_rules_body,
+                    dialog.ruleCount,
+                    categoryName,
+                    dialog.ruleCount,
+                )
+            }.withBudgetNote(alsoRemovesBudget),
             confirmLabel = stringResource(R.string.category_delete_confirm),
             onConfirm = onConfirm,
             onDismiss = onDismiss,
@@ -122,16 +131,35 @@ private fun ReassignDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
-        title = { Text(stringResource(R.string.category_reassign_title)) },
+        title = {
+            Text(
+                stringResource(
+                    if (dialog.movementCount > 0) {
+                        R.string.category_reassign_title
+                    } else {
+                        R.string.category_reassign_rules_title
+                    },
+                ),
+            )
+        },
         text = {
             Column {
                 Text(
-                    text = pluralStringResource(
-                        R.plurals.category_reassign_body,
-                        dialog.movementCount,
-                        categoryName,
-                        dialog.movementCount,
-                    ).withBudgetNote(alsoRemovesBudget),
+                    text = if (dialog.movementCount > 0) {
+                        pluralStringResource(
+                            R.plurals.category_reassign_body,
+                            dialog.movementCount,
+                            categoryName,
+                            dialog.movementCount,
+                        )
+                    } else {
+                        pluralStringResource(
+                            R.plurals.category_reassign_rules_body,
+                            dialog.ruleCount,
+                            categoryName,
+                            dialog.ruleCount,
+                        )
+                    }.withBudgetNote(alsoRemovesBudget),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.size(12.dp))

@@ -73,6 +73,21 @@ class RateBoardTest {
     }
 
     @Test
+    fun `against a low-value base the small figures keep their digits`() {
+        val yen = listOf(
+            ExchangeRate("JPY", monday, BigDecimal("171.40")),
+            ExchangeRate("JPY", tuesday, BigDecimal("171.90")),
+        )
+
+        val euro = RateBoard.build(yen, base = Currency.getInstance("JPY"), ledgerCurrencies = emptySet()).single()
+
+        // 1 JPY = 1 / 171.90 EUR: 0.0058 on both days would show no change at all.
+        assertEquals(BigDecimal("0.005817"), euro.perBase)
+        assertEquals(listOf(BigDecimal("0.005834"), BigDecimal("0.005817")), euro.history)
+        assertEquals(BigDecimal("-0.002909"), euro.changeFraction)
+    }
+
+    @Test
     fun `a base outside the basket produces no board rather than a wrong one`() {
         val rows = RateBoard.build(
             usdRates(),

@@ -163,6 +163,7 @@
     <string name="accounts_delete_body">"%1$s" non ha movimenti e verrà eliminato definitivamente.</string>
     <string name="accounts_cannot_delete_title">Impossibile eliminare</string>
     <string name="category_delete_budget_note">Verrà eliminato anche il suo budget.</string>
+    <string name="accounts_delete_linked_cards">È il conto su cui si paga l\'estratto conto di %1$s: quella carta resterà senza conto collegato.</string>
     <plurals name="accounts_cannot_delete_body">
         <item quantity="one">"%1$s" ha %2$d movimento. Eliminandolo perderesti lo storico: archivialo invece.</item>
         <item quantity="many">"%1$s" ha %2$d movimenti. Eliminandolo perderesti lo storico: archivialo invece.</item>
@@ -456,6 +457,17 @@
         <item quantity="one">"%1$s" etichetta %2$d movimento. Spostalo in un\'altra categoria prima di eliminare.</item>
         <item quantity="many">"%1$s" etichetta %2$d movimenti. Spostali in un\'altra categoria prima di eliminare.</item>
         <item quantity="other">"%1$s" etichetta %2$d movimenti. Spostali in un\'altra categoria prima di eliminare.</item>
+    </plurals>
+    <plurals name="category_delete_uncategorize_rules_body">
+        <item quantity="one">"%1$s" è usata da %2$d movimento ricorrente, che resterà senza categoria.</item>
+        <item quantity="many">"%1$s" è usata da %2$d movimenti ricorrenti, che resteranno senza categoria.</item>
+        <item quantity="other">"%1$s" è usata da %2$d movimenti ricorrenti, che resteranno senza categoria.</item>
+    </plurals>
+    <string name="category_reassign_rules_title">Riassegna i movimenti ricorrenti</string>
+    <plurals name="category_reassign_rules_body">
+        <item quantity="one">"%1$s" è usata da %2$d movimento ricorrente. Spostalo in un\'altra categoria prima di eliminare.</item>
+        <item quantity="many">"%1$s" è usata da %2$d movimenti ricorrenti. Spostali in un\'altra categoria prima di eliminare.</item>
+        <item quantity="other">"%1$s" è usata da %2$d movimenti ricorrenti. Spostali in un\'altra categoria prima di eliminare.</item>
     </plurals>
     <string name="category_reassign_target">Sposta in</string>
     <string name="category_reassign_confirm">Riassegna ed elimina</string>

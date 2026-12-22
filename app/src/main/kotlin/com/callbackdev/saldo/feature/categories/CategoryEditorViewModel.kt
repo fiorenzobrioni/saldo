@@ -6,9 +6,11 @@ import com.callbackdev.saldo.core.common.coroutines.suspendRunCatching
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategoryType
+import com.callbackdev.saldo.core.domain.model.RecurringRule
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.repository.BudgetRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
+import com.callbackdev.saldo.core.domain.repository.RecurringRuleRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.navigation.CategoryEditorRoute
 import dagger.assisted.Assisted
@@ -48,23 +50,26 @@ data class CategoryEditorUiState(
 /** Confirmation flows for deleting the category being edited. */
 sealed interface CategoryDeleteDialog {
 
-    /** The category labels no movement: a plain confirmation is enough. */
+    /** The category labels no movement and no recurring rule: a plain confirmation is enough. */
     data object Confirm : CategoryDeleteDialog
 
     /**
-     * The category labels [movementCount] movements but no other compatible
-     * category exists: they will be left uncategorized.
+     * The category labels [movementCount] movements and [ruleCount] recurring
+     * rules but no other compatible category exists: they will be left
+     * uncategorized.
      */
-    data class ConfirmUncategorize(val movementCount: Int) : CategoryDeleteDialog
+    data class ConfirmUncategorize(val movementCount: Int, val ruleCount: Int = 0) : CategoryDeleteDialog
 
     /**
-     * The category labels [movementCount] movements: they must be reassigned to
-     * one of [candidates] (defaulting to [selectedTargetId]) before deletion.
+     * The category labels [movementCount] movements and [ruleCount] recurring
+     * rules: they must be reassigned to one of [candidates] (defaulting to
+     * [selectedTargetId]) before deletion.
      */
     data class Reassign(
         val movementCount: Int,
         val candidates: List<Category>,
         val selectedTargetId: Long,
+        val ruleCount: Int = 0,
     ) : CategoryDeleteDialog
 }
 
@@ -88,6 +93,7 @@ class CategoryEditorViewModel @AssistedInject constructor(
     private val categoryRepository: CategoryRepository,
     private val transactionRepository: TransactionRepository,
     private val budgetRepository: BudgetRepository,
+    private val recurringRuleRepository: RecurringRuleRepository,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -231,19 +237,23 @@ class CategoryEditorViewModel @AssistedInject constructor(
         val category = existing ?: return
         viewModelScope.launch {
             val count = transactionRepository.countForCategory(category.id)
+            // A rule with no movement yet still files its future ones here:
+            // deleting without a word would leave them all uncategorized.
+            val rules = recurringRuleRepository.observeRules().first().filter { it.categoryId == category.id }
             // The category's budget goes away with it (CASCADE): say so upfront.
             val hasBudget = budgetRepository.getBudgets().any { it.categoryId == category.id }
             val dialog = when {
-                count == 0 -> CategoryDeleteDialog.Confirm
+                count == 0 && rules.isEmpty() -> CategoryDeleteDialog.Confirm
                 else -> {
-                    val candidates = reassignCandidates(category)
+                    val candidates = reassignCandidates(category, rules)
                     if (candidates.isEmpty()) {
-                        CategoryDeleteDialog.ConfirmUncategorize(count)
+                        CategoryDeleteDialog.ConfirmUncategorize(count, rules.size)
                     } else {
                         CategoryDeleteDialog.Reassign(
                             movementCount = count,
                             candidates = candidates,
                             selectedTargetId = defaultTarget(candidates).id,
+                            ruleCount = rules.size,
                         )
                     }
                 }
@@ -286,7 +296,7 @@ class CategoryEditorViewModel @AssistedInject constructor(
 
     /**
      * Categories that can absorb [category]'s movements (not itself, and usable
-     * for every movement type actually filed under it).
+     * for every type of movement and of [rules] actually filed under it).
      *
      * The filter keys off the movements, not off the category's declared type:
      * an "either" category may in practice label only expenses, and offering
@@ -295,8 +305,8 @@ class CategoryEditorViewModel @AssistedInject constructor(
      * expenses into an income-only category, which would then have them count
      * against that category's budget and ring slice.
      */
-    private suspend fun reassignCandidates(category: Category): List<Category> {
-        val types = transactionRepository.transactionTypesForCategory(category.id)
+    private suspend fun reassignCandidates(category: Category, rules: List<RecurringRule>): List<Category> {
+        val types = transactionRepository.transactionTypesForCategory(category.id) + rules.map { it.type }
         val needsExpenses = TransactionType.EXPENSE in types
         val needsIncomes = TransactionType.INCOME in types
         return categoryRepository.observeCategories().first().filter { candidate ->

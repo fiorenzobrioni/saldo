@@ -13,6 +13,7 @@ import com.callbackdev.saldo.core.database.repository.RoomTransactionRunner
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.model.Budget
+import com.callbackdev.saldo.core.domain.model.CreditCardConfig
 import com.callbackdev.saldo.core.domain.model.RecurrenceFrequency
 import com.callbackdev.saldo.core.domain.model.RecurringRule
 import com.callbackdev.saldo.core.domain.model.Transaction
@@ -161,5 +162,28 @@ class AccountAndRateQueriesTest {
             Budget(categoryId = null, amount = BigDecimal("500.00"), currency = usd),
         )
         assertTrue(rates.observeRateTable().first().covers("USD"))
+    }
+
+    @Test
+    fun `deleting an account clears it from the card it paid for`() = runBlocking {
+        val checking = account("Checking", "0.00")
+        val other = account("Other", "0.00")
+        suspend fun card(linked: Long) = accounts.upsert(
+            Account(
+                name = "Card",
+                type = AccountType.CREDIT_CARD,
+                currency = eur,
+                initialBalance = BigDecimal.ZERO,
+                creditCard = CreditCardConfig(statementClosingDay = 5, paymentDueDay = 20, linkedAccountId = linked),
+            ),
+        )
+        val orphaned = card(checking)
+        val untouched = card(other)
+
+        accounts.delete(accounts.getAccount(checking)!!)
+
+        assertEquals(null, accounts.getAccount(checking))
+        assertEquals(null, accounts.getAccount(orphaned)?.creditCard?.linkedAccountId)
+        assertEquals(other, accounts.getAccount(untouched)?.creditCard?.linkedAccountId)
     }
 }

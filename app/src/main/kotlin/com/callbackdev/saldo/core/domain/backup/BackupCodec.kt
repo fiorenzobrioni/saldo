@@ -3,9 +3,9 @@ package com.callbackdev.saldo.core.domain.backup
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 
 /** Why a file could not be read back as a backup, for a precise user message. */
 sealed class BackupDecodeException(message: String) : Exception(message) {
@@ -74,7 +74,7 @@ object BackupCodec {
      */
     fun read(content: String): BackupContent {
         val root = parseObject(content)
-        return when (root["format"]?.jsonPrimitive?.contentOrNull) {
+        return when ((root["format"] as? JsonPrimitive)?.contentOrNull) {
             BackupFile.FORMAT -> BackupContent.Plain(root.decodeBackupFile())
             EncryptedBackup.FORMAT -> BackupContent.Encrypted(root.decodeEnvelope())
             else -> throw BackupDecodeException.NotABackup()
@@ -96,7 +96,7 @@ object BackupCodec {
         }
 
     private fun JsonObject.decodeBackupFile(): BackupFile {
-        val version = get("version")?.jsonPrimitive?.intOrNull
+        val version = (get("version") as? JsonPrimitive)?.intOrNull
             ?: throw BackupDecodeException.Corrupted()
         if (version > BackupFile.CURRENT_VERSION) {
             throw BackupDecodeException.UnsupportedVersion(version)

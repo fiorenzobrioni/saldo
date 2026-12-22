@@ -206,7 +206,9 @@ class RecurrencesViewModel @Inject constructor(
             return RecurrenceSection(
                 items = items,
                 monthlyTotal = monthlyTotal,
-                annualProjection = monthlyTotal.multiply(BigDecimal(MONTHS_PER_YEAR)),
+                annualProjection = running.fold(BigDecimal.ZERO) { acc, item ->
+                    acc.add(RecurrenceCalculator.yearlyAmount(item.rule) ?: BigDecimal.ZERO)
+                },
                 // Same scope as monthlyTotal, so "N subscriptions - X/month" is coherent.
                 activeCount = running.size,
                 currency = primary,
@@ -297,6 +299,5 @@ class RecurrencesViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
-        const val MONTHS_PER_YEAR = 12
     }
 }

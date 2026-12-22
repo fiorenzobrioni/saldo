@@ -150,7 +150,8 @@ class TransactionCsvAnalyzer @Inject constructor() {
         private val options: CsvImportOptions,
         private val decimalMark: Char,
     ) {
-        private val accountsByName = context.accounts.associateBy { normalizeName(it.name) }
+        /** Two accounts may share a name: the one in use comes first, the row's currency decides. */
+        private val accountsByName = context.accounts.sortedBy { it.isArchived }.groupBy { normalizeName(it.name) }
         private val categoriesByName = context.categories.associateBy { normalizeName(it.name) }
         private val tagsByName = context.tags.associateBy { normalizeName(it.name) }
         private val typeByAlias = buildTypeAliases(context.typeLabels)
@@ -191,7 +192,12 @@ class TransactionCsvAnalyzer @Inject constructor() {
             creations.accounts.filter { it.isNew }.forEach { account ->
                 newAccounts.putIfAbsent(normalizeName(account.name), PendingAccount(account.name, account.currency))
             }
-            creations.category?.let { newCategories.putIfAbsent(normalizeName(it.name), it) }
+            creations.category?.let { created ->
+                newCategories.merge(normalizeName(created.name), created) { first, other ->
+                    // Used on both sides of the ledger: it has to be pickable on both.
+                    if (first.type == other.type) first else first.copy(type = CategoryType.BOTH)
+                }
+            }
             creations.newTags.forEach { name -> newTags.putIfAbsent(normalizeName(name), name) }
         }
 
@@ -221,10 +227,10 @@ class TransactionCsvAnalyzer @Inject constructor() {
             if (!shape.inferred && signFlipped(shape.type, shape.amount)) {
                 adjustments += RowAdjustmentCode.SIGN_NORMALIZED
             }
-            val category = resolveCategory(row, shape.type, adjustments)
+            val marks = resolveMarks(row, shape.type, adjustments)
+            val category = resolveCategory(row, shape.type, marks.isRefund, adjustments)
             val tags = resolveTags(row, adjustments)
             val description = textValue(row, CsvField.DESCRIPTION)
-            val marks = resolveMarks(row, shape.type, adjustments)
             val movement = PendingMovement(
                 type = shape.type,
                 date = shape.date,
@@ -324,7 +330,9 @@ class TransactionCsvAnalyzer @Inject constructor() {
             // An account an earlier row asked to create already has its currency
             // too, and holds that one alone like an existing account does.
             val name = normalizeName(rawName)
-            val known = accountsByName[name]?.let { ResolvedAccount(it.name, it.currency, isNew = false) }
+            val homonyms = accountsByName[name].orEmpty()
+            val existing = homonyms.firstOrNull { it.currency == rowCurrency } ?: homonyms.firstOrNull()
+            val known = existing?.let { ResolvedAccount(it.name, it.currency, isNew = false) }
                 ?: newAccounts[name]?.let { ResolvedAccount(it.name, it.currency, isNew = true) }
             if (known != null) {
                 if (rowCurrency != null && rowCurrency != known.currency) {
@@ -360,6 +368,10 @@ class TransactionCsvAnalyzer @Inject constructor() {
             val transferCurrency = receivedCurrency ?: toAccount.currency
             val received = mapping.rawValue(row, CsvField.RECEIVED_AMOUNT)?.trim()
                 ?.let { parseAmount(it, decimalMark) }
+            if (received != null && received.abs() >= maxAmount) {
+                errors += RowErrorCode.AMOUNT_OUT_OF_RANGE
+                return null
+            }
             val transferAmount = when {
                 received != null -> received.abs()
                 transferCurrency == sourceCurrency -> amount.abs()
@@ -374,6 +386,7 @@ class TransactionCsvAnalyzer @Inject constructor() {
         private fun resolveCategory(
             row: List<String>,
             type: TransactionType,
+            isRefund: Boolean,
             adjustments: MutableList<RowAdjustmentCode>,
         ): CategoryResolution? {
             if (type != TransactionType.EXPENSE && type != TransactionType.INCOME) return null
@@ -385,7 +398,9 @@ class TransactionCsvAnalyzer @Inject constructor() {
                 adjustments += RowAdjustmentCode.CATEGORY_DROPPED
                 return null
             }
-            val categoryType = if (type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
+            // A refund is filed under the category of the spend it offsets.
+            val isIncome = type == TransactionType.INCOME && !isRefund
+            val categoryType = if (isIncome) CategoryType.INCOME else CategoryType.EXPENSE
             return CategoryResolution(raw, PendingCategory(raw, categoryType))
         }
 

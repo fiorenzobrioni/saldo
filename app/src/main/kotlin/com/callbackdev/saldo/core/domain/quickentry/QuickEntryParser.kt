@@ -232,8 +232,10 @@ object QuickEntryParser {
             // Three digits after the separator can be thousands or (rarely)
             // too many decimals: the locale settles it. "1.234" is thousands
             // in Italian and ambiguous in English, where the point means
-            // decimals the currency cannot hold.
-            looksGrouped && separator == vocabulary.groupingSeparator -> parts[0] + decimals
+            // decimals the currency cannot hold. "0.500" and "1234.567" are
+            // thousands in no locale.
+            separator == vocabulary.groupingSeparator && validGrouping(token, separator) ->
+                parts[0] + decimals
             looksGrouped && fitsDecimals -> parts[0] + "." + decimals
             else -> null
         }
@@ -243,6 +245,7 @@ object QuickEntryParser {
         val groups = integerWithSeparators.split(separator)
         if (groups.any { it.isEmpty() }) return false
         if (groups[0].length > GROUP_SIZE) return false
+        if (groups.size > 1 && groups[0].startsWith('0')) return false
         return groups.drop(1).all { it.length == GROUP_SIZE }
     }
 

@@ -75,7 +75,11 @@ sealed interface AccountsDialog {
     ) : AccountsDialog
 
     /** The account has no movements: deletion is allowed after confirmation. */
-    data class ConfirmDelete(val account: Account) : AccountsDialog
+    data class ConfirmDelete(
+        val account: Account,
+        /** Names of the cards whose statements this account pays: they lose the link. */
+        val linkedCards: List<String> = emptyList(),
+    ) : AccountsDialog
 
     /**
      * The account has movements or recurring rules: deletion is refused,

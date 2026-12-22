@@ -92,6 +92,10 @@ data class CategoryEditorRoute(
  * detail's "new movement" action), ahead of the default-account chain; a
  * missing or archived account falls back to that chain.
  *
+ * [initialCurrencyCode] is the currency [initialAmountInput] is in: the account
+ * is picked among the ones holding it, and with none of them the amount is left
+ * to type, since the same digits in another currency are another figure.
+ *
  * [duplicateOfId] opens the editor in create mode prefilled from an existing
  * movement (Fase 39, F2): type, amounts, accounts, category, description, note,
  * tags, counterparty and flags are copied, the date and time are now, and
@@ -106,6 +110,7 @@ data class TransactionEditorRoute(
     val initialAmountInput: String? = null,
     val initialAccountId: Long? = null,
     val duplicateOfId: Long? = null,
+    val initialCurrencyCode: String? = null,
 ) : NavKey
 
 /**

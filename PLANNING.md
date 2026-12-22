@@ -345,4 +345,6 @@ Funziona offline, stringhe IT + EN, stati empty/loading/error gestiti, accessibi
 
 > Bug noti **da risolvere**. I bug risolti si rimuovono da qui: la loro storia sta nel devlog e nel messaggio del commit che li chiude, non in questo elenco.
 
-Nessun bug noto al momento.
+Da decidere, prima che da correggere:
+
+- [ ] **Il recap mensile non converte le valute estere, mentre le Statistiche sì.** Con la conversione attiva le cifre dello stesso mese non coincidono, e il recap non lo dice; la KDoc di `GetMonthlyRecapUseCase` promette che coincidano sempre. Non è un ritocco: le cinque query del recap andrebbero affiancate dalle gemelle per le valute estere, e ogni pagina e l'immagine condivisa dovrebbero dichiarare la stima (ADR 40). L'alternativa è una riga che dica che il recap è nella sola valuta principale. Trovato il 22 dicembre 2026, dal codice.

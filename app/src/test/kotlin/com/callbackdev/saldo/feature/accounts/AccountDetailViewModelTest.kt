@@ -6,6 +6,7 @@ import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
+import com.callbackdev.saldo.core.domain.model.CreditCardConfig
 import com.callbackdev.saldo.core.domain.model.Tag
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
@@ -109,6 +110,7 @@ class AccountDetailViewModelTest {
         accountId: Long = 1L,
     ): AccountDetailViewModel {
         every { accountRepository.observeAccountsWithBalanceAsOfToday(any()) } returns flowOf(accounts)
+        every { accountRepository.observeAccounts() } returns flowOf(accounts.map { it.account })
         coEvery { accountRepository.upsert(any()) } returns accountId
         every { categoryRepository.observeCategories() } returns flowOf(emptyList())
         every { transactionRepository.observeTransactionsForAccount(accountId) } returns flowOf(transactions)
@@ -266,6 +268,27 @@ class AccountDetailViewModelTest {
         coVerify { accountRepository.delete(checking) }
         viewModel.events.test {
             assertEquals(AccountsEvent.AccountDeleted, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `deleting the account a card is paid from names the card`() = runTest {
+        coEvery { transactionRepository.countForAccount(1L) } returns 0
+        val card = savings.copy(
+            id = 3L,
+            name = "Visa",
+            type = AccountType.CREDIT_CARD,
+            creditCard = CreditCardConfig(statementClosingDay = 5, paymentDueDay = 20, linkedAccountId = 1L),
+        )
+        val viewModel = viewModel(
+            accounts = listOf(checking, savings, card).map { AccountWithBalance(it, BigDecimal.ZERO) },
+        )
+
+        viewModel.requestDelete(checking)
+
+        viewModel.uiState.test {
+            assertEquals(AccountsDialog.ConfirmDelete(checking, listOf("Visa")), awaitLoaded().dialog)
             cancelAndIgnoreRemainingEvents()
         }
     }

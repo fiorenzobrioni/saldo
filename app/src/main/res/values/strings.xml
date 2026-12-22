@@ -162,6 +162,7 @@
     <string name="accounts_delete_body">"%1$s" has no transactions and will be permanently deleted.</string>
     <string name="accounts_cannot_delete_title">Cannot delete</string>
     <string name="category_delete_budget_note">Its budget will be deleted too.</string>
+    <string name="accounts_delete_linked_cards">It pays the statements of %1$s: that card will be left without a linked account.</string>
     <plurals name="accounts_cannot_delete_body">
         <item quantity="one">"%1$s" has %2$d transaction. Deleting it would lose your history: archive it instead.</item>
         <item quantity="other">"%1$s" has %2$d transactions. Deleting it would lose your history: archive it instead.</item>
@@ -447,6 +448,15 @@
     <plurals name="category_reassign_body">
         <item quantity="one">"%1$s" labels %2$d transaction. Move it to another category before deleting.</item>
         <item quantity="other">"%1$s" labels %2$d transactions. Move them to another category before deleting.</item>
+    </plurals>
+    <plurals name="category_delete_uncategorize_rules_body">
+        <item quantity="one">"%1$s" is used by %2$d recurring transaction, which will be left without a category.</item>
+        <item quantity="other">"%1$s" is used by %2$d recurring transactions, which will be left without a category.</item>
+    </plurals>
+    <string name="category_reassign_rules_title">Reassign recurring transactions</string>
+    <plurals name="category_reassign_rules_body">
+        <item quantity="one">"%1$s" is used by %2$d recurring transaction. Move it to another category before deleting.</item>
+        <item quantity="other">"%1$s" is used by %2$d recurring transactions. Move them to another category before deleting.</item>
     </plurals>
     <string name="category_reassign_target">Move to</string>
     <string name="category_reassign_confirm">Reassign and delete</string>

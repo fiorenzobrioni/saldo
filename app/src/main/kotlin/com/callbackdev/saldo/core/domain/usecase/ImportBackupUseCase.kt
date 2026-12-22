@@ -1,5 +1,6 @@
 package com.callbackdev.saldo.core.domain.usecase
 
+import com.callbackdev.saldo.core.common.recurrencescan.RecurrenceScanStore
 import com.callbackdev.saldo.core.domain.backup.BackupCodec
 import com.callbackdev.saldo.core.domain.backup.BackupContent
 import com.callbackdev.saldo.core.domain.backup.BackupCrypto
@@ -27,6 +28,7 @@ import javax.inject.Inject
 class ImportBackupUseCase @Inject constructor(
     private val backupRepository: BackupRepository,
     private val settingsRepository: SettingsBackupRepository,
+    private val recurrenceScanStore: RecurrenceScanStore,
 ) {
 
     /** Outcome of validating a candidate backup file. */
@@ -88,6 +90,9 @@ class ImportBackupUseCase @Inject constructor(
      */
     suspend fun restore(file: BackupFile) {
         backupRepository.restore(file.data)
+        // The last scan described the movements just replaced (ADR 43): its
+        // suggestions would prefill a rule with ids that now mean something else.
+        recurrenceScanStore.clear()
         file.data.settings?.let { settingsRepository.restoreSettings(it) }
     }
 

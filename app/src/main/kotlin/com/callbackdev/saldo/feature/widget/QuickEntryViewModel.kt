@@ -204,7 +204,7 @@ class QuickEntryViewModel @AssistedInject constructor(
         // The widget passes the account it rendered with; if it was archived or
         // deleted since, fall back to the app's own default chain rather than
         // opening a sheet that cannot save.
-        if (route.accountId == null) preselectAccount()
+        preselectAccount()
         // The single-row widget has no grid, so it sends no category: the sheet
         // opens on the one this user actually reaches for. It is shown at the
         // top of the sheet and is one tap from being changed - a guess in plain
@@ -415,13 +415,20 @@ class QuickEntryViewModel @AssistedInject constructor(
             val active = accountRepository.observeAccountsWithBalance().first()
                 .map { it.account }
                 .filter { !it.isArchived }
-            val default = DefaultAccountResolver.resolve(
+            val default = active.firstOrNull { it.id == route.accountId } ?: DefaultAccountResolver.resolve(
                 accounts = active,
                 defaultAccountId = userPreferences.defaultAccountId.first(),
                 lastUsedAccountId = userPreferences.lastUsedAccountId.first(),
             )
             if (default != null) {
-                form.update { if (it.accountId == null) it.copy(accountId = default.id) else it }
+                form.update {
+                    // Whatever was picked by hand in the meantime stays.
+                    if (it.accountId == null || it.accountId == route.accountId) {
+                        it.copy(accountId = default.id)
+                    } else {
+                        it
+                    }
+                }
             }
         }
     }

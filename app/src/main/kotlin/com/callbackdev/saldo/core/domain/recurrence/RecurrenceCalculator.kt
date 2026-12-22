@@ -134,6 +134,15 @@ object RecurrenceCalculator {
     }
 
     /**
+     * What [rule] costs over a year, from its own charges rather than from
+     * twelve [monthlyEquivalent]s: those are already rounded, and 100,00 a year
+     * would come back as 99,96. Null for variable-amount rules.
+     */
+    fun yearlyAmount(rule: RecurringRule): BigDecimal? = rule.amount
+        ?.multiply(occurrencesPerYear(rule.frequency))
+        ?.setScale(MoneyMapper.fractionDigits(rule.currency), RoundingMode.HALF_UP)
+
+    /**
      * The monthly-equivalent, in minor units, of the active recurring transfers
      * landing in [accountId] this month, summed across rules. Only same-currency
      * ([currency]) fixed-amount rules count: a cross-currency transfer has its
