@@ -533,7 +533,13 @@ class TransactionEditorViewModel @AssistedInject constructor(
             // movement") wins over the default chain; an archived or missing
             // one falls through to it.
             val requested = route.initialAccountId?.let { id -> active.firstOrNull { it.id == id } }
-            val default = requested ?: DefaultAccountResolver.resolve(active, defaultId, lastUsedId)
+            // A prefilled amount is worth its currency: the chain runs on the
+            // accounts holding it first.
+            val holding = active.filter {
+                route.initialCurrencyCode == null || it.currency.currencyCode == route.initialCurrencyCode
+            }
+            val default = requested
+                ?: DefaultAccountResolver.resolve(holding.ifEmpty { active }, defaultId, lastUsedId)
             if (default != null) {
                 form.update { if (it.accountId == null) it.copy(accountId = default.id) else it }
             }
@@ -541,7 +547,7 @@ class TransactionEditorViewModel @AssistedInject constructor(
             // known, so it lands here rather than in the initial form; it is
             // part of the baseline, so leaving an untouched prefill asks nothing.
             val digits = default?.currency?.let(MoneyMapper::fractionDigits) ?: DEFAULT_FRACTION_DIGITS
-            route.initialAmountInput?.let { prefill ->
+            route.initialAmountInput?.takeIf { holding.isNotEmpty() }?.let { prefill ->
                 form.update {
                     if (it.amountInput.isEmpty()) {
                         it.copy(amountInput = MoneyInput.sanitize(prefill, digits, allowNegative = false))

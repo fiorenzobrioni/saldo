@@ -24,7 +24,10 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -96,6 +99,7 @@ class UpcomingViewModelTest {
         pending: List<Transaction> = emptyList(),
         accounts: List<AccountWithBalance> = listOf(account(1L)),
         route: UpcomingRoute = UpcomingRoute(),
+        clock: Clock = this.clock,
     ): UpcomingViewModel {
         every { transactionRepository.observeTransactionsFrom(any()) } returns flowOf(future)
         every { transactionRepository.observePendingTransactions() } returns flowOf(pending)
@@ -360,5 +364,25 @@ class UpcomingViewModelTest {
 
         coVerify { transactionRepository.delete(any()) }
         assertEquals(7L, deleted.captured.id)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `left open across midnight the list moves on to the new day`() = runTest {
+        // Ten minutes to midnight in Rome, then the clock follows the test's time.
+        val start = Instant.parse("2026-07-09T21:50:00Z")
+        val ticking = object : Clock() {
+            override fun getZone(): ZoneId = this@UpcomingViewModelTest.zone
+            override fun withZone(zone: ZoneId): Clock = this
+            override fun instant(): Instant = start.plusMillis(testScheduler.currentTime)
+        }
+        val viewModel = viewModel(clock = ticking)
+
+        viewModel.uiState.test {
+            assertEquals(LocalDate.of(2026, 7, 9), awaitLoaded().today)
+            advanceTimeBy(15.minutes)
+            assertEquals(LocalDate.of(2026, 7, 10), expectMostRecentItem().today)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

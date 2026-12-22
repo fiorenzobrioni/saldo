@@ -44,7 +44,7 @@ La schermata è di sola lettura: usa i tassi già scaricati e non ne scarica di 
 
 ## Quando una valuta resta fuori
 
-Se una valuta non è nel paniere BCE, l'app non ha un tasso per convertirla: quei movimenti restano fuori dai totali e una riga informativa lo dichiara, senza inventare una cifra. Nelle statistiche gli importi in altre valute hanno anche un drill-down dedicato, così li puoi vedere per quello che sono.
+Se una valuta non è nel paniere BCE, l'app non ha un tasso per convertirla: quei movimenti restano fuori dai totali e una riga informativa lo dichiara, senza inventare una cifra. Nelle statistiche gli importi in altre valute hanno anche un drill-down dedicato, così li puoi vedere per quello che sono. Toccando una categoria, un conto o un mese, l'elenco comprende i movimenti convertiti e il suo totale, segnato con "≈", è la cifra che hai toccato.
 
 ## Cosa non fa
 

@@ -194,6 +194,40 @@ class TransactionCsvAnalyzerTest {
     }
 
     @Test
+    fun `of two accounts with one name the row's currency picks`() {
+        val usd = Currency.getInstance("USD")
+        val accounts = listOf(checking, checking.copy(id = 9L, currency = usd))
+        val analysis = analyze(listOf(row(currency = "EUR"), row(currency = "USD")), context(accounts = accounts))
+
+        assertEquals(listOf(eur, usd), analysis.importable.map { it.movement.currency })
+    }
+
+    @Test
+    fun `a new category serves every side of the ledger that uses it`() {
+        val analysis = analyze(
+            listOf(
+                row(description = "a", category = "Books"),
+                row(description = "b", type = "Income", amount = "5", category = "Books"),
+                row(description = "c", type = "Income", amount = "5", category = "Shoes", refund = "yes"),
+            ),
+        )
+
+        assertEquals(
+            mapOf("Books" to CategoryType.BOTH, "Shoes" to CategoryType.EXPENSE),
+            analysis.newCategories.associate { it.name to it.type },
+        )
+    }
+
+    @Test
+    fun `a received amount out of range is an error of its row, not of the import`() {
+        val analysis = analyze(
+            listOf(row(type = "Transfer", toAccount = "Savings", receivedAmount = "99999999999999999999")),
+        )
+        val invalid = analysis.rows.single() as RowOutcome.Invalid
+        assertTrue(RowErrorCode.AMOUNT_OUT_OF_RANGE in invalid.errors)
+    }
+
+    @Test
     fun `an unknown account is an error when creation is off`() {
         val analysis = analyze(
             listOf(row(account = "Wallet")),
@@ -209,6 +243,35 @@ class TransactionCsvAnalyzerTest {
         val analysis = analyze(listOf(row(account = "Checking", currency = "USD")))
         val invalid = analysis.rows.single() as RowOutcome.Invalid
         assertTrue(RowErrorCode.ACCOUNT_CURRENCY_MISMATCH in invalid.errors)
+    }
+
+    @Test
+    fun `a new account holds the currency of its first row and no other`() {
+        val analysis = analyze(
+            listOf(
+                row(description = "a", account = "Wallet", currency = "USD"),
+                row(description = "b", account = "wallet", currency = "EUR"),
+                // No currency of its own: it takes the account's, like on an existing one.
+                row(description = "c", account = "Wallet", currency = ""),
+                row(
+                    description = "d", type = "Transfer", toAccount = "Wallet",
+                    receivedAmount = "10,00", receivedCurrency = "EUR",
+                ),
+            ),
+        )
+
+        assertEquals(listOf("USD"), analysis.newAccounts.map { it.currency.currencyCode })
+        assertEquals(listOf("USD", "USD"), analysis.importable.map { it.movement.currency.currencyCode })
+        val invalid = analysis.rows.filterIsInstance<RowOutcome.Invalid>()
+        assertEquals(2, invalid.size)
+        assertTrue(invalid.all { RowErrorCode.ACCOUNT_CURRENCY_MISMATCH in it.errors })
+    }
+
+    @Test
+    fun `an expense with the minus after the currency symbol stays an expense`() {
+        val movement = analyze(listOf(row(type = "", amount = "€ -50,00"))).importable.single().movement
+        assertEquals(TransactionType.EXPENSE, movement.type)
+        assertEquals(0, movement.amount.compareTo(BigDecimal("-50.00")))
     }
 
     @Test

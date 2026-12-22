@@ -274,7 +274,10 @@ class AccountDetailViewModel @AssistedInject constructor(
             val movementCount = transactionRepository.countForAccount(account.id)
             val ruleCount = recurringRuleRepository.countForAccount(account.id)
             dialog.value = if (movementCount == 0 && ruleCount == 0) {
-                AccountsDialog.ConfirmDelete(account)
+                val linkedCards = accountRepository.observeAccounts().first()
+                    .filter { it.creditCard?.linkedAccountId == account.id }
+                    .map { it.name }
+                AccountsDialog.ConfirmDelete(account, linkedCards)
             } else {
                 AccountsDialog.ArchiveInstead(account, movementCount, ruleCount)
             }
@@ -295,7 +298,8 @@ class AccountDetailViewModel @AssistedInject constructor(
         val item = uiState.value.item ?: return
         dialog.value = AccountsDialog.AdjustBalance(
             account = item.account,
-            currentBalance = item.balance,
+            // What the use case compares too: the balance the bank shows today.
+            currentBalance = item.balanceAsOfToday ?: item.balance,
         )
     }
 

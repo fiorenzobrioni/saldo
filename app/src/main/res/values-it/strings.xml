@@ -154,7 +154,7 @@
     </plurals>
     <string name="account_loan_paid_off">Prestito estinto: archivia il conto per conservarne lo storico</string>
     <string name="accounts_adjust_title">Rettifica saldo</string>
-    <string name="accounts_adjust_current">Saldo attuale: %1$s</string>
+    <string name="accounts_adjust_current">Saldo ad oggi: %1$s</string>
     <string name="accounts_adjust_real_balance">Saldo reale</string>
     <string name="accounts_adjust_preview">Verrà registrata una rettifica di %1$s</string>
     <string name="accounts_adjust_no_change">Il saldo è già corretto</string>
@@ -163,6 +163,7 @@
     <string name="accounts_delete_body">"%1$s" non ha movimenti e verrà eliminato definitivamente.</string>
     <string name="accounts_cannot_delete_title">Impossibile eliminare</string>
     <string name="category_delete_budget_note">Verrà eliminato anche il suo budget.</string>
+    <string name="accounts_delete_linked_cards">È il conto su cui si paga l\'estratto conto di %1$s: quella carta resterà senza conto collegato.</string>
     <plurals name="accounts_cannot_delete_body">
         <item quantity="one">"%1$s" ha %2$d movimento. Eliminandolo perderesti lo storico: archivialo invece.</item>
         <item quantity="many">"%1$s" ha %2$d movimenti. Eliminandolo perderesti lo storico: archivialo invece.</item>
@@ -180,7 +181,7 @@
     <string name="account_editor_name_error">Inserisci un nome</string>
     <string name="account_editor_section_type">Tipo</string>
     <string name="account_editor_currency">Valuta</string>
-    <string name="account_editor_currency_locked">Non modificabile: il conto ha già dei movimenti</string>
+    <string name="account_editor_currency_locked">Non modificabile: il conto ha già movimenti, ricorrenze o un obiettivo</string>
     <string name="account_editor_conversion_on_banner">Il saldo di questo conto entrerà nei totali come controvalore in %1$s, stimato con i tassi BCE (indicato con ≈). I tassi vengono scaricati da internet; puoi disattivare la conversione nelle Impostazioni.</string>
     <string name="account_editor_conversion_off_banner">La conversione automatica è disattivata: questo conto resterà fuori dai totali in %1$s. Puoi attivarla nelle Impostazioni.</string>
     <string name="account_editor_initial_balance">Saldo iniziale</string>
@@ -315,9 +316,9 @@
     <string name="transactions_delete_impact_recompute">I saldi cambieranno di</string>
     <string name="transactions_delete_impact_preserve">I saldi correnti restano invariati.</string>
     <plurals name="transactions_delete_carryover_note">
-        <item quantity="one">Verrà creata una rettifica di riporto per %1$d conto.</item>
-        <item quantity="many">Verranno create rettifiche di riporto per %1$d conti.</item>
-        <item quantity="other">Verranno create rettifiche di riporto per %1$d conti.</item>
+        <item quantity="one">Il riporto sarà registrato come rettifica su %1$d conto.</item>
+        <item quantity="many">Il riporto sarà registrato come rettifica su %1$d conti.</item>
+        <item quantity="other">Il riporto sarà registrato come rettifica su %1$d conti.</item>
     </plurals>
     <string name="transactions_delete_export_first">Esporta prima di eliminare</string>
     <string name="transactions_delete_confirm">Elimina</string>
@@ -456,6 +457,17 @@
         <item quantity="one">"%1$s" etichetta %2$d movimento. Spostalo in un\'altra categoria prima di eliminare.</item>
         <item quantity="many">"%1$s" etichetta %2$d movimenti. Spostali in un\'altra categoria prima di eliminare.</item>
         <item quantity="other">"%1$s" etichetta %2$d movimenti. Spostali in un\'altra categoria prima di eliminare.</item>
+    </plurals>
+    <plurals name="category_delete_uncategorize_rules_body">
+        <item quantity="one">"%1$s" è usata da %2$d movimento ricorrente, che resterà senza categoria.</item>
+        <item quantity="many">"%1$s" è usata da %2$d movimenti ricorrenti, che resteranno senza categoria.</item>
+        <item quantity="other">"%1$s" è usata da %2$d movimenti ricorrenti, che resteranno senza categoria.</item>
+    </plurals>
+    <string name="category_reassign_rules_title">Riassegna i movimenti ricorrenti</string>
+    <plurals name="category_reassign_rules_body">
+        <item quantity="one">"%1$s" è usata da %2$d movimento ricorrente. Spostalo in un\'altra categoria prima di eliminare.</item>
+        <item quantity="many">"%1$s" è usata da %2$d movimenti ricorrenti. Spostali in un\'altra categoria prima di eliminare.</item>
+        <item quantity="other">"%1$s" è usata da %2$d movimenti ricorrenti. Spostali in un\'altra categoria prima di eliminare.</item>
     </plurals>
     <string name="category_reassign_target">Sposta in</string>
     <string name="category_reassign_confirm">Riassegna ed elimina</string>
@@ -1584,6 +1596,7 @@
     <string name="widget_words_can_spend_plain">Puoi ancora spendere %1$s.</string>
     <string name="widget_words_can_spend_last_day">Puoi ancora spendere %1$s: è l\'ultimo giorno.</string>
     <string name="widget_words_over">Budget superato di %1$s.</string>
+    <string name="widget_words_used_up">Il budget è esaurito.</string>
     <string name="widget_words_used">Hai usato il %1$d%% del budget.</string>
     <string name="widget_words_over_hidden">Il budget è superato.</string>
     <string name="widget_words_spent">Questo mese hai speso %1$s.</string>
@@ -1591,6 +1604,7 @@
     <string name="widget_words_quiet">Nessun addebito ricorrente in arrivo.</string>
     <string name="widget_words_short_can_spend">Ancora %1$s</string>
     <string name="widget_words_short_over">Oltre di %1$s</string>
+    <string name="widget_words_short_used_up">Budget esaurito</string>
     <string name="widget_words_short_used">%1$d%% del budget</string>
     <string name="widget_words_short_over_hidden">Budget superato</string>
     <string name="widget_words_short_spent">Spesi %1$s</string>

@@ -40,8 +40,8 @@ interface RecurringRuleDao {
     @Query("SELECT * FROM recurring_rules WHERE id = :id")
     suspend fun getById(id: Long): RecurringRuleEntity?
 
-    /** Rules charging the account, for the account deletion guard. */
-    @Query("SELECT COUNT(*) FROM recurring_rules WHERE accountId = :accountId")
+    /** Rules charging the account or transferring into it, for the account deletion guard. */
+    @Query("SELECT COUNT(*) FROM recurring_rules WHERE accountId = :accountId OR transferAccountId = :accountId")
     suspend fun countForAccount(accountId: Long): Int
 
     /**

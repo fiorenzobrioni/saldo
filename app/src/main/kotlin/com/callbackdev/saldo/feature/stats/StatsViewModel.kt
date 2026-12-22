@@ -14,6 +14,7 @@ import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.common.time.midnightTicker
 import com.callbackdev.saldo.core.domain.rates.ConversionState
 import com.callbackdev.saldo.core.domain.rates.ConvertedAggregates
+import com.callbackdev.saldo.core.domain.rates.CurrencyConverter
 import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
@@ -233,7 +234,10 @@ class StatsViewModel @Inject constructor(
         // conversion is off, only the ones without a usable rate when it is
         // on. The rest is converted and declared as an estimate.
         val excludedCount = otherCurrencyCounts
-            .filter { !conversion.active || !conversion.rates.covers(it.currencyCode) }
+            .filter {
+                !conversion.active ||
+                    !CurrencyConverter.canConvert(it.currencyCode, currency.currencyCode, conversion.rates)
+            }
             .sumOf { it.count }
         val convertedCount = otherCurrencyCounts.sumOf { it.count } - excludedCount
         return StatsUiState(

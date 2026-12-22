@@ -3,6 +3,8 @@ package com.callbackdev.saldo.core.domain.usecase
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
+import java.time.Clock
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -13,12 +15,13 @@ import javax.inject.Inject
  * A balance is computed, never stored (ADR 3), so a plain delete lowers it by
  * the deleted net. When [preserveBalances] is set the deletion is paired, in a
  * single atomic write, with one carry-over [com.callbackdev.saldo.core.domain.model.TransactionType.ADJUSTMENT]
- * per affected account (see [CarryOverCalculator]); balances stay put and the
+ * per affected account, two when future movements go too (see [CarryOverCalculator]); balances stay put and the
  * carry-overs, being adjustments, never enter statistics (ADR 8).
  */
 class DeleteFilteredTransactionsUseCase @Inject constructor(
     private val accountRepository: AccountRepository,
     private val transactionRepository: TransactionRepository,
+    private val clock: Clock,
 ) {
 
     /**
@@ -42,6 +45,7 @@ class DeleteFilteredTransactionsUseCase @Inject constructor(
             val carryOvers = CarryOverCalculator.adjustments(
                 transactions = transactions,
                 accountsById = accountsById,
+                today = LocalDate.now(clock),
                 description = carryOverDescription,
             )
             transactionRepository.deleteAndInsert(ids, carryOvers)

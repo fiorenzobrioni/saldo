@@ -214,6 +214,20 @@ class RecurrencesViewModelTest {
     }
 
     @Test
+    fun `the annual projection adds up the charges, not twelve rounded months`() = runTest {
+        val domain = rule(20L, "Dominio", RecurrenceFrequency.ANNUAL, "100.00", LocalDate.of(2026, 7, 20))
+        val viewModel = viewModel(listOf(netflix, domain))
+
+        viewModel.uiState.test {
+            val state = awaitLoaded()
+            // 12.99 + 8.33 a month; 155.88 + 100.00 a year, not 255.84.
+            assertEquals(BigDecimal("21.32"), state.expenses.monthlyTotal)
+            assertEquals(BigDecimal("255.88"), state.expenses.annualProjection)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `a paused rule is listed last, has no next charge and is priced at zero`() = runTest {
         // Netflix would sort first by next charge (7 Jul); paused it sinks below Spotify.
         val pausedNetflix = netflix.copy(isPaused = true)

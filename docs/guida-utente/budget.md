@@ -42,4 +42,4 @@ All'80% e al superamento del limite arriva una notifica, una sola per soglia e p
 
 ## Spendibile oggi
 
-Con un budget complessivo la Dashboard mostra quanto puoi ancora spendere al giorno fino alla fine del suo periodo: il limite, più o meno quanto riportato, meno lo speso, i movimenti da confermare, quelli già datati più avanti nel periodo e le ricorrenze a importo fisso ancora da arrivare. Toccando la card il calcolo si apre voce per voce.
+Con un budget complessivo la Dashboard mostra quanto puoi ancora spendere al giorno fino alla fine del suo periodo: il limite, più o meno quanto riportato, meno lo speso, i movimenti da confermare, quelli già datati più avanti nel periodo e le ricorrenze a importo fisso ancora da arrivare. Con il riporto acceso contano anche i movimenti da confermare dei periodi già chiusi, perché una volta confermati riducono quanto riportato. Toccando la card il calcolo si apre voce per voce.

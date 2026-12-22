@@ -411,4 +411,16 @@ class QuickEntryViewModelTest {
     private companion object {
         const val SAVED_ID = 42L
     }
+
+    @Test
+    fun `an account archived or deleted since the widget drew it falls back to the default`() = runTest {
+        val route = QuickEntryRoute(TransactionType.EXPENSE, groceries.id, checking.id)
+        listOf(listOf(account(1L, archived = true), cash), listOf(cash)).forEach { accounts ->
+            viewModel(route = route, accounts = accounts, defaultAccountId = 2L).uiState.test {
+                val state = expectMostRecentItem()
+                assertEquals(cash.id, state.account?.account?.id)
+                assertEquals(listOf(cash.id), state.accounts.map { it.account.id })
+            }
+        }
+    }
 }

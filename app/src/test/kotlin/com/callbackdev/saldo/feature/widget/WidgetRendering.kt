@@ -96,12 +96,14 @@ internal object WidgetRendering {
      * A month as the month widgets read it: mid-October, an overall budget of
      * 1,500 with 960 spent and 410 still safe to spend, and the gym renewing on
      * Friday. [amounts] false is the app lock on; [budget] false is a reader
-     * with no monthly budget.
+     * with no monthly budget; [usedUp] is a period whose limit the carry-over
+     * brought to zero, with nothing spent.
      */
     fun monthData(
         amounts: Boolean = true,
         budget: Boolean = true,
         over: Boolean = false,
+        usedUp: Boolean = false,
         ready: Boolean = true,
         nextName: String = "Gym",
         period: BudgetPeriod = BudgetPeriod.calendarMonthOf(LocalDate.of(2026, 10, 16)),
@@ -111,6 +113,16 @@ internal object WidgetRendering {
         hasAccounts = ready,
         budget = if (!budget) {
             null
+        } else if (usedUp) {
+            MonthBudget(
+                period = period,
+                limit = BigDecimal("0.00"),
+                spent = BigDecimal("0.00"),
+                fraction = 1f,
+                level = BudgetLevel.WARNING,
+                safeToSpend = BigDecimal("0.00"),
+                perDay = null,
+            )
         } else if (over) {
             MonthBudget(
                 period = period,

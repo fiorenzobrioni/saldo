@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.callbackdev.saldo.core.database.entity.AccountEntity
 import com.callbackdev.saldo.core.database.relation.AccountBalanceAsOfRow
@@ -48,6 +49,17 @@ interface AccountDao {
 
     @Delete
     suspend fun delete(account: AccountEntity)
+
+    /** Forgets [accountId] as the account paying the statements of any card. */
+    @Query("UPDATE accounts SET linkedAccountId = NULL WHERE linkedAccountId = :accountId")
+    suspend fun unlinkFromCards(accountId: Long)
+
+    /** The link is a plain column, not a foreign key: it is cleared by hand, or it would point at nothing. */
+    @Transaction
+    suspend fun deleteAndUnlink(account: AccountEntity) {
+        unlinkFromCards(account.id)
+        delete(account)
+    }
 
     @Query("SELECT * FROM accounts ORDER BY sortOrder ASC, id ASC")
     fun observeAll(): Flow<List<AccountEntity>>

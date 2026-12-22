@@ -99,6 +99,14 @@ class MonthWidgetDataTest {
         assertEquals(MonthWords.Over(BigDecimal("162.40")), words)
     }
 
+    /** A period that starts with nothing to spend, or one spent to the cent: used up, not over by 0.00. */
+    @Test
+    fun `with exactly nothing left, the sentence says the budget is used up`() {
+        val data = WidgetRendering.monthData(usedUp = true)
+        assertEquals(MonthWords.UsedUp, monthWords(data, showAmounts = true))
+        assertEquals(MonthWords.UsedPercent(100), monthWords(data, showAmounts = false))
+    }
+
     @Test
     fun `the app lock hides every figure, whatever the card's switch says`() {
         assertEquals(MonthWords.UsedPercent(64), monthWords(WidgetRendering.monthData(amounts = false), showAmounts = true))

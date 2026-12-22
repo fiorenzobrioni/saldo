@@ -63,7 +63,8 @@ data class AccountsUiState(
 sealed interface AccountsDialog {
 
     /**
-     * Balance adjustment: the user types the real balance, [delta] is the
+     * Balance adjustment: the user types the real balance, compared with
+     * [currentBalance] (as of today, future movements out); [delta] is the
      * resulting adjustment (null while the input does not parse).
      */
     data class AdjustBalance(
@@ -74,7 +75,11 @@ sealed interface AccountsDialog {
     ) : AccountsDialog
 
     /** The account has no movements: deletion is allowed after confirmation. */
-    data class ConfirmDelete(val account: Account) : AccountsDialog
+    data class ConfirmDelete(
+        val account: Account,
+        /** Names of the cards whose statements this account pays: they lose the link. */
+        val linkedCards: List<String> = emptyList(),
+    ) : AccountsDialog
 
     /**
      * The account has movements or recurring rules: deletion is refused,

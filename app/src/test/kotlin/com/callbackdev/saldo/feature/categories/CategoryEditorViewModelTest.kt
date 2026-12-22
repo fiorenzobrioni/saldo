@@ -3,16 +3,22 @@ package com.callbackdev.saldo.feature.categories
 import app.cash.turbine.test
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategoryType
+import com.callbackdev.saldo.core.domain.model.RecurrenceFrequency
+import com.callbackdev.saldo.core.domain.model.RecurringRule
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.repository.BudgetRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
+import com.callbackdev.saldo.core.domain.repository.RecurringRuleRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.navigation.CategoryEditorRoute
 import com.callbackdev.saldo.testing.MainDispatcherExtension
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import java.time.LocalDate
+import java.util.Currency
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -29,6 +35,9 @@ class CategoryEditorViewModelTest {
     private val transactionRepository = mockk<TransactionRepository>()
     private val budgetRepository = mockk<BudgetRepository> {
         coEvery { getBudgets() } returns emptyList()
+    }
+    private val recurringRuleRepository = mockk<RecurringRuleRepository> {
+        every { observeRules() } returns flowOf(emptyList())
     }
 
     private fun category(
@@ -53,7 +62,13 @@ class CategoryEditorViewModelTest {
         // about the reassignment filter override it.
         coEvery { transactionRepository.transactionTypesForCategory(any()) } returns
             setOf(TransactionType.EXPENSE)
-        return CategoryEditorViewModel(route, categoryRepository, transactionRepository, budgetRepository)
+        return CategoryEditorViewModel(
+            route,
+            categoryRepository,
+            transactionRepository,
+            budgetRepository,
+            recurringRuleRepository,
+        )
     }
 
     @Test
@@ -310,5 +325,31 @@ class CategoryEditorViewModelTest {
         viewModel.confirmDelete()
 
         coVerify { categoryRepository.delete(existing) }
+    }
+
+    @Test
+    fun `a category only a recurring rule uses is reassigned, to one the rule can carry`() = runTest {
+        val self = category(5L, CategoryType.EXPENSE)
+        val groceries = category(11L, CategoryType.EXPENSE, name = "Groceries")
+        val salary = category(12L, CategoryType.INCOME, name = "Salary")
+        coEvery { categoryRepository.getCategory(5L) } returns self
+        coEvery { transactionRepository.countForCategory(5L) } returns 0
+        coEvery { categoryRepository.observeCategories() } returns flowOf(listOf(self, groceries, salary))
+        fun rule(categoryId: Long) = RecurringRule(
+            name = "Rent", type = TransactionType.EXPENSE, currency = Currency.getInstance("EUR"), accountId = 1L,
+            frequency = RecurrenceFrequency.MONTHLY, startDate = LocalDate.of(2026, 8, 1), categoryId = categoryId,
+        )
+        every { recurringRuleRepository.observeRules() } returns flowOf(listOf(rule(5L), rule(11L)))
+        val viewModel = viewModel(CategoryEditorRoute(categoryId = 5L))
+        coEvery { transactionRepository.transactionTypesForCategory(5L) } returns emptySet()
+
+        viewModel.requestDelete()
+
+        val dialog = viewModel.uiState.value.deleteDialog as CategoryDeleteDialog.Reassign
+        assertEquals(0, dialog.movementCount)
+        assertEquals(1, dialog.ruleCount)
+        assertEquals(listOf(11L), dialog.candidates.map { it.id })
+        viewModel.confirmDelete()
+        coVerify { categoryRepository.deleteWithReassignment(self, 11L) }
     }
 }

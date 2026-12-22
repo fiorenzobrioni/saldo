@@ -107,7 +107,9 @@ class QuickAddWidgetConfigViewModel @Inject constructor(
     fun onTypeSelected(type: TransactionType) {
         // Pinned categories belong to the previous type's set and would resolve
         // to nothing after the switch, so the grid goes back to adaptive.
-        config.update { it.copy(type = type, pinnedCategoryIds = emptyList()) }
+        // The home-screen selector's last choice goes too: left there, it would
+        // keep winning over the start picked here.
+        config.update { it.copy(type = type, currentType = null, pinnedCategoryIds = emptyList()) }
     }
 
     fun onShowAppShortcutChanged(show: Boolean) {
@@ -132,11 +134,6 @@ class QuickAddWidgetConfigViewModel @Inject constructor(
         config.update { it.copy(buttons = buttons) }
     }
 
-    /**
-     * The card's ground, colour and opacity, from the settings' background
-     * group: only those three fields are taken, so a stale copy of the rest of
-     * the configuration can never undo a choice made in another group.
-     */
     fun onOpacityDragged(pct: Int) {
         opacityDrag.value = pct.coerceIn(0, FullOpacity)
     }
@@ -158,11 +155,18 @@ class QuickAddWidgetConfigViewModel @Inject constructor(
         config.update { QuickAddWidgetConfig(accountId = it.accountId) }
     }
 
+    /**
+     * The card's ground, colour, finish and opacity, from the settings'
+     * background group: only those four fields are taken, so a stale copy of
+     * the rest of the configuration can never undo a choice made in another
+     * group.
+     */
     fun onLookChanged(look: QuickAddWidgetConfig) {
         config.update {
             it.copy(
                 background = look.background,
                 cardColor = look.cardColor,
+                finish = look.finish,
                 opacityPct = look.opacityPct.coerceIn(0, FullOpacity),
             )
         }

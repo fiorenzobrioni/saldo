@@ -6,6 +6,8 @@ import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.domain.model.RecurrenceFrequency
 import com.callbackdev.saldo.core.domain.model.RecurrenceMode
 import com.callbackdev.saldo.core.domain.model.TransactionType
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Currency
 
 /**
@@ -33,6 +35,7 @@ internal fun BackupData.validatePayload() {
         account.paymentDueDay?.let {
             require(it in DAY_OF_MONTH_RANGE) { "Account ${account.id} has an invalid payment day" }
         }
+        requireReadableDays("Account ${account.id}", account.lastSettledClosingEpochDay)
     }
     categories.forEach { category -> CategoryType.valueOf(category.type) }
     recurringRules.forEach { rule ->
@@ -40,11 +43,31 @@ internal fun BackupData.validatePayload() {
         RecurrenceFrequency.valueOf(rule.frequency)
         RecurrenceMode.valueOf(rule.mode)
         requireKnownCurrency(rule.currency)
+        rule.transferCurrency?.let(::requireKnownCurrency)
+        rule.dayOfReference?.let {
+            require(it in DAY_OF_MONTH_RANGE) { "Rule ${rule.id} has an invalid day of the month" }
+        }
+        requireReadableDays(
+            "Rule ${rule.id}",
+            rule.startDateEpochDay,
+            rule.endDateEpochDay,
+            rule.lastGeneratedEpochDay,
+            rule.lastReminderEpochDay,
+        )
     }
     transactions.forEach { transaction ->
         val type = TransactionType.valueOf(transaction.type)
         requireKnownCurrency(transaction.currency)
         transaction.transferCurrency?.let(::requireKnownCurrency)
+        require(transaction.zoneOffsetSeconds in ZONE_OFFSET_SECONDS) {
+            "Transaction ${transaction.id} has an invalid zone offset"
+        }
+        requireReadableDays(
+            "Transaction ${transaction.id}",
+            Math.floorDiv(transaction.timestampEpochMilli, MILLIS_PER_DAY),
+            transaction.recurringOccurrenceEpochDay,
+            transaction.lastReminderEpochDay,
+        )
         if (type == TransactionType.TRANSFER) {
             require(transaction.transferAccountId != null && transaction.transferAmountMinor != null) {
                 "Transfer ${transaction.id} is missing its destination account or amount"
@@ -58,14 +81,17 @@ internal fun BackupData.validatePayload() {
         }
         // The carry-over is worked out period by period from this day on: a
         // day out of any real ledger would make that walk endless.
-        budget.carryOverSinceEpochDay?.let {
-            require(it >= 0L) { "Budget ${budget.id} has an invalid carry-over start" }
-        }
+        requireRealDay(budget.carryOverSinceEpochDay) { "Budget ${budget.id} has an invalid carry-over start" }
+        requireRealDay(budget.lastNotified80EpochDay) { "Budget ${budget.id} has an invalid 80% watermark" }
+        requireRealDay(budget.lastNotified100EpochDay) { "Budget ${budget.id} has an invalid 100% watermark" }
     }
     require(budgets.count { it.categoryId == null } <= 1) {
         "More than one overall budget"
     }
-    savingsGoals.forEach { goal -> requireKnownCurrency(goal.currency) }
+    savingsGoals.forEach { goal ->
+        requireKnownCurrency(goal.currency)
+        requireReadableDays("Savings goal ${goal.id}", goal.targetDateEpochDay)
+    }
     require(savingsGoals.map { it.accountId }.toSet().size == savingsGoals.size) {
         "More than one savings goal per account"
     }
@@ -74,6 +100,30 @@ internal fun BackupData.validatePayload() {
 private fun requireKnownCurrency(code: String) {
     Currency.getInstance(code)
 }
+
+/**
+ * Days both `LocalDate` and SQLite's date functions can read back; null is a
+ * day not set. Wide on purpose, before 1970 included: an old movement is data.
+ */
+private fun requireReadableDays(owner: String, vararg epochDays: Long?) {
+    require(epochDays.all { it == null || it in READABLE_EPOCH_DAYS }) { "$owner has an unreadable date" }
+}
+
+/** Years 1 to 9999: what `strftime` answers with a month, never with NULL. */
+private val READABLE_EPOCH_DAYS = LocalDate.of(1, 1, 1).toEpochDay()..LocalDate.of(9999, 12, 31).toEpochDay()
+
+private const val MILLIS_PER_DAY = 86_400_000L
+
+/** What `ZoneOffset` accepts: 18 hours on either side of UTC. */
+private val ZONE_OFFSET_SECONDS = ZoneOffset.MIN.totalSeconds..ZoneOffset.MAX.totalSeconds
+
+/** A day `LocalDate.ofEpochDay` can read back, and one a ledger can hold; null is a day not set. */
+private fun requireRealDay(epochDay: Long?, message: () -> String) {
+    require(epochDay == null || epochDay in REAL_EPOCH_DAYS, message)
+}
+
+/** From 1970 to the end of the year 9999. */
+private val REAL_EPOCH_DAYS = 0L..LocalDate.of(9999, 12, 31).toEpochDay()
 
 /** Valid day-of-month values for the credit card cycle configuration. */
 private const val MAX_DAY_OF_MONTH = 31

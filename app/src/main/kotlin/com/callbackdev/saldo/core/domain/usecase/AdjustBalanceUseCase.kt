@@ -5,6 +5,7 @@ import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -15,6 +16,9 @@ import javax.inject.Inject
  * Aligns an account's computed balance with the real-world balance typed by
  * the user, recording a single [TransactionType.ADJUSTMENT] movement that
  * carries the difference.
+ *
+ * The balance compared is the one as of today: the real one the user reads at
+ * the bank knows nothing of the movements already booked for a later date.
  *
  * Adjustments never pollute statistics: they are excluded at query level
  * (PLANNING ADR 8). If the typed balance already matches the computed one,
@@ -27,8 +31,12 @@ class AdjustBalanceUseCase @Inject constructor(
 ) {
 
     suspend operator fun invoke(accountId: Long, realBalance: BigDecimal): Result {
-        val account = accountRepository.getAccount(accountId) ?: return Result.AccountNotFound
-        val currentBalance = accountRepository.observeAccountBalance(accountId).first()
+        val tomorrow = LocalDate.now(clock).plusDays(1).toEpochDay()
+        val item = accountRepository.observeAccountsWithBalanceAsOfToday(tomorrow).first()
+            .firstOrNull { it.account.id == accountId }
+            ?: return Result.AccountNotFound
+        val account = item.account
+        val currentBalance = item.balanceAsOfToday ?: item.balance
         val scale = MoneyMapper.fractionDigits(account.currency)
         val delta = realBalance
             .setScale(scale, RoundingMode.HALF_UP)

@@ -115,5 +115,5 @@ class RoomAccountRepository @Inject constructor(
     override suspend fun updateSettlementWatermark(accountId: Long, closing: LocalDate) =
         accountDao.updateSettlementWatermark(accountId, closing.toEpochDay())
 
-    override suspend fun delete(account: Account) = accountDao.delete(account.toEntity())
+    override suspend fun delete(account: Account) = accountDao.deleteAndUnlink(account.toEntity())
 }

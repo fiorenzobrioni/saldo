@@ -445,6 +445,7 @@ private class MonthText(
         }
 
         is MonthWords.Over -> string(R.string.widget_words_over, money(words.amount))
+        MonthWords.UsedUp -> string(R.string.widget_words_used_up)
         is MonthWords.UsedPercent -> string(R.string.widget_words_used, words.percent)
         MonthWords.OverHidden -> string(R.string.widget_words_over_hidden)
         is MonthWords.Spent -> string(R.string.widget_words_spent, money(words.amount))
@@ -457,6 +458,7 @@ private class MonthText(
     fun short(words: MonthWords): String = when (words) {
         is MonthWords.CanSpend -> string(R.string.widget_words_short_can_spend, money(words.amount))
         is MonthWords.Over -> string(R.string.widget_words_short_over, money(words.amount))
+        MonthWords.UsedUp -> string(R.string.widget_words_short_used_up)
         is MonthWords.UsedPercent -> string(R.string.widget_words_short_used, words.percent)
         MonthWords.OverHidden -> string(R.string.widget_words_short_over_hidden)
         is MonthWords.Spent -> string(R.string.widget_words_short_spent, money(words.amount))

@@ -33,8 +33,13 @@ class ObserveDueStatementsUseCase @Inject constructor(
     operator fun invoke(): Flow<List<DueStatement>> =
         accountRepository.observeAccountsWithBalance().mapLatest { items ->
             val today = LocalDate.now(clock)
+            val currencyById = items.associate { it.account.id to it.account.currency }
             items.map { it.account }
                 .filter { it.awaitsManualStatement() }
+                // Only what the settlement would accept: offering to pay from
+                // an account that is gone (or in another currency) is a button
+                // that does nothing.
+                .filter { currencyById[it.creditCard?.linkedAccountId] == it.currency }
                 .flatMap { card -> card.dueStatements(today) }
         }
 

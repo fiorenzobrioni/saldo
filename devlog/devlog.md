@@ -14,6 +14,122 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-22 - I casi minori della review (2.4.13)
+
+**Fatto:** verificati i casi minori annotati rileggendo il codice alla 2.4.9 e corretti quelli confermati.
+
+- **Categoria usata solo da una ricorrenza**: eliminarla propone la riassegnazione, come per i movimenti. Prima la ricorrenza la perdeva senza avviso.
+- **Conto collegato a una carta**: eliminandolo il collegamento si azzera e la conferma nomina la carta. "Paga estratto conto" compare solo se il pagamento può andare a buon fine.
+- **Ripristino di un backup**: azzera l'esito della ricerca ricorrenze, che parlava dei movimenti sostituiti.
+- **Proiezione annuale delle ricorrenze**: somma gli addebiti dell'anno e non dodici mesi già arrotondati. 100,00 € l'anno non diventano 99,96.
+- **"Segna come restituito"**: apre un conto nella valuta della posizione; se non ce n'è uno, l'importo resta da scrivere.
+- **Aggiunta rapida**: "0.500" e "1234.567" non sono più letti come migliaia. Se il conto del widget è stato archiviato o eliminato, si apre su quello predefinito.
+- **Tassi di cambio** su una base di poco valore (yen, rupia): il valore tiene quattro cifre significative e la variazione si calcola prima di arrotondare.
+- **In arrivo**: a mezzanotte passa al giorno nuovo anche se la schermata resta aperta.
+- **Import CSV**: fra due conti omonimi sceglie quello nella valuta della riga, fra due categorie omonime quella adatta al tipo. Una categoria nuova usata da spese ed entrate nasce di tipo "Entrambi". Un importo ricevuto fuori scala scarta la sua riga invece di far fallire tutta la scrittura.
+- **Ispezione di un backup**: un `format` o una `version` di forma sbagliata danno il messaggio giusto invece di un errore generico.
+
+**Decisioni:** il recap mensile, che non converte le valute estere, resta com'è ed è in «Bug conosciuti» fra le cose da decidere: portarci la conversione tocca cinque query e ogni sua pagina. Se una categoria omonima esiste ma è dell'altro tipo, l'import la usa comunque: il tipo di una categoria si può cambiare dopo averla usata, e un file esportato dall'app deve rientrare com'era.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1250 test di cui 14 saltati. Controprova: rimessi i difetti nel codice, fallisce il test di ognuno e nessun altro. La scrittura dell'import CSV, che non aveva test, ne ha tre. Non provato su telefono.
+
+**Prossimo:** decidere sul recap. Resta aperta la verifica su telefono della Fase 24.
+
+---
+
+## 2026-12-22 - Convertiti e non conteggiati, e l'euro che non è la valuta principale (2.4.12)
+
+**Fatto:**
+
+- Le due righe delle Statistiche sulle altre valute aprono ognuna i propri movimenti: "convertiti" solo quelli, "non conteggiati" solo quelli rimasti fuori. Prima aprivano lo stesso elenco. Nella route `otherCurrenciesOnly` lascia il posto a `StatsCurrencies`.
+- Con una valuta principale diversa dall'euro, le spese in euro erano convertite nella cifra e dichiarate "non conteggiate", e la previsione di fine mese saltava i conti in euro. Difetto trovato lavorando al primo.
+
+**Decisioni:** "si può convertire" si decideva cercando i tassi della valuta di partenza, ma l'euro non ne ha: è la base di ogni quotazione BCE. La domanda ora ha un posto solo, `CurrencyConverter.canConvert`, che guarda entrambe le valute; un test verifica che risponda sì esattamente quando la conversione dà una cifra.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1231 test di cui 14 saltati. `lintAnalyzeDebugAndroidTest` è andato di nuovo nel crash interno già annotato; rilanciato, passa. Non provato su telefono.
+
+**Prossimo:** «Bug conosciuti» è vuoto. Resta aperta la verifica su telefono della Fase 24.
+
+---
+
+## 2026-12-22 - L'elenco aperto dalle Statistiche comprende i movimenti convertiti (2.4.11)
+
+**Fatto:** con la conversione attiva, l'elenco aperto da una categoria, da un conto o da un mese comprende i movimenti in valuta estera che la cifra toccata conta. Prima li ometteva, e un conto in valuta estera si apriva vuoto. Fuori restano quelli senza un tasso, come nella cifra.
+
+**Decisioni:** il totale dell'elenco è uno solo, nella valuta principale e segnato con "≈" se contiene stime. Converte la somma di ogni giorno, come le Statistiche, e non un movimento alla volta: gli arrotondamenti altrimenti lo allontanerebbero di qualche centesimo. L'elenco "Altre valute" e quello dei Movimenti tengono ogni valuta per conto suo.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1228 test di cui 14 saltati. Un test confronta il totale dell'elenco con la cifra calcolata dalle Statistiche, su importi scelti perché l'arrotondamento per movimento darebbe un centesimo in più. Non provato su telefono.
+
+**Prossimo:** in «Bug conosciuti» c'è una voce nuova sulla riga dei movimenti non conteggiati. Resta aperta la verifica su telefono della Fase 24.
+
+---
+
+## 2026-12-22 - I quindici bug della review (2.4.10)
+
+**Fatto:** corretti i quindici bug trovati rileggendo il codice alla 2.4.9, ognuno con i suoi test.
+
+- **Rettifica del saldo**: confronta il saldo reale con quello ad oggi, nel dialogo come nel caso d'uso. I movimenti futuri restano fuori.
+- **"Elimina e mantieni i saldi"**: i movimenti futuri hanno un riporto a parte, alla loro ultima data. Con uno solo il saldo di oggi si spostava fino a quel giorno.
+- **Tassi**: la tabella carica anche la valuta principale scelta a mano e le valute dei budget.
+- **Card Obiettivi**: il totale converte gli obiettivi in valuta estera. Il calcolo è uno solo (`SavingsGoalsTotals`), usato anche dalla schermata Obiettivi.
+- **Previsione di fine mese**: conta solo le regole dei conti che entrano nel totale.
+- **Valuta di un conto**: bloccata anche da una regola ricorrente o da un obiettivo.
+- **Prestiti**: la prossima rata salta quella già registrata oggi.
+- **Import CSV**: il meno vale prima o dopo le cifre e il simbolo, trattino tipografico compreso; un conto nuovo ha la valuta della prima riga che lo nomina, e le altre valute sono righe scartate.
+- **Backup**: esporta e ripristina le card Ricorrenze e Confronto mese e l'espansione del confronto.
+- **Widget "Aggiunta rapida"**: la finitura si salva, "Parte da" vince sull'ultima scelta fatta dal widget. L'anteprima di tutti i widget segue subito la finitura.
+- **Eliminazione di un conto**: la guardia conta anche le regole che ci trasferiscono denaro.
+- **Storico BCE**: il download parte sette giorni prima del movimento più vecchio, così un fine settimana o un festivo non sembra uno storico incompleto.
+- **Filtri dei Movimenti**: una categoria o un conto eliminato esce dal filtro, come già i tag.
+
+**Decisioni:** «prossimo addebito» era calcolato in quattro punti con lo stesso codice ripetuto, e il prestito era il quinto che lo aveva dimenticato: ora è `RecurrenceCalculator.nextCharge`, uno per tutti. I tre campi nuovi del backup sono facoltativi, quindi la versione del formato non cambia e i file vecchi si leggono come prima. Un trattino dopo il separatore ("50.-") resta un modo di scrivere zero centesimi, non un segno.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1224 test di cui 14 saltati, e i test strumentati compilano (non eseguiti). I difetti nati nelle query sono provati su un database vero (`AccountAndRateQueriesTest`). Per i quattro che la review aveva solo letto nel codice (card Obiettivi, previsione, valuta del conto, filtri), rimesso il difetto il nuovo test fallisce. Le chiavi del `remember` dell'anteprima dei widget non hanno un test. Non provato su telefono.
+
+**Prossimo:** resta in «Bug conosciuti» l'elenco aperto dalle Statistiche con la conversione attiva, da decidere. Resta aperta la verifica su telefono della Fase 24.
+
+---
+
+## 2026-12-22 - Due difetti chiusi e una review di tutto il codice (2.4.9)
+
+**Fatto:** chiusi i due difetti segnati alla 2.4.8.
+
+- «Spendibile oggi» non sottrae più le spese escluse dalle statistiche, da confermare o future: un prestito a una persona datato più avanti non abbassa la cifra per poi farla risalire. I filtri ora sono quelli della query della spesa.
+- L'ispezione di un backup rifiuta un giorno illeggibile ovunque si trovi (conti, regole, movimenti, obiettivi), e con lui uno scarto dal fuso fuori dalle 18 ore, un giorno di riferimento fuori da 1-31 e una valuta di destinazione sconosciuta in una regola: tutto ciò che altrimenti fallirebbe alla prima lettura, dopo il ripristino.
+
+**Review:** letti per intero dominio, database, preferenze, worker, ViewModel, import ed export, dati e impostazioni dei widget e navigazione. Delle schermate, lette quelle con una logica propria; sulle altre solo controlli mirati (denaro in virgola mobile, stringhe IT/EN e loro argomenti, date senza `Clock`, `!!`). Sedici voci in «Bug conosciuti», non corrette qui; undici le ha riprodotte un test temporaneo, poi rimosso.
+
+**Decisioni:** i giorni accettati in un backup vanno dall'anno 1 al 9999, cioè quelli che sia `LocalDate` sia SQLite sanno rileggere: un movimento di prima del 1970 è un dato, non un danno.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1202 test di cui 14 saltati. `lintAnalyzeDebugAndroidTest` è andato di nuovo nel crash interno già annotato; rilanciato, passa. Non provato su telefono.
+
+**Prossimo:** decidere quali voci correggere e in che ordine. Resta aperta la verifica su telefono della Fase 24.
+
+---
+
+## 2026-12-22 - Cinque bug dei budget trovati rileggendo la Fase 24 (2.4.8)
+
+**Fatto:** rilette le due modifiche della PR 114. I cinque bug trovati sono stati prima riprodotti con un test e poi corretti, ognuno con il suo test permanente.
+
+- Cambiare l'importo del budget due volte nello stesso periodo (un 50 scritto per errore e poi rimesso a 500) riduceva per sempre il riporto negativo. `SaveBudgetUseCase` ora lascia l'apertura com'è quando il riporto parte già dal periodo in corso.
+- Con il riporto acceso, «Spendibile oggi» non contava le spese da confermare dei periodi chiusi, e la cifra scendeva alla conferma. Ora le conta sotto «Da confermare».
+- Il widget «In parole» diceva «Budget superato di 0,00 €» con lo spendibile a zero esatto. Ora dice «Il budget è esaurito».
+- Con la conversione attiva e un budget complessivo in un'altra valuta, «In parole» ne mostrava la spesa col simbolo della valuta principale. Ora quel budget non entra nel widget, che mostra la spesa del mese.
+- Un backup con un giorno fuori scala nei budget passava l'ispezione e rendeva illeggibili i budget dopo il ripristino. Ora è rifiutato come danneggiato.
+
+**Decisioni:**
+
+- Le spese da confermare dei periodi chiusi si pesano rifacendo il calcolo del riporto come se fossero già confermate. Così la conferma non sposta la cifra, e vale lo stesso limite di un periodo intero. La card del budget resta sulle sole spese confermate, come prima.
+- I giorni accettati nei budget di un backup vanno dal 1970 al 9999.
+
+**Problemi:** gli altri giorni del backup (regole, movimenti, conti, obiettivi) hanno la stessa lacuna, precedente alla Fase 24. Segnata in «Bug conosciuti», non corretta qui. Lo stesso vale per «Spendibile oggi», che nel periodo in corso sottrae anche le spese da confermare o future escluse dalle statistiche.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1199 test di cui 14 saltati. Al primo giro `lintAnalyzeDebugAndroidTest` è andato nello stesso crash interno su `BalanceAdjustmentTest.kt` annotato alla 2.4.7; rilanciato, passa. Il nuovo `MonthWidgetDataLoaderTest` legge il widget attraverso i use case veri. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono della Fase 24, ancora aperta, ora sulla 2.4.8.
+
+---
+
 ## 2026-12-21 - Fase 24: periodo e riporto dei budget (2.4.7)
 
 **Fatto:** ogni budget ha il suo periodo (settimana, mese da un giorno qualsiasi, anno) e può riportare al periodo dopo quello che avanza o quello che si è speso in più. Lo seguono la schermata Budget, la card della Dashboard, «Spendibile oggi», le notifiche di soglia e i due widget del mese. Nuova pagina «Budget» nella guida utente, che non l'aveva.

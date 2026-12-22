@@ -63,6 +63,16 @@ class BackupCodecTest {
     }
 
     @Test
+    fun `a marker of the wrong shape is a bad file, not a crash`() {
+        assertThrows(BackupDecodeException.NotABackup::class.java) {
+            BackupCodec.decode("""{"format": {"name": "saldo-backup"}}""")
+        }
+        assertThrows(BackupDecodeException.Corrupted::class.java) {
+            BackupCodec.decode("""{"format": "saldo-backup", "version": [1], "data": {}}""")
+        }
+    }
+
+    @Test
     fun `a json array is rejected as not a backup`() {
         assertThrows(BackupDecodeException.NotABackup::class.java) {
             BackupCodec.decode("""[1, 2, 3]""")
@@ -202,11 +212,50 @@ class BackupCodecTest {
             weekly.copy(periodAnchor = 8),
             weekly.copy(periodType = "FORTNIGHT"),
             weekly.copy(carryOverSinceEpochDay = -1L),
+            // Days that decode, commit and then fail on every read.
+            weekly.copy(carryOverSinceEpochDay = UNREADABLE_EPOCH_DAY),
+            weekly.copy(lastNotified80EpochDay = UNREADABLE_EPOCH_DAY),
+            weekly.copy(lastNotified100EpochDay = UNREADABLE_EPOCH_DAY),
         ).forEach { tampered ->
             assertThrows(BackupDecodeException.Corrupted::class.java) {
                 BackupCodec.decode(BackupCodec.encode(file.copy(data = file.data.copy(budgets = listOf(tampered)))))
             }
         }
+    }
+
+    @Test
+    fun `a day or an offset no read could take back is rejected at decode time`() {
+        val file = fullyPopulatedBackupFile()
+        val data = file.data
+        val rule = data.recurringRules.first()
+        val movement = data.transactions.first()
+        listOf(
+            data.copy(accounts = listOf(data.accounts.first().copy(lastSettledClosingEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(recurringRules = listOf(rule.copy(startDateEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(recurringRules = listOf(rule.copy(endDateEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(recurringRules = listOf(rule.copy(lastGeneratedEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(recurringRules = listOf(rule.copy(lastReminderEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(recurringRules = listOf(rule.copy(dayOfReference = 0))),
+            data.copy(recurringRules = listOf(rule.copy(transferCurrency = "???"))),
+            data.copy(transactions = listOf(movement.copy(recurringOccurrenceEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(transactions = listOf(movement.copy(lastReminderEpochDay = UNREADABLE_EPOCH_DAY))),
+            data.copy(transactions = listOf(movement.copy(timestampEpochMilli = Long.MAX_VALUE))),
+            data.copy(transactions = listOf(movement.copy(zoneOffsetSeconds = 100_000))),
+            data.copy(savingsGoals = listOf(data.savingsGoals.first().copy(targetDateEpochDay = UNREADABLE_EPOCH_DAY))),
+        ).forEach { tampered ->
+            assertThrows(BackupDecodeException.Corrupted::class.java) {
+                BackupCodec.decode(BackupCodec.encode(file.copy(data = tampered)))
+            }
+        }
+    }
+
+    @Test
+    fun `an old movement is data, not damage`() {
+        val file = fullyPopulatedBackupFile()
+        // June 1952, before the epoch.
+        val old = file.data.transactions.first().copy(timestampEpochMilli = -554_000_000_000L)
+        val backup = file.copy(data = file.data.copy(transactions = listOf(old)))
+        assertEquals(backup, BackupCodec.decode(BackupCodec.encode(backup)))
     }
 
     @Test
@@ -274,6 +323,9 @@ class BackupCodecTest {
 
 /** Fast but still accepted work factor; the default is asserted in BackupCryptoTest. */
 private const val TEST_ITERATIONS = 100_000
+
+/** Past what `LocalDate` can hold. */
+private const val UNREADABLE_EPOCH_DAY = 1_000_000_000_000_000L
 
 /** A backup exercising every field, shared by the codec and round-trip tests. */
 @Suppress("LongMethod") // Deliberately exhaustive fixture: every schema field appears once.

@@ -1,5 +1,6 @@
 package com.callbackdev.saldo.core.domain.usecase
 
+import com.callbackdev.saldo.core.common.recurrencescan.RecurrenceScanStore
 import com.callbackdev.saldo.core.domain.backup.BackupCodec
 import com.callbackdev.saldo.core.domain.backup.BackupContent
 import com.callbackdev.saldo.core.domain.backup.BackupCrypto
@@ -10,6 +11,8 @@ import com.callbackdev.saldo.core.domain.backup.fullyPopulatedBackupFile
 import com.callbackdev.saldo.core.domain.backup.fullyPopulatedSettings
 import com.callbackdev.saldo.core.domain.repository.BackupRepository
 import com.callbackdev.saldo.core.domain.repository.SettingsBackupRepository
+import io.mockk.coVerify
+import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -45,6 +48,8 @@ class BackupRoundTripTest {
         }
     }
 
+    private val scanStore = mockk<RecurrenceScanStore>(relaxUnitFun = true)
+
     private class FakeSettingsRepository(
         var stored: SettingsBackup = SettingsBackup(),
     ) : SettingsBackupRepository {
@@ -68,7 +73,7 @@ class BackupRoundTripTest {
         val destinationSettings = FakeSettingsRepository()
 
         val export = ExportBackupUseCase(source, sourceSettings, clock).invoke(appVersion = "2.0.0")
-        val importer = ImportBackupUseCase(destination, destinationSettings)
+        val importer = ImportBackupUseCase(destination, destinationSettings, scanStore)
         val inspection = importer.inspect(export.content)
 
         assertTrue(inspection is ImportBackupUseCase.Inspection.Valid)
@@ -76,6 +81,8 @@ class BackupRoundTripTest {
 
         assertEquals(original, destination.stored)
         assertEquals(fullyPopulatedSettings(), destinationSettings.stored)
+        // The saved recurrence scan spoke of the movements just replaced (ADR 43).
+        coVerify(exactly = 1) { scanStore.clear() }
     }
 
     @Test
@@ -93,7 +100,7 @@ class BackupRoundTripTest {
     fun `a file written before settings existed restores its data and touches no setting`() = runTest {
         val destination = FakeBackupRepository(fullyPopulatedBackupFile().data)
         val destinationSettings = FakeSettingsRepository(fullyPopulatedSettings())
-        val importer = ImportBackupUseCase(destination, destinationSettings)
+        val importer = ImportBackupUseCase(destination, destinationSettings, scanStore)
         val json = """
             {"format": "saldo-backup", "version": 1, "exportedAtEpochMilli": 5000, "data": {}}
         """.trimIndent()
@@ -135,7 +142,7 @@ class BackupRoundTripTest {
 
     @Test
     fun `inspect maps decode failures to user-facing errors`() {
-        val importer = ImportBackupUseCase(FakeBackupRepository(BackupData()), FakeSettingsRepository())
+        val importer = ImportBackupUseCase(FakeBackupRepository(BackupData()), FakeSettingsRepository(), scanStore)
 
         assertEquals(
             ImportBackupUseCase.Inspection.Invalid(ImportBackupUseCase.Error.NOT_A_BACKUP),
@@ -154,7 +161,7 @@ class BackupRoundTripTest {
     @Test
     fun `inspect summarizes a valid file without touching the repository`() {
         val destination = FakeBackupRepository(fullyPopulatedBackupFile().data)
-        val importer = ImportBackupUseCase(destination, FakeSettingsRepository())
+        val importer = ImportBackupUseCase(destination, FakeSettingsRepository(), scanStore)
         val json = """
             {"format": "saldo-backup", "version": 1, "exportedAtEpochMilli": 5000, "data": {}}
         """.trimIndent()
@@ -177,7 +184,7 @@ class BackupRoundTripTest {
         val destinationSettings = FakeSettingsRepository()
 
         val export = exportEncrypted(original)
-        val importer = ImportBackupUseCase(destination, destinationSettings)
+        val importer = ImportBackupUseCase(destination, destinationSettings, scanStore)
 
         val locked = importer.inspect(export.content)
         assertTrue(locked is ImportBackupUseCase.Inspection.Locked)
@@ -211,7 +218,7 @@ class BackupRoundTripTest {
     @Test
     fun `a wrong passphrase is reported and leaves the data alone`() = runTest {
         val destination = FakeBackupRepository(fullyPopulatedBackupFile().data)
-        val importer = ImportBackupUseCase(destination, FakeSettingsRepository())
+        val importer = ImportBackupUseCase(destination, FakeSettingsRepository(), scanStore)
         val content = relockCheaply(BackupData())
 
         val locked = importer.inspect(content) as ImportBackupUseCase.Inspection.Locked
@@ -226,7 +233,7 @@ class BackupRoundTripTest {
 
     @Test
     fun `a container from a newer app is refused before the passphrase can matter`() = runTest {
-        val importer = ImportBackupUseCase(FakeBackupRepository(BackupData()), FakeSettingsRepository())
+        val importer = ImportBackupUseCase(FakeBackupRepository(BackupData()), FakeSettingsRepository(), scanStore)
         val locked = importer.inspect(relockCheaply(BackupData())) as ImportBackupUseCase.Inspection.Locked
 
         val unlocked = importer.unlock(
@@ -243,7 +250,7 @@ class BackupRoundTripTest {
     @Test
     fun `an unencrypted file keeps importing exactly as before`() = runTest {
         val destination = FakeBackupRepository(fullyPopulatedBackupFile().data)
-        val importer = ImportBackupUseCase(destination, FakeSettingsRepository())
+        val importer = ImportBackupUseCase(destination, FakeSettingsRepository(), scanStore)
         val json = """
             {"format": "saldo-backup", "version": 1, "exportedAtEpochMilli": 5000, "data": {}}
         """.trimIndent()

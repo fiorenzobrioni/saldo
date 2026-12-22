@@ -14,13 +14,16 @@ import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.CSV_SEPARATOR
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.CURRENCY_CONVERSION_ENABLED
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.DASHBOARD_SHOW_BUDGET_CARD
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.DASHBOARD_SHOW_COUNTERPARTIES
+import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.DASHBOARD_SHOW_MONTH_COMPARISON
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.DASHBOARD_SHOW_RECAP_TEASER
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.DASHBOARD_SHOW_RECENT_TRANSACTIONS
+import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.DASHBOARD_SHOW_RECURRING
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.DASHBOARD_SHOW_SAFE_TO_SPEND
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.DASHBOARD_SHOW_SAVINGS_GOALS
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.DASHBOARD_SHOW_UPCOMING
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.DEFAULT_ACCOUNT_ID
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.FIRST_DAY_OF_WEEK
+import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.MONTH_COMPARISON_EXPANDED
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.PRIMARY_CURRENCY_CODE
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.RENEWAL_REMINDER_ENABLED
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.RENEWAL_REMINDER_LEAD_DAYS
@@ -83,6 +86,9 @@ class SettingsBackupStore @Inject constructor(
             dashboardShowUpcoming = preferences[DASHBOARD_SHOW_UPCOMING],
             dashboardShowRecapTeaser = preferences[DASHBOARD_SHOW_RECAP_TEASER],
             balanceAccountsExpandedByDefault = preferences[BALANCE_ACCOUNTS_EXPANDED_DEFAULT],
+            dashboardShowRecurring = preferences[DASHBOARD_SHOW_RECURRING],
+            dashboardShowMonthComparison = preferences[DASHBOARD_SHOW_MONTH_COMPARISON],
+            monthComparisonExpanded = preferences[MONTH_COMPARISON_EXPANDED],
         )
     }
 
@@ -134,6 +140,9 @@ class SettingsBackupStore @Inject constructor(
                 BALANCE_ACCOUNTS_EXPANDED_DEFAULT,
                 settings.balanceAccountsExpandedByDefault,
             )
+            preferences.setIfPresent(DASHBOARD_SHOW_RECURRING, settings.dashboardShowRecurring)
+            preferences.setIfPresent(DASHBOARD_SHOW_MONTH_COMPARISON, settings.dashboardShowMonthComparison)
+            preferences.setIfPresent(MONTH_COMPARISON_EXPANDED, settings.monthComparisonExpanded)
         }
     }
 

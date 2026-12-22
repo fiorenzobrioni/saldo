@@ -1190,4 +1190,32 @@ class TransactionEditorViewModelTest {
 
         assertFalse(viewModel.remindersEnabled.value)
     }
+
+    @Test
+    fun `a prefilled amount opens on an account in its own currency`() = runTest {
+        val route = TransactionEditorRoute(
+            initialTypeName = TransactionType.INCOME.name,
+            initialCounterparty = "Marta",
+            initialAmountInput = "10.00",
+            initialCurrencyCode = "USD",
+        )
+        val viewModel = viewModel(route = route, defaultAccountId = 1L)
+        collectState(viewModel)
+
+        assertEquals(dollars, viewModel.uiState.value.account)
+        assertEquals("10.00", viewModel.uiState.value.amountInput)
+    }
+
+    @Test
+    fun `with no account in the amount's currency the amount is left to type`() = runTest {
+        val viewModel = viewModel(
+            route = TransactionEditorRoute(initialAmountInput = "10.00", initialCurrencyCode = "USD"),
+            accounts = listOf(checking, cash),
+            defaultAccountId = 2L,
+        )
+        collectState(viewModel)
+
+        assertEquals(cash, viewModel.uiState.value.account)
+        assertEquals("", viewModel.uiState.value.amountInput)
+    }
 }

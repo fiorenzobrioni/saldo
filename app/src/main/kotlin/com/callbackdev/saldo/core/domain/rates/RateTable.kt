@@ -34,7 +34,10 @@ class RateTable private constructor(
 
     val isEmpty: Boolean get() = byCurrency.isEmpty()
 
-    /** Whether [currencyCode] has at least one cached rate. */
+    /**
+     * Whether [currencyCode] has at least one cached rate; never true for the
+     * euro. For "can this be converted" ask [CurrencyConverter.canConvert].
+     */
     fun covers(currencyCode: String): Boolean = byCurrency.containsKey(currencyCode)
 
     /**

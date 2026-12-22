@@ -108,6 +108,10 @@ data class SettingsBackup(
     val dashboardShowUpcoming: Boolean? = null,
     val dashboardShowRecapTeaser: Boolean? = null,
     val balanceAccountsExpandedByDefault: Boolean? = null,
+    /** This one and the two below are absent in files written before 2.4.10. */
+    val dashboardShowRecurring: Boolean? = null,
+    val dashboardShowMonthComparison: Boolean? = null,
+    val monthComparisonExpanded: Boolean? = null,
 )
 
 /**

@@ -49,7 +49,17 @@ internal fun AccountsDialogHost(
             icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
             title = { Text(stringResource(R.string.accounts_delete_title)) },
             text = {
-                Text(stringResource(R.string.accounts_delete_body, dialog.account.name))
+                val body = stringResource(R.string.accounts_delete_body, dialog.account.name)
+                Text(
+                    if (dialog.linkedCards.isEmpty()) {
+                        body
+                    } else {
+                        body + " " + stringResource(
+                            R.string.accounts_delete_linked_cards,
+                            dialog.linkedCards.joinToString(),
+                        )
+                    },
+                )
             },
             confirmButton = {
                 TextButton(onClick = onConfirmDelete) {

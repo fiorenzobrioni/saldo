@@ -58,6 +58,16 @@ class QuickEntryParserTest {
     }
 
     @Test
+    fun `a number no locale groups that way is not read as thousands`() {
+        assertNull(parse("0.500 caffe").amount)
+        assertNull(parse("1234.567 casa").amount)
+        assertNull(parse("0.500.000 casa").amount)
+        // Three decimals are a real reading where the currency has them.
+        assertEquals("0.500", parse("0.500 caffe", fractionDigits = 3).amount)
+        assertEquals("0.50", parse("0,50 caffe").amount)
+    }
+
+    @Test
     fun `mixed separators read the last one as decimal`() {
         assertEquals("1234.56", parse("1.234,56 mobili").amount)
         assertEquals("1234.56", parse("1,234.56 rent", vocabulary = english).amount)

@@ -24,8 +24,11 @@ import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.core.domain.usecase.ObserveBudgetProgressUseCase
 import com.callbackdev.saldo.core.domain.model.CounterpartyLedger
 import com.callbackdev.saldo.core.domain.model.DailyBalance
+import com.callbackdev.saldo.core.domain.model.SavingsGoal
 import com.callbackdev.saldo.core.domain.model.SavingsGoalProgress
 import com.callbackdev.saldo.core.domain.rates.ConversionState
+import com.callbackdev.saldo.core.domain.rates.ExchangeRate
+import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveDailyBalanceHistoryUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveDueStatementsUseCase
@@ -133,6 +136,7 @@ class DashboardViewModelTest {
         dismissedRecapMonth: java.time.YearMonth? = null,
         previousMonthTotals: List<com.callbackdev.saldo.core.domain.model.MonthlyTotal> = emptyList(),
         balanceAccountsExpandedByDefault: Boolean = true,
+        conversion: ConversionState = ConversionState.INACTIVE,
     ): DashboardViewModel {
         every { accountRepository.observeAccountsWithBalance() } returns flowOf(accounts)
         every { accountRepository.observeAccountsWithBalanceAsOfToday(any()) } returns flowOf(accounts)
@@ -147,6 +151,7 @@ class DashboardViewModelTest {
             transactionRepository.observeMonthlyTotals(any(), any(), any())
         } returns flowOf(previousMonthTotals)
         every { transactionRepository.observeDashboardTotals(any(), any()) } returns flowOf(totals)
+        every { transactionRepository.observeForeignDashboardFlows(any(), any()) } returns flowOf(emptyList())
         every { transactionRepository.observeRecentTransactions(any()) } returns flowOf(recent)
         every { transactionRepository.observePendingTransactions() } returns flowOf(emptyList<Transaction>())
         every { categoryRepository.observeCategories() } returns flowOf(categories)
@@ -159,7 +164,7 @@ class DashboardViewModelTest {
         every {
             observeDailyBalanceHistory(any(), any(), any(), any())
         } returns flowOf(balanceHistory)
-        every { observeConversionState() } returns flowOf(ConversionState.INACTIVE)
+        every { observeConversionState() } returns flowOf(conversion)
         every { transactionRepository.observeTransactionsFrom(any()) } returns flowOf(upcoming)
         val observeUpcomingMovements = ObserveUpcomingMovementsUseCase(
             transactionRepository,
@@ -443,6 +448,95 @@ class DashboardViewModelTest {
             assertEquals(BigDecimal("90.00"), forecast.first().balance)
             // 100.00 - 23 x 10.00 - 10.00 (Netflix on the 20th).
             assertEquals(BigDecimal("-140.00"), forecast.last().balance)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `balance forecast ignores the rules of accounts out of the total`() = runTest {
+        fun rule(id: Long, accountId: Long) = RecurringRule(
+            id = id, name = "r$id", type = TransactionType.EXPENSE, currency = eur, accountId = accountId,
+            frequency = com.callbackdev.saldo.core.domain.model.RecurrenceFrequency.MONTHLY,
+            startDate = LocalDate.of(2026, 1, 20), amount = BigDecimal("10.00"), dayOfReference = 20,
+        )
+        val viewModel = viewModel(
+            accounts = listOf(
+                AccountWithBalance(account(1L, eur), BigDecimal("100.00")),
+                AccountWithBalance(account(2L, eur, includedInTotal = false), BigDecimal("50.00")),
+                AccountWithBalance(account(3L, eur, archived = true), BigDecimal.ZERO),
+            ),
+            rules = listOf(rule(1L, 1L), rule(2L, 2L), rule(3L, 3L)),
+            balanceHistory = listOf(
+                DailyBalance(LocalDate.of(2026, 7, 7), BigDecimal("100.00")),
+                DailyBalance(LocalDate.of(2026, 7, 8), BigDecimal("100.00")),
+            ),
+        )
+
+        viewModel.uiState.test {
+            assertEquals(BigDecimal("90.00"), awaitLoaded().balanceForecast.last().balance)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `balance forecast counts a euro account when the primary currency is another`() = runTest {
+        val rule = RecurringRule(
+            id = 1L, name = "Rent", type = TransactionType.EXPENSE, currency = eur, accountId = 1L,
+            frequency = com.callbackdev.saldo.core.domain.model.RecurrenceFrequency.MONTHLY,
+            startDate = LocalDate.of(2026, 1, 20), amount = BigDecimal("10.00"), dayOfReference = 20,
+        )
+        val viewModel = viewModel(
+            accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal("50.00"))),
+            rules = listOf(rule),
+            currencyOverride = usd,
+            balanceHistory = listOf(
+                DailyBalance(LocalDate.of(2026, 7, 7), BigDecimal("100.00")),
+                DailyBalance(LocalDate.of(2026, 7, 8), BigDecimal("100.00")),
+            ),
+            conversion = ConversionState(
+                enabled = true,
+                rates = RateTable.of(listOf(ExchangeRate("USD", LocalDate.of(2026, 7, 7), BigDecimal("2")))),
+            ),
+        )
+
+        viewModel.uiState.test {
+            assertEquals(BigDecimal("80.00"), awaitLoaded().balanceForecast.last().balance)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `savings goals add up converted, never currency on currency`() = runTest {
+        fun goal(id: Long, currency: Currency, saved: String, target: String) = SavingsGoalProgress(
+            goal = SavingsGoal(
+                id = id, name = "g$id", targetAmount = BigDecimal(target), currency = currency, accountId = id,
+            ),
+            account = null,
+            saved = BigDecimal(saved),
+            remaining = BigDecimal.ZERO,
+            fraction = 0f,
+            isReached = false,
+        )
+        val viewModel = viewModel(
+            accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal.ZERO)),
+            savingsGoals = listOf(
+                goal(1L, eur, saved = "100.00", target = "200.00"),
+                goal(2L, usd, saved = "50.00", target = "100.00"),
+                // No rate for it: out of the sum, and said so.
+                goal(3L, Currency.getInstance("CHF"), saved = "70.00", target = "70.00"),
+            ),
+            conversion = ConversionState(
+                enabled = true,
+                rates = RateTable.of(listOf(ExchangeRate("USD", LocalDate.of(2026, 7, 7), BigDecimal("2")))),
+            ),
+        )
+
+        viewModel.uiState.test {
+            val totals = awaitLoaded().savingsTotals
+            assertEquals(0, totals.saved.compareTo(BigDecimal("125")))
+            assertEquals(0, totals.target.compareTo(BigDecimal("250")))
+            assertTrue(totals.isEstimated)
+            assertTrue(totals.hasLeftOut)
             cancelAndIgnoreRemainingEvents()
         }
     }

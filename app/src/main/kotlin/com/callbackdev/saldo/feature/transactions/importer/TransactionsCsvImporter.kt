@@ -155,10 +155,10 @@ class TransactionsCsvImporter @Inject constructor(
         val existingTags = tagRepository.observeTags().first()
         transactionRunner.inTransaction {
             val accountIds = createAccounts(existingAccounts, analysis.newAccounts)
-            val categoryIds = createCategories(existingCategories, analysis.newCategories)
+            val categories = createCategories(existingCategories, analysis.newCategories)
             val tagIds = createTags(existingTags, analysis.newTags)
             analysis.importable.forEach { importable ->
-                insertMovement(importable.movement, accountIds, categoryIds, tagIds)
+                insertMovement(importable.movement, accountIds, categories, tagIds)
             }
         }
         report(analysis)
@@ -175,13 +175,20 @@ class TransactionsCsvImporter @Inject constructor(
         totalRows = analysis.totalRows,
     )
 
-    // --- Commit helpers: return name (normalized) -> id maps, existing plus created. ---
+    // --- Commit helpers: existing entities plus the created ones, looked up the way the analysis named them. ---
+
+    /** An account as a row names it: the name alone may belong to two, in different currencies. */
+    private data class AccountKey(val name: String, val currency: Currency)
+
+    private fun keyOf(name: String, currency: Currency) = AccountKey(normalizeName(name), currency)
 
     private suspend fun createAccounts(
         existing: List<Account>,
         pending: List<PendingAccount>,
-    ): Map<String, Long> {
-        val ids = existing.associate { normalizeName(it.name) to it.id }.toMutableMap()
+    ): Map<AccountKey, Long> {
+        val ids = mutableMapOf<AccountKey, Long>()
+        // The account in use wins over an archived one, as in the analysis.
+        existing.sortedBy { it.isArchived }.forEach { ids.putIfAbsent(keyOf(it.name, it.currency), it.id) }
         pending.forEach { account ->
             val id = accountRepository.upsert(
                 Account(
@@ -192,7 +199,7 @@ class TransactionsCsvImporter @Inject constructor(
                     createdAt = clock.instant(),
                 ),
             )
-            ids[normalizeName(account.name)] = id
+            ids[keyOf(account.name, account.currency)] = id
         }
         return ids
     }
@@ -200,10 +207,9 @@ class TransactionsCsvImporter @Inject constructor(
     private suspend fun createCategories(
         existing: List<Category>,
         pending: List<PendingCategory>,
-    ): Map<String, Long> {
-        val ids = existing.associate { normalizeName(it.name) to it.id }.toMutableMap()
-        pending.forEachIndexed { index, category ->
-            val id = categoryRepository.upsert(
+    ): List<Category> {
+        val created = pending.mapIndexed { index, category ->
+            val new =
                 Category(
                     name = category.name,
                     type = category.type,
@@ -223,11 +229,22 @@ class TransactionsCsvImporter @Inject constructor(
                     } else {
                         0
                     },
-                ),
-            )
-            ids[normalizeName(category.name)] = id
+                )
+            new.copy(id = categoryRepository.upsert(new))
         }
-        return ids
+        return existing + created
+    }
+
+    /**
+     * The category called [name] this movement can carry: of two sharing the
+     * name (one for spending, one for income) the usable one, otherwise
+     * whichever there is. A refund is filed with the spending.
+     */
+    private fun List<Category>.idFor(name: String, movement: PendingMovement): Long? {
+        val homonyms = filter { normalizeName(it.name) == normalizeName(name) }
+        val isIncome = movement.type == TransactionType.INCOME && !movement.isRefund
+        val usable = homonyms.firstOrNull { if (isIncome) it.type.usableForIncomes else it.type.usableForExpenses }
+        return (usable ?: homonyms.firstOrNull())?.id
     }
 
     private suspend fun createTags(existing: List<Tag>, pending: List<String>): Map<String, Long> {
@@ -240,11 +257,11 @@ class TransactionsCsvImporter @Inject constructor(
 
     private suspend fun insertMovement(
         movement: PendingMovement,
-        accountIds: Map<String, Long>,
-        categoryIds: Map<String, Long>,
+        accountIds: Map<AccountKey, Long>,
+        categories: List<Category>,
         tagIds: Map<String, Long>,
     ) {
-        val accountId = accountIds.getValue(normalizeName(movement.accountName))
+        val accountId = accountIds.getValue(keyOf(movement.accountName, movement.currency))
         val dateTime = LocalDateTime.of(movement.date, LocalTime.NOON)
         val offset = clock.zone.rules.getOffset(dateTime)
         val transaction = Transaction(
@@ -254,10 +271,12 @@ class TransactionsCsvImporter @Inject constructor(
             accountId = accountId,
             timestamp = dateTime.toInstant(offset),
             zoneOffset = offset,
-            transferAccountId = movement.toAccountName?.let { accountIds[normalizeName(it)] },
+            transferAccountId = movement.toAccountName?.let { name ->
+                accountIds[keyOf(name, movement.transferCurrency ?: movement.currency)]
+            },
             transferAmount = movement.transferAmount,
             transferCurrency = movement.transferCurrency,
-            categoryId = movement.categoryName?.let { categoryIds[normalizeName(it)] },
+            categoryId = movement.categoryName?.let { categories.idFor(it, movement) },
             description = movement.description,
             note = movement.note,
             isExcludedFromStats = movement.isExcludedFromStats,

@@ -153,7 +153,7 @@
     </plurals>
     <string name="account_loan_paid_off">Loan paid off: archive the account to keep its history</string>
     <string name="accounts_adjust_title">Adjust balance</string>
-    <string name="accounts_adjust_current">Current balance: %1$s</string>
+    <string name="accounts_adjust_current">Balance as of today: %1$s</string>
     <string name="accounts_adjust_real_balance">Actual balance</string>
     <string name="accounts_adjust_preview">An adjustment of %1$s will be recorded</string>
     <string name="accounts_adjust_no_change">The balance is already correct</string>
@@ -162,6 +162,7 @@
     <string name="accounts_delete_body">"%1$s" has no transactions and will be permanently deleted.</string>
     <string name="accounts_cannot_delete_title">Cannot delete</string>
     <string name="category_delete_budget_note">Its budget will be deleted too.</string>
+    <string name="accounts_delete_linked_cards">It pays the statements of %1$s: that card will be left without a linked account.</string>
     <plurals name="accounts_cannot_delete_body">
         <item quantity="one">"%1$s" has %2$d transaction. Deleting it would lose your history: archive it instead.</item>
         <item quantity="other">"%1$s" has %2$d transactions. Deleting it would lose your history: archive it instead.</item>
@@ -177,7 +178,7 @@
     <string name="account_editor_name_error">Enter a name</string>
     <string name="account_editor_section_type">Type</string>
     <string name="account_editor_currency">Currency</string>
-    <string name="account_editor_currency_locked">Cannot be changed: the account already has transactions</string>
+    <string name="account_editor_currency_locked">Cannot be changed: the account already has transactions, recurring rules or a savings goal</string>
     <string name="account_editor_conversion_on_banner">This account\'s balance will join the totals as a countervalue in %1$s, estimated with the ECB rates (marked with ≈). Rates are downloaded over the internet; you can turn conversion off in Settings.</string>
     <string name="account_editor_conversion_off_banner">Automatic conversion is off: this account will stay out of the totals in %1$s. You can turn it on in Settings.</string>
     <string name="account_editor_initial_balance">Initial balance</string>
@@ -310,8 +311,8 @@
     <string name="transactions_delete_impact_recompute">Balances will change by</string>
     <string name="transactions_delete_impact_preserve">Current balances stay the same.</string>
     <plurals name="transactions_delete_carryover_note">
-        <item quantity="one">A carry-over adjustment will be created for %1$d account.</item>
-        <item quantity="other">A carry-over adjustment will be created for %1$d accounts.</item>
+        <item quantity="one">The carry-over will be recorded as an adjustment on %1$d account.</item>
+        <item quantity="other">The carry-over will be recorded as an adjustment on %1$d accounts.</item>
     </plurals>
     <string name="transactions_delete_export_first">Export before deleting</string>
     <string name="transactions_delete_confirm">Delete</string>
@@ -447,6 +448,15 @@
     <plurals name="category_reassign_body">
         <item quantity="one">"%1$s" labels %2$d transaction. Move it to another category before deleting.</item>
         <item quantity="other">"%1$s" labels %2$d transactions. Move them to another category before deleting.</item>
+    </plurals>
+    <plurals name="category_delete_uncategorize_rules_body">
+        <item quantity="one">"%1$s" is used by %2$d recurring transaction, which will be left without a category.</item>
+        <item quantity="other">"%1$s" is used by %2$d recurring transactions, which will be left without a category.</item>
+    </plurals>
+    <string name="category_reassign_rules_title">Reassign recurring transactions</string>
+    <plurals name="category_reassign_rules_body">
+        <item quantity="one">"%1$s" is used by %2$d recurring transaction. Move it to another category before deleting.</item>
+        <item quantity="other">"%1$s" is used by %2$d recurring transactions. Move them to another category before deleting.</item>
     </plurals>
     <string name="category_reassign_target">Move to</string>
     <string name="category_reassign_confirm">Reassign and delete</string>
@@ -1564,6 +1574,7 @@
     <string name="widget_words_can_spend_plain">You can still spend %1$s.</string>
     <string name="widget_words_can_spend_last_day">You can still spend %1$s: it is the last day.</string>
     <string name="widget_words_over">%1$s over the budget.</string>
+    <string name="widget_words_used_up">The budget is used up.</string>
     <string name="widget_words_used">You have used %1$d%% of the budget.</string>
     <string name="widget_words_over_hidden">The budget is over its limit.</string>
     <string name="widget_words_spent">You have spent %1$s this month.</string>
@@ -1571,6 +1582,7 @@
     <string name="widget_words_quiet">No recurring charge coming up.</string>
     <string name="widget_words_short_can_spend">%1$s left</string>
     <string name="widget_words_short_over">%1$s over</string>
+    <string name="widget_words_short_used_up">Budget used up</string>
     <string name="widget_words_short_used">%1$d%% of budget</string>
     <string name="widget_words_short_over_hidden">Over budget</string>
     <string name="widget_words_short_spent">%1$s spent</string>

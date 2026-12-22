@@ -92,6 +92,10 @@ data class CategoryEditorRoute(
  * detail's "new movement" action), ahead of the default-account chain; a
  * missing or archived account falls back to that chain.
  *
+ * [initialCurrencyCode] is the currency [initialAmountInput] is in: the account
+ * is picked among the ones holding it, and with none of them the amount is left
+ * to type, since the same digits in another currency are another figure.
+ *
  * [duplicateOfId] opens the editor in create mode prefilled from an existing
  * movement (Fase 39, F2): type, amounts, accounts, category, description, note,
  * tags, counterparty and flags are copied, the date and time are now, and
@@ -106,6 +110,7 @@ data class TransactionEditorRoute(
     val initialAmountInput: String? = null,
     val initialAccountId: Long? = null,
     val duplicateOfId: Long? = null,
+    val initialCurrencyCode: String? = null,
 ) : NavKey
 
 /**
@@ -205,9 +210,9 @@ data object GuideRoute : NavKey
  * exactly as relevant as yesterday's.
  *
  * [statsScope] restricts the list to what the statistics queries counted
- * (primary currency, excluded-from-stats skipped, spend-only rows for an
- * account drill-down), so the list always agrees with the tapped figure;
- * the dashboard's today/month drill-downs keep the cash view instead.
+ * (primary currency and converted foreign movements, excluded-from-stats
+ * skipped, spend-only rows for an account drill-down), so the list always
+ * agrees with the tapped figure; the dashboard's today/month drill-downs keep the cash view instead.
  * [uncategorizedOnly] narrows to movements without a category (the ring's
  * uncategorized slice). [counterparty] narrows to one person (ADR 34).
  */
@@ -220,10 +225,19 @@ data class FilteredTransactionsRoute(
     val accountId: Long? = null,
     val statsScope: Boolean = false,
     val uncategorizedOnly: Boolean = false,
-    /**
-     * Inverts the currency test of [statsScope]: the list shows exactly the
-     * movements the statistics left out for being in another currency. Backs
-     * the "not included" notice on the statistics screen.
-     */
-    val otherCurrenciesOnly: Boolean = false,
+    /** Which currencies a [statsScope] list holds; ignored without it. */
+    val currencies: StatsCurrencies = StatsCurrencies.COUNTED,
 ) : NavKey
+
+/** The movements of a statistics period, told apart by what the figures do with their currency. */
+@Serializable
+enum class StatsCurrencies {
+    /** Everything the figures add up: the primary currency and what converts into it. */
+    COUNTED,
+
+    /** Only the foreign movements in the figures as estimates, behind the "converted" notice. */
+    CONVERTED,
+
+    /** Only the foreign movements the figures leave out, behind the "not included" notice. */
+    LEFT_OUT,
+}

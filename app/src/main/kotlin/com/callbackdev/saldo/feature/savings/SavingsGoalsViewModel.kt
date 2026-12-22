@@ -6,11 +6,11 @@ import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.model.SavingsGoalProgress
 import com.callbackdev.saldo.core.domain.model.fallbackCurrency
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
-import com.callbackdev.saldo.core.domain.rates.CurrencyConverter
 import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveSavingsGoalsProgressUseCase
+import com.callbackdev.saldo.core.domain.usecase.totalsIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -61,40 +61,15 @@ class SavingsGoalsViewModel @Inject constructor(
     ) { progresses, accounts, override, conversion ->
         val primary = primaryCurrency(accounts, override)
         val rates = if (conversion.active) conversion.rates else RateTable.EMPTY
-        // Saved amounts are balances, so foreign goals enter the hero at the
-        // latest known rate (ADR 40, stock rule); without a rate they stay
-        // out and the notice says so, as before the feature.
-        var totalSaved = BigDecimal.ZERO
-        var totalTarget = BigDecimal.ZERO
-        var estimated = false
-        var leftOut = false
-        progresses.forEach { progress ->
-            val goalCurrency = progress.goal.currency
-            if (goalCurrency == primary) {
-                totalSaved = totalSaved.add(progress.saved.max(BigDecimal.ZERO))
-                totalTarget = totalTarget.add(progress.goal.targetAmount)
-                return@forEach
-            }
-            val saved = CurrencyConverter
-                .convertAtLatest(progress.saved.max(BigDecimal.ZERO), goalCurrency, primary, rates)
-            val target = CurrencyConverter
-                .convertAtLatest(progress.goal.targetAmount, goalCurrency, primary, rates)
-            if (saved == null || target == null) {
-                leftOut = true
-            } else {
-                estimated = true
-                totalSaved = totalSaved.add(saved.amount)
-                totalTarget = totalTarget.add(target.amount)
-            }
-        }
+        val totals = progresses.totalsIn(primary, rates)
         SavingsGoalsUiState(
             isLoading = false,
             goals = progresses,
             primaryCurrency = primary,
-            totalSaved = totalSaved,
-            totalTarget = totalTarget,
-            hasOtherCurrencies = leftOut,
-            totalsEstimated = estimated,
+            totalSaved = totals.saved,
+            totalTarget = totals.target,
+            hasOtherCurrencies = totals.hasLeftOut,
+            totalsEstimated = totals.isEstimated,
         )
     }.stateIn(
         scope = viewModelScope,

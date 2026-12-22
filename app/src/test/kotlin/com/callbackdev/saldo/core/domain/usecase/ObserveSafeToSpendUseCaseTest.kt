@@ -52,6 +52,7 @@ class ObserveSafeToSpendUseCaseTest {
     private fun useCase(
         budgets: List<Budget> = listOf(overallBudget("500.00")),
         totalSpend: BigDecimal = BigDecimal.ZERO,
+        closedSpend: List<SpendDayTotal> = emptyList(),
         pending: List<Transaction> = emptyList(),
         future: List<Transaction> = emptyList(),
         rules: List<RecurringRule> = emptyList(),
@@ -61,7 +62,7 @@ class ObserveSafeToSpendUseCaseTest {
         every { budgetRepository.observeBudgets() } returns flowOf(budgets)
         every {
             transactionRepository.observeSpendByCurrencyDay(capture(spendWindow), capture(spendWindow))
-        } returns flowOf(listOf(SpendDayTotal(eur, LocalDate.now(clock), totalSpend)))
+        } returns flowOf(closedSpend + SpendDayTotal(eur, LocalDate.now(clock), totalSpend))
         every { transactionRepository.observePendingTransactions() } returns flowOf(pending)
         every { transactionRepository.observeTransactionsFrom(any()) } returns flowOf(future)
         every { recurringRuleRepository.observeRules() } returns flowOf(rules)
@@ -226,6 +227,21 @@ class ObserveSafeToSpendUseCaseTest {
     }
 
     @Test
+    fun `an expense out of the statistics is not committed, as it is not spend`() = runTest {
+        // A loan to a person (ADR 34) leaves the account, never the budget.
+        val safeToSpend = useCase(
+            pending = listOf(pendingExpense("-30.00").copy(isExcludedFromStats = true)),
+            future = listOf(
+                futureExpense("-80.00", day = LocalDate.of(2026, 7, 25)).copy(isExcludedFromStats = true),
+            ),
+        ).invoke(eur).first()!!
+
+        assertEquals(0, safeToSpend.pendingCommitted.signum())
+        assertEquals(0, safeToSpend.futureCommitted.signum())
+        assertEquals(BigDecimal("500.00"), safeToSpend.remaining)
+    }
+
+    @Test
     fun `per day floors instead of rounding up`() = runTest {
         val safeToSpend = useCase(totalSpend = BigDecimal("-400.01")).invoke(eur).first()!!
 
@@ -310,6 +326,64 @@ class ObserveSafeToSpendUseCaseTest {
         assertEquals(BigDecimal("15.00"), safeToSpend.upcomingRecurring)
         assertEquals(15, safeToSpend.daysLeft)
         assertEquals(BigDecimal("255.00"), safeToSpend.remaining)
+    }
+
+    /** 100.00 a month carried over since June, on July 12th. */
+    private val carrying = overallBudget("100.00").copy(carryOver = BudgetCarryOver(since = LocalDate.of(2026, 6, 1)))
+
+    @Test
+    fun `confirming an expense of a closed period leaves what is carried over where it was`() = runTest {
+        val june = LocalDate.of(2026, 6, 28)
+        val awaiting = useCase(
+            budgets = listOf(carrying),
+            pending = listOf(pendingExpense("-80.00", day = june)),
+        ).invoke(eur).first()!!
+        val confirmed = useCase(
+            budgets = listOf(carrying),
+            closedSpend = listOf(SpendDayTotal(eur, june, BigDecimal("-80.00"))),
+        ).invoke(eur).first()!!
+
+        // 100 + 100 left by June - 80 still to confirm.
+        assertEquals(BigDecimal("100.00"), awaiting.carriedOver)
+        assertEquals(BigDecimal("80.00"), awaiting.pendingCommitted)
+        assertEquals(BigDecimal("120.00"), awaiting.remaining)
+        assertEquals(confirmed.remaining, awaiting.remaining)
+        assertEquals(confirmed.perDay, awaiting.perDay)
+    }
+
+    @Test
+    fun `an expense of a closed period takes at most what the carry-over lets it`() = runTest {
+        // June would go 900.00 over; only one whole period is handed on.
+        val safeToSpend = useCase(
+            budgets = listOf(carrying),
+            pending = listOf(
+                pendingExpense("-1000.00", day = LocalDate.of(2026, 6, 28)),
+                // Before the carry-over started: confirming it changes nothing.
+                pendingExpense("-30.00", day = LocalDate.of(2026, 5, 28)),
+            ),
+        ).invoke(eur).first()!!
+
+        assertEquals(BigDecimal("200.00"), safeToSpend.pendingCommitted)
+        assertEquals(0, safeToSpend.remaining.signum())
+    }
+
+    @Test
+    fun `an expense of a closed period that is no budget spend does not count`() = runTest {
+        val expense = pendingExpense("-80.00", day = LocalDate.of(2026, 6, 28))
+        val onExcludedAccount = useCase(
+            budgets = listOf(carrying),
+            pending = listOf(expense),
+            accounts = listOf(account(id = 1L, includedInBudget = false)),
+        ).invoke(eur).first()!!
+        val outOfStatistics = useCase(
+            budgets = listOf(carrying),
+            pending = listOf(expense.copy(isExcludedFromStats = true)),
+        ).invoke(eur).first()!!
+
+        listOf(onExcludedAccount, outOfStatistics).forEach { safeToSpend ->
+            assertEquals(0, safeToSpend.pendingCommitted.signum())
+            assertEquals(BigDecimal("200.00"), safeToSpend.remaining)
+        }
     }
 
     @Test

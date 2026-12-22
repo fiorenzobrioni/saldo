@@ -74,21 +74,27 @@ class TransactionsViewModel @Inject constructor(
     private val filters = MutableStateFlow(TransactionFilters.DEFAULT)
 
     init {
-        // A tag deleted or merged away in Settings > Tags must not survive as an
-        // active filter: the chip row cannot render an id that has no name, so
-        // the leftover would keep narrowing the list with nothing to tap to
+        // A tag, a category or an account deleted elsewhere must not survive as
+        // an active filter: the chip row cannot render an id that has no name,
+        // so the leftover would keep narrowing the list with nothing to tap to
         // remove it. Renames are transparent (the filter is by id); only ids
         // that no longer exist are dropped.
         viewModelScope.launch {
             tagRepository.observeTags().collect { tags ->
                 val ids = tags.mapTo(mutableSetOf()) { it.id }
-                filters.update { current ->
-                    if (current.tagIds.all { it in ids }) {
-                        current
-                    } else {
-                        current.copy(tagIds = current.tagIds.filterTo(mutableSetOf()) { it in ids })
-                    }
-                }
+                filters.update { it.copy(tagIds = it.tagIds intersect ids) }
+            }
+        }
+        viewModelScope.launch {
+            categoryRepository.observeCategories().collect { categories ->
+                val ids = categories.mapTo(mutableSetOf()) { it.id }
+                filters.update { it.copy(categoryIds = it.categoryIds intersect ids) }
+            }
+        }
+        viewModelScope.launch {
+            accountRepository.observeAccounts().collect { accounts ->
+                val ids = accounts.mapTo(mutableSetOf()) { it.id }
+                filters.update { it.copy(accountIds = it.accountIds intersect ids) }
             }
         }
     }

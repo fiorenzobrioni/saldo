@@ -70,5 +70,6 @@ internal fun settlementRoute(entry: CounterpartyBalance): TransactionEditorRoute
         initialTypeName = type.name,
         initialCounterparty = entry.name,
         initialAmountInput = open.amount.abs().toPlainString(),
+        initialCurrencyCode = open.currency.currencyCode,
     )
 }

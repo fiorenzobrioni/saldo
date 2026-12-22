@@ -98,5 +98,6 @@ interface AccountRepository {
      */
     suspend fun updateSettlementWatermark(accountId: Long, closing: LocalDate)
 
+    /** Deletes [account], clearing it from the cards whose statements it paid. */
     suspend fun delete(account: Account)
 }

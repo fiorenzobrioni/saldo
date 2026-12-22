@@ -662,11 +662,11 @@ private fun Currency.displayNameIn(locale: Locale): String =
         if (it.isLowerCase()) it.titlecase(locale) else it.toString()
     }
 
-/** The rate value with 2 to 4 decimals: enough for GBP, not drowning IDR. */
+/** The rate value with 2 to 4 decimals, or as many as the board kept for a very small one. */
 private fun rateValueText(value: BigDecimal, locale: Locale): String =
     NumberFormat.getNumberInstance(locale).apply {
         minimumFractionDigits = 2
-        maximumFractionDigits = 4
+        maximumFractionDigits = maxOf(4, value.scale())
     }.format(value)
 
 /** Signed percent change against the previous publication, e.g. "+0,12%". */

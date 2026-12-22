@@ -6,6 +6,7 @@ import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
+import com.callbackdev.saldo.core.domain.model.CreditCardConfig
 import com.callbackdev.saldo.core.domain.model.Tag
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
@@ -109,6 +110,7 @@ class AccountDetailViewModelTest {
         accountId: Long = 1L,
     ): AccountDetailViewModel {
         every { accountRepository.observeAccountsWithBalanceAsOfToday(any()) } returns flowOf(accounts)
+        every { accountRepository.observeAccounts() } returns flowOf(accounts.map { it.account })
         coEvery { accountRepository.upsert(any()) } returns accountId
         every { categoryRepository.observeCategories() } returns flowOf(emptyList())
         every { transactionRepository.observeTransactionsForAccount(accountId) } returns flowOf(transactions)
@@ -271,6 +273,27 @@ class AccountDetailViewModelTest {
     }
 
     @Test
+    fun `deleting the account a card is paid from names the card`() = runTest {
+        coEvery { transactionRepository.countForAccount(1L) } returns 0
+        val card = savings.copy(
+            id = 3L,
+            name = "Visa",
+            type = AccountType.CREDIT_CARD,
+            creditCard = CreditCardConfig(statementClosingDay = 5, paymentDueDay = 20, linkedAccountId = 1L),
+        )
+        val viewModel = viewModel(
+            accounts = listOf(checking, savings, card).map { AccountWithBalance(it, BigDecimal.ZERO) },
+        )
+
+        viewModel.requestDelete(checking)
+
+        viewModel.uiState.test {
+            assertEquals(AccountsDialog.ConfirmDelete(checking, listOf("Visa")), awaitLoaded().dialog)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `adjust flow computes the delta from the shown balance and records it`() = runTest {
         coEvery { adjustBalance(1L, BigDecimal("80.00")) } returns
             AdjustBalanceUseCase.Result.Adjusted(BigDecimal("5.50"))
@@ -291,6 +314,25 @@ class AccountDetailViewModelTest {
 
         viewModel.events.test {
             assertEquals(AccountsEvent.BalanceAdjusted(BigDecimal("5.50"), eur), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `adjust flow starts from the balance as of today when future movements are booked`() = runTest {
+        val viewModel = viewModel(
+            accounts = listOf(AccountWithBalance(checking, BigDecimal("900.00"), BigDecimal("1000.00"))),
+        )
+
+        viewModel.uiState.test {
+            awaitLoaded()
+            viewModel.openAdjustBalance()
+            viewModel.onAdjustInputChanged("1000")
+            var state = awaitItem()
+            while ((state.dialog as? AccountsDialog.AdjustBalance)?.input != "1000") state = awaitItem()
+            val dialog = state.dialog
+            assertEquals(BigDecimal("1000.00"), dialog.currentBalance)
+            assertEquals(0, dialog.delta?.signum())
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -20,7 +20,9 @@ import javax.inject.Inject
  *   period, with nothing carried. A leftover measured on other periods has no
  *   meaning in the new ones;
  * - with a cap that changed: from the current period, keeping what had been
- *   carried into it under the old cap;
+ *   carried into it under the old cap. One that already starts there keeps its
+ *   opening as stored: read back it would be cut to the cap being replaced, and
+ *   a cap mistyped and then put right would erase an overspend;
  * - otherwise it stays where it was.
  */
 class SaveBudgetUseCase @Inject constructor(
@@ -61,7 +63,7 @@ class SaveBudgetUseCase @Inject constructor(
         val previous = existing?.carryOver
             ?.takeIf { existing.periodRule == periodRule && existing.currency == currency }
             ?: return BudgetCarryOver(since = currentStart)
-        if (existing.amount.compareTo(amount) == 0) return previous
+        if (existing.amount.compareTo(amount) == 0 || previous.since >= currentStart) return previous
         val carried = getBudgetProgress(listOf(existing), today).single().carriedOver
         return BudgetCarryOver(since = currentStart, opening = carried)
     }

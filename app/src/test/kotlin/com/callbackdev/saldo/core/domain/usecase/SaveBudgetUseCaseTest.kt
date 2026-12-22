@@ -102,6 +102,18 @@ class SaveBudgetUseCaseTest {
     }
 
     @Test
+    fun `a cap mistyped and put right gives back the whole overspend`() = runTest {
+        // 400.00 overspent before July leave 100.00 of July's 500.00.
+        val overspent = carrying.copy(
+            amount = BigDecimal("500.00"),
+            carryOver = BudgetCarryOver(since = LocalDate.of(2026, 7, 1), opening = BigDecimal("-400.00")),
+        )
+        val mistyped = saved(existing = overspent, amount = "50.00")
+        assertEquals(overspent.carryOver, mistyped.carryOver)
+        assertEquals(overspent.carryOver, saved(existing = mistyped, amount = "500.00").carryOver)
+    }
+
+    @Test
     fun `a new period starts again from zero`() = runTest {
         val weekly = BudgetPeriodRule(BudgetPeriodType.WEEK, 1)
         val budget = saved(existing = carrying, rule = weekly)

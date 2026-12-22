@@ -85,6 +85,20 @@ class CsvFieldParsersTest {
     }
 
     @Test
+    fun `the minus is read on either side of the digits and of the currency`() {
+        listOf(
+            "€ -50,00", "EUR -50.00", "-€ 50,00", "- 50,00 €", "50,00-", "50,00 -", "50,00 € -", "50,00- EUR",
+            "\u221250,00", "€ \u221250,00", "\u201350,00", "€ (50,00)", "(50,00) €",
+        ).forEach { assertAmount("-50.00", it) }
+    }
+
+    @Test
+    fun `a dash standing for no cents is not a minus`() {
+        listOf("50.-", "50,--", "CHF 50.-", "50.\u2013").forEach { assertAmount("50", it) }
+        assertAmount("-50", "-50.-")
+    }
+
+    @Test
     fun `with a known decimal mark the other separator is grouping wherever it appears`() {
         fun with(mark: Char, raw: String) = CsvFieldParsers.parseAmount(raw, mark)
         assertEquals(0, with('.', "1,234")!!.compareTo(BigDecimal("1234")))

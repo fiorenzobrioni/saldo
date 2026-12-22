@@ -5,25 +5,33 @@ import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
 import com.callbackdev.saldo.core.domain.model.Category
+import com.callbackdev.saldo.core.domain.model.CategoryTotal
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
+import com.callbackdev.saldo.core.domain.model.ForeignCategoryDayTotal
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.rates.ConversionState
+import com.callbackdev.saldo.core.domain.rates.ConvertedAggregates
+import com.callbackdev.saldo.core.domain.rates.ExchangeRate
+import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.repository.TagRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.navigation.FilteredTransactionsRoute
+import com.callbackdev.saldo.navigation.StatsCurrencies
 import com.callbackdev.saldo.testing.MainDispatcherExtension
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -89,15 +97,17 @@ class FilteredTransactionsViewModelTest {
     private fun viewModel(
         route: FilteredTransactionsRoute,
         transactions: List<Transaction>,
+        conversion: ConversionState = ConversionState.INACTIVE,
+        accounts: List<Account> = listOf(checking),
     ): FilteredTransactionsViewModel {
         every { transactionRepository.observeTransactionsBetween(any(), any()) } returns
             flowOf(transactions)
         every { accountRepository.observeAccountsWithBalance() } returns
-            flowOf(listOf(AccountWithBalance(checking, BigDecimal.ZERO)))
+            flowOf(accounts.map { AccountWithBalance(it, BigDecimal.ZERO) })
         every { categoryRepository.observeCategories() } returns flowOf(listOf(groceries))
         every { tagRepository.observeTagAssignments() } returns flowOf(emptyMap())
         every { userPreferences.primaryCurrencyOverride } returns flowOf(null)
-        every { observeConversionState() } returns flowOf(ConversionState.INACTIVE)
+        every { observeConversionState() } returns flowOf(conversion)
         return FilteredTransactionsViewModel(
             route = route,
             transactionRepository = transactionRepository,
@@ -173,6 +183,118 @@ class FilteredTransactionsViewModelTest {
             assertEquals(listOf(1L), state.days.flatMap { it.items }.map { it.id })
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** 1 EUR = 3 USD, so that a single rounding per movement would show. */
+    private val conversion = ConversionState(
+        enabled = true,
+        rates = RateTable.of(listOf(ExchangeRate("USD", LocalDate.of(2026, 7, 1), BigDecimal("3")))),
+    )
+
+    private suspend fun FilteredTransactionsViewModel.loaded(): FilteredTransactionsUiState =
+        uiState.first { !it.isLoading }
+
+    @Test
+    fun `with conversion on a slice lists the converted movements and totals like its figure`() = runTest {
+        val day = LocalDate.of(2026, 7, 7)
+        val usd = Currency.getInstance("USD")
+        val rows = listOf(
+            transaction(id = 1L, day = LocalDate.of(2026, 7, 5)),
+            transaction(id = 2L, day = day, amount = "-0.50").copy(currency = usd),
+            transaction(id = 3L, day = day, amount = "-0.50").copy(currency = usd),
+            // No rate for it: the figure leaves it out, so does the list.
+            transaction(id = 4L, day = day).copy(currency = Currency.getInstance("CHF")),
+            transaction(id = 5L, day = day).copy(currency = usd, isExcludedFromStats = true),
+        )
+
+        val state = viewModel(julyRoute(categoryId = groceries.id).copy(statsScope = true), rows, conversion).loaded()
+
+        assertEquals(setOf(1L, 2L, 3L), state.days.flatMap { it.items }.map { it.id }.toSet())
+        // What the slice itself computes: the day's dollar converted once, not
+        // twice 0.17.
+        val slice = ConvertedAggregates.mergeCategoryTotals(
+            base = listOf(CategoryTotal(groceries.id, BigDecimal("-10.00"), count = 1)),
+            foreign = listOf(ForeignCategoryDayTotal(groceries.id, usd, day, BigDecimal("-1.00"), count = 2)),
+            target = eur,
+            rates = conversion.rates,
+        ).value.single()
+        val total = state.totals.single()
+        assertEquals(BigDecimal("-10.33"), total.net)
+        assertEquals(slice.total, total.net)
+        assertEquals(eur, total.currency)
+        assertTrue(total.isEstimated)
+    }
+
+    @Test
+    fun `a foreign account opens on its movements, refunds netted`() = runTest {
+        val usd = Currency.getInstance("USD")
+        val dollars = checking.copy(id = 2L, name = "Dollars", currency = usd)
+        val day = LocalDate.of(2026, 7, 7)
+        fun dollar(id: Long, amount: String) =
+            transaction(id = id, day = day, amount = amount, accountId = 2L).copy(currency = usd)
+        val rows = listOf(
+            dollar(1L, "-30.00"),
+            dollar(2L, "3.00").copy(type = TransactionType.INCOME, isRefund = true),
+            dollar(3L, "90.00").copy(type = TransactionType.INCOME),
+        )
+
+        val state = viewModel(
+            route = julyRoute(accountId = 2L).copy(statsScope = true),
+            transactions = rows,
+            conversion = conversion,
+            accounts = listOf(checking, checking.copy(id = 3L), dollars),
+        ).loaded()
+
+        assertEquals("Dollars", state.title)
+        assertEquals(setOf(1L, 2L), state.days.flatMap { it.items }.map { it.id }.toSet())
+        val total = state.totals.single()
+        assertEquals(BigDecimal("-10.00"), total.expenses)
+        assertEquals(BigDecimal("1.00"), total.incomes)
+        assertEquals(BigDecimal("-9.00"), total.net)
+    }
+
+    @Test
+    fun `a month bar lists converted incomes too, and an all-euro one is no estimate`() = runTest {
+        val usd = Currency.getInstance("USD")
+        val spend = transaction(id = 1L, day = LocalDate.of(2026, 7, 5))
+        val income = transaction(id = 2L, day = LocalDate.of(2026, 7, 6), amount = "90.00", categoryId = null)
+            .copy(type = TransactionType.INCOME, currency = usd)
+        val route = julyRoute().copy(statsScope = true)
+
+        val mixed = viewModel(route, listOf(spend, income), conversion).loaded()
+        assertEquals(2, mixed.count)
+        assertEquals(BigDecimal("30.00"), mixed.totals.single().incomes)
+        assertEquals(BigDecimal("-10.00"), mixed.totals.single().expenses)
+
+        val euros = viewModel(route, listOf(spend), conversion).loaded()
+        assertFalse(euros.totals.single().isEstimated)
+    }
+
+    @Test
+    fun `each currency notice opens on the movements it counts, every currency on its own`() = runTest {
+        val day = LocalDate.of(2026, 7, 7)
+        val rows = listOf(
+            transaction(id = 1L, day = day),
+            transaction(id = 2L, day = day, amount = "-30.00").copy(currency = Currency.getInstance("USD")),
+            transaction(id = 3L, day = day, amount = "-40.00").copy(currency = Currency.getInstance("ARS")),
+        )
+        suspend fun open(currencies: StatsCurrencies, conversion: ConversionState) = viewModel(
+            route = julyRoute().copy(statsScope = true, currencies = currencies),
+            transactions = rows,
+            conversion = conversion,
+        ).loaded()
+        fun FilteredTransactionsUiState.ids() = days.flatMap { it.items }.map { it.id }.toSet()
+
+        val converted = open(StatsCurrencies.CONVERTED, conversion)
+        assertEquals(setOf(2L), converted.ids())
+        assertTrue(converted.isOtherCurrencies)
+        assertEquals("USD", converted.totals.single().currency.currencyCode)
+        assertEquals(BigDecimal("-30.00"), converted.totals.single().net)
+        assertFalse(converted.totals.single().isEstimated)
+
+        assertEquals(setOf(3L), open(StatsCurrencies.LEFT_OUT, conversion).ids())
+        // With conversion off nothing foreign is counted.
+        assertEquals(setOf(2L, 3L), open(StatsCurrencies.LEFT_OUT, ConversionState.INACTIVE).ids())
     }
 
     @Test

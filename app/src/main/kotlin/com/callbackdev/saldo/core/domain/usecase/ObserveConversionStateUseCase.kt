@@ -5,6 +5,7 @@ import com.callbackdev.saldo.core.domain.rates.ConversionState
 import com.callbackdev.saldo.core.domain.repository.ExchangeRateRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -25,7 +26,9 @@ class ObserveConversionStateUseCase @Inject constructor(
     operator fun invoke(): Flow<ConversionState> =
         userPreferences.currencyConversionEnabled.flatMapLatest { enabled ->
             if (enabled) {
-                exchangeRateRepository.observeRateTable()
+                userPreferences.primaryCurrencyOverride
+                    .distinctUntilChanged()
+                    .flatMapLatest { override -> exchangeRateRepository.observeRateTable(override) }
                     .map { rates -> ConversionState(enabled = true, rates = rates) }
             } else {
                 flowOf(ConversionState.INACTIVE)

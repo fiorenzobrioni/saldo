@@ -23,7 +23,7 @@ data class RateRow(
      * (e.g. 0.0012 = +0.12%); null with fewer than two samples.
      */
     val changeFraction: BigDecimal?,
-    /** The last published values (oldest first, [perBase] scale), for the sparkline. */
+    /** The last published values (oldest first, rounded like [perBase]), for the sparkline. */
     val history: List<BigDecimal>,
     /** Whether the ledger actually uses this currency. */
     val inUse: Boolean,
@@ -41,6 +41,12 @@ internal object RateBoard {
 
     /** Value scale: enough for GBP-sized rates without drowning IDR-sized ones. */
     private const val VALUE_SCALE = 4
+
+    /** Digits a value below one keeps: a yen in euro is 0.005834, not 0.0058. */
+    private const val SIGNIFICANT_DIGITS = 4
+
+    /** Scale of the unrounded cross rate, which the change is computed on. */
+    private const val CROSS_SCALE = 16
 
     private const val CHANGE_SCALE = 6
 
@@ -72,8 +78,9 @@ internal object RateBoard {
         return codes.mapNotNull { code ->
             val days = sampleDaysOf(code, byCurrency, baseCode).takeLast(maxSamples)
             if (days.isEmpty()) return@mapNotNull null
-            val history = days.map { day -> perBaseOn(code, day, baseCode, table) }
-            val previous = history.getOrNull(history.size - 2)
+            val samples = days.map { day -> perBaseOn(code, day, baseCode, table) }
+            val history = samples.map(::rounded)
+            val previous = samples.getOrNull(samples.size - 2)
             val latest = history.last()
             RateRow(
                 currency = Currency.getInstance(code),
@@ -81,7 +88,7 @@ internal object RateBoard {
                 day = days.last(),
                 changeFraction = previous
                     ?.takeIf { it.signum() != 0 }
-                    ?.let { latest.subtract(it).divide(it, CHANGE_SCALE, RoundingMode.HALF_UP) },
+                    ?.let { samples.last().subtract(it).divide(it, CHANGE_SCALE, RoundingMode.HALF_UP) },
                 history = history,
                 inUse = code in ledgerCurrencies,
             )
@@ -117,7 +124,13 @@ internal object RateBoard {
         } else {
             checkNotNull(table.onOrBefore(baseCode, day)).perEuro
         }
-        return quotedPerEuro.divide(basePerEuro, VALUE_SCALE, RoundingMode.HALF_UP)
+        return quotedPerEuro.divide(basePerEuro, CROSS_SCALE, RoundingMode.HALF_UP)
+    }
+
+    /** [value] as shown: four decimals, or more when the first ones are zeros. */
+    private fun rounded(value: BigDecimal): BigDecimal {
+        val leadingZeros = value.scale() - value.precision()
+        return value.setScale(maxOf(VALUE_SCALE, leadingZeros + SIGNIFICANT_DIGITS), RoundingMode.HALF_UP)
     }
 
     /**
@@ -137,6 +150,6 @@ internal object RateBoard {
         if (code == baseCode) return emptyList()
         val byCurrency = rates.groupBy { it.currency }
         return sampleDaysOf(code, byCurrency, baseCode)
-            .map { day -> RatePoint(day, perBaseOn(code, day, baseCode, table)) }
+            .map { day -> RatePoint(day, rounded(perBaseOn(code, day, baseCode, table))) }
     }
 }

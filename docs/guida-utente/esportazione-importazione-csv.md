@@ -54,7 +54,7 @@ L'importazione non modifica e non elimina mai i movimenti che hai già: si limit
 Non serve che il file sia identico a quello esportato da Saldo. L'importazione applica alcune regole per adattarsi:
 
 - **Separatore di colonna**: viene riconosciuto da solo (punto e virgola, virgola o tabulazione), leggendolo dalla riga di intestazione.
-- **Decimali**: sono interpretati sia con la virgola sia con il punto; i separatori delle migliaia (`1.234,56` oppure `1,234.56`) vengono gestiti. Un importo tra parentesi, come `(50)`, è letto come negativo.
+- **Decimali**: sono interpretati sia con la virgola sia con il punto; i separatori delle migliaia (`1.234,56` oppure `1,234.56`) vengono gestiti. Un importo tra parentesi, come `(50)`, è letto come negativo, e così uno con il meno prima o dopo le cifre (`€ -50,00`, `50,00-`). In `50.-` il trattino sta per "zero centesimi" e l'importo resta positivo.
 - **Colonne per nome**: le colonne sono riconosciute dal nome dell'intestazione, non dalla posizione, quindi possono essere in qualsiasi ordine. Sono accettati sia i nomi italiani sia quelli inglesi (per esempio "Data"/"Date", "Importo"/"Amount", "Conto"/"Account"), oltre ad alcune varianti comuni. Le colonne che non servono vengono ignorate.
 - **Colonne minime**: bastano una colonna data e una colonna importo. Le altre sono facoltative.
 - **Intestazione non riconosciuta**: se data e importo non si trovano per nome, l'importazione non si ferma: si apre la mappatura manuale delle colonne (sezione seguente).
@@ -83,7 +83,7 @@ Quando un dato non è perfetto ma è ricavabile, l'importazione lo sistema e te 
 
 I conti, le categorie e i tag citati nel file sono cercati per nome tra quelli esistenti (senza distinzione tra maiuscole e minuscole). Se un nome non esiste, il comportamento dipende dalle opzioni:
 
-- **Crea i conti mancanti** (attiva di default): i conti nuovi vengono creati, con la valuta indicata nella riga (o la valuta principale se manca). Se la disattivi, le righe con un conto sconosciuto vengono scartate.
+- **Crea i conti mancanti** (attiva di default): i conti nuovi vengono creati, con la valuta indicata nella riga (o la valuta principale se manca). Un conto ha una valuta sola, quella della prima riga che lo nomina: le righe successive in un'altra valuta vengono scartate e segnalate. Se hai già due conti con lo stesso nome, vale quello nella valuta della riga. Se la disattivi, le righe con un conto sconosciuto vengono scartate.
 - **Crea le categorie mancanti** (attiva di default): le categorie nuove vengono create. Se la disattivi, la categoria sconosciuta viene semplicemente lasciata vuota sul movimento.
 - **Crea i tag mancanti** (attiva di default): i tag nuovi vengono creati. Se la disattivi, i tag sconosciuti vengono ignorati.
 

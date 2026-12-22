@@ -58,7 +58,8 @@ interface ExchangeRateDao {
     /**
      * ISO codes of every currency the ledger touches: account currencies plus
      * both legs of the movements (an archived account's history still feeds
-     * the statistics, so archived accounts count too). Drives both the "is
+     * the statistics, so archived accounts count too), plus the budgets, which
+     * convert the spend into their own currency. Drives both the "is
      * there anything to convert" gate and the set of currencies the domain
      * loads rates for.
      */
@@ -67,6 +68,7 @@ interface ExchangeRateDao {
         SELECT DISTINCT currency FROM accounts
         UNION SELECT DISTINCT currency FROM transactions
         UNION SELECT DISTINCT transferCurrency FROM transactions WHERE transferCurrency IS NOT NULL
+        UNION SELECT DISTINCT currency FROM budgets
         """,
     )
     fun observeLedgerCurrencies(): Flow<List<String>>

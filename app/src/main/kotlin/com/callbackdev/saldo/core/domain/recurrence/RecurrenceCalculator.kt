@@ -73,6 +73,16 @@ object RecurrenceCalculator {
     }
 
     /**
+     * The next occurrence still to be charged as of [today]: like
+     * [nextOccurrence], but past the ones already generated, so a charge
+     * recorded today is behind and not "next" again.
+     */
+    fun nextCharge(rule: RecurringRule, today: LocalDate): LocalDate? {
+        val afterGenerated = rule.lastGeneratedDate?.plusDays(1)
+        return nextOccurrence(rule, if (afterGenerated != null && afterGenerated > today) afterGenerated else today)
+    }
+
+    /**
      * The latest occurrence strictly before [date], within the rule's active span;
      * null when none exists. Used to seed `lastGeneratedDate` so a freshly created
      * rule does not back-fill past movements.
@@ -122,6 +132,15 @@ object RecurrenceCalculator {
             .multiply(perYear)
             .divide(BigDecimal(MONTHS_PER_YEAR), MoneyMapper.fractionDigits(rule.currency), RoundingMode.HALF_UP)
     }
+
+    /**
+     * What [rule] costs over a year, from its own charges rather than from
+     * twelve [monthlyEquivalent]s: those are already rounded, and 100,00 a year
+     * would come back as 99,96. Null for variable-amount rules.
+     */
+    fun yearlyAmount(rule: RecurringRule): BigDecimal? = rule.amount
+        ?.multiply(occurrencesPerYear(rule.frequency))
+        ?.setScale(MoneyMapper.fractionDigits(rule.currency), RoundingMode.HALF_UP)
 
     /**
      * The monthly-equivalent, in minor units, of the active recurring transfers

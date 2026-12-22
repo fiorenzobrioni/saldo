@@ -2,6 +2,7 @@ package com.callbackdev.saldo.core.domain.usecase
 
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
+import com.callbackdev.saldo.core.domain.model.AccountWithBalance
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
@@ -11,6 +12,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import java.time.LocalDate
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -41,15 +43,19 @@ class AdjustBalanceUseCaseTest {
         id: Long = 7L,
         currency: Currency = eur,
         currentBalance: BigDecimal,
+        /** Set only when future movements make it differ, like the repository does. */
+        balanceAsOfToday: BigDecimal? = null,
     ) {
-        coEvery { accountRepository.getAccount(id) } returns Account(
+        val account = Account(
             id = id,
             name = "Checking",
             type = AccountType.CHECKING,
             currency = currency,
             initialBalance = BigDecimal("100.00"),
         )
-        every { accountRepository.observeAccountBalance(id) } returns flowOf(currentBalance)
+        every {
+            accountRepository.observeAccountsWithBalanceAsOfToday(LocalDate.of(2026, 7, 9).toEpochDay())
+        } returns flowOf(listOf(AccountWithBalance(account, currentBalance, balanceAsOfToday)))
     }
 
     @Test
@@ -82,6 +88,15 @@ class AdjustBalanceUseCaseTest {
 
         assertEquals(AdjustBalanceUseCase.Result.Adjusted(BigDecimal("-24.50")), result)
         assertEquals(BigDecimal("-24.50"), recorded.captured.amount)
+    }
+
+    @Test
+    fun `the typed balance is compared with today's, not with the future's`() = runTest {
+        // 1000 at the bank today, and 100 already booked for next week.
+        givenAccount(currentBalance = BigDecimal("900.00"), balanceAsOfToday = BigDecimal("1000.00"))
+
+        assertEquals(AdjustBalanceUseCase.Result.NoChange, useCase(7L, BigDecimal("1000.00")))
+        coVerify(exactly = 0) { transactionRepository.upsert(any()) }
     }
 
     @Test
@@ -120,7 +135,7 @@ class AdjustBalanceUseCaseTest {
 
     @Test
     fun `reports a missing account without recording anything`() = runTest {
-        coEvery { accountRepository.getAccount(99L) } returns null
+        givenAccount(currentBalance = BigDecimal("74.50"))
 
         val result = useCase(99L, BigDecimal("80.00"))
 
