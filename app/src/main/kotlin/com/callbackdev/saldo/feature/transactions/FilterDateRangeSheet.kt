@@ -23,7 +23,6 @@ import androidx.compose.material3.DateRangePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SheetValue
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.date.toUtcLocalDate
 import com.callbackdev.saldo.core.common.date.toUtcMillis
+import com.callbackdev.saldo.core.designsystem.component.SaldoBottomSheet
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -93,7 +93,7 @@ internal fun FilterDateRangeSheet(
     val start = startMillis?.toUtcLocalDate()
     val end = endMillis?.toUtcLocalDate()
 
-    ModalBottomSheet(
+    SaldoBottomSheet(
         onDismissRequest = onDismiss,
         // Fully expanded from the start: the calendar plus the action buttons
         // do not fit the default half-height state.

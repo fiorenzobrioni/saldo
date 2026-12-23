@@ -50,6 +50,17 @@ class RingFitTest {
         }
     }
 
+    /** A dense grid or a large display size grants less than the 72 dp a tall card's circle needs. */
+    @Test
+    fun `a cell narrower than the smallest circle's card still has its plan`() {
+        for (width in 40..119) {
+            for (height in 40..400 step 10) {
+                RingFit.nameBeside(width.toFloat(), height.toFloat(), 1.3f)
+                assertEquals(RingForm.CELL, RingFit.plan(spec(width.toFloat(), height.toFloat(), 1.3f)).form)
+            }
+        }
+    }
+
     @Test
     fun `each grant has its form`() {
         fun form(width: Float, height: Float) =

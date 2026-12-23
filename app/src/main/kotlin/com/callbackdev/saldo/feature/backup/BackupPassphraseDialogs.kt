@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +34,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.designsystem.component.SaldoAlertDialog
 
 /** Shortest passphrase the export accepts; a length, never a character-class rule. */
 private const val MIN_PASSPHRASE_LENGTH = 8
@@ -70,7 +70,7 @@ internal fun ExportPassphraseDialog(
     val mismatch = repeated.isNotEmpty() && repeated != passphrase
     val canConfirm = !tooShort && repeated == passphrase
 
-    AlertDialog(
+    SaldoAlertDialog(
         modifier = modifier,
         onDismissRequest = onDismiss,
         icon = { Icon(imageVector = Icons.Outlined.Lock, contentDescription = null) },
@@ -155,7 +155,7 @@ internal fun UnlockPassphraseDialog(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    AlertDialog(
+    SaldoAlertDialog(
         modifier = modifier,
         onDismissRequest = { if (!request.isUnlocking) onDismiss() },
         icon = { Icon(imageVector = Icons.Outlined.Lock, contentDescription = null) },

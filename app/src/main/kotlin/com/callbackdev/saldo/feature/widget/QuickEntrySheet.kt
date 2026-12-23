@@ -30,7 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -63,17 +62,18 @@ import com.callbackdev.saldo.core.designsystem.component.AmountKeypadHost
 import com.callbackdev.saldo.core.designsystem.component.AmountTarget
 import com.callbackdev.saldo.core.designsystem.component.EditorSaveButton
 import com.callbackdev.saldo.core.designsystem.component.HeroAmountField
+import com.callbackdev.saldo.core.designsystem.component.SaldoBottomSheet
 import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.feature.transactions.AccountPickerSheet
 import com.callbackdev.saldo.feature.transactions.CategoryPickerSheet
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * The sheet a card or the Quick Settings tile opens: the chosen category at the top, the amount in the
@@ -111,7 +111,7 @@ fun QuickEntrySheet(viewModel: QuickEntryViewModel, onDismiss: () -> Unit) {
     }
 
     val context = LocalContext.current
-    ModalBottomSheet(
+    SaldoBottomSheet(
         onDismissRequest = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } },
         sheetState = sheetState,
     ) {

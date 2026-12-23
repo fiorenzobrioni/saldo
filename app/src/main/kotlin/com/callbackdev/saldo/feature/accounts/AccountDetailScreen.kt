@@ -22,11 +22,9 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Unarchive
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +61,7 @@ import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.AsOfTodayAmount
 import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
+import com.callbackdev.saldo.core.designsystem.component.SaldoDropdownMenu
 import com.callbackdev.saldo.core.designsystem.component.ThresholdProgressBar
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
@@ -71,11 +70,10 @@ import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
 import com.callbackdev.saldo.core.domain.model.DailyBalance
 import com.callbackdev.saldo.core.domain.model.SavingsGoalProgress
-import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.rates.CurrencyConverter
 import com.callbackdev.saldo.feature.dashboard.BalanceSparkline
 import com.callbackdev.saldo.feature.transactions.FilteredTotal
-import com.callbackdev.saldo.feature.transactions.SwipeableTransactionRow
+import com.callbackdev.saldo.feature.transactions.SwipeableTransactionRows
 import com.callbackdev.saldo.feature.transactions.TransactionDayGroup
 import com.callbackdev.saldo.feature.transactions.TransactionListItem
 import com.callbackdev.saldo.feature.transactions.dayLabel
@@ -251,7 +249,7 @@ private fun AccountOverflowMenu(
             contentDescription = stringResource(R.string.account_detail_more_actions),
         )
     }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+    SaldoDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
         if (!item.account.isArchived) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.account_action_adjust_balance)) },
@@ -374,24 +372,12 @@ private fun AccountDetailContent(
                     DayHeader(day = day, today = uiState.today)
                     Spacer(Modifier.height(6.dp))
                     SaldoCard(modifier = Modifier.fillMaxWidth()) {
-                        day.items.forEachIndexed { index, movement ->
-                            if (index > 0) {
-                                HorizontalDivider(
-                                    color = MaterialTheme.colorScheme.outlineVariant,
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                )
-                            }
-                            SwipeableTransactionRow(
-                                item = movement,
-                                onClick = { onMovementClick(movement) },
-                                onDelete = { onMovementDelete(movement) },
-                                onDuplicate = if (movement.transaction.type == TransactionType.ADJUSTMENT) {
-                                    null
-                                } else {
-                                    { onMovementDuplicate(movement) }
-                                },
-                            )
-                        }
+                        SwipeableTransactionRows(
+                            items = day.items,
+                            onClick = onMovementClick,
+                            onDelete = onMovementDelete,
+                            onDuplicate = onMovementDuplicate,
+                        )
                     }
                 }
             }

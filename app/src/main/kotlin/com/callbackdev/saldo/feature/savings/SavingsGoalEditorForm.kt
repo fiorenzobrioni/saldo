@@ -5,7 +5,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -21,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.designsystem.component.SaldoExposedDropdownMenu
 import com.callbackdev.saldo.core.designsystem.visuals.AccountVisuals
 import com.callbackdev.saldo.core.domain.model.Account
 
@@ -101,7 +101,7 @@ internal fun SavingsAccountField(
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = isEditable)
                 .fillMaxWidth(),
         )
-        ExposedDropdownMenu(expanded = expanded && isEditable, onDismissRequest = { expanded = false }) {
+        SaldoExposedDropdownMenu(expanded = expanded && isEditable, onDismissRequest = { expanded = false }) {
             accounts.forEach { account ->
                 DropdownMenuItem(
                     text = { Text(account.name) },

@@ -3,7 +3,6 @@ package com.callbackdev.saldo.core.designsystem.component
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -96,7 +95,7 @@ fun rememberUnsavedChangesGuard(
 @Composable
 fun DiscardChangesDialog(state: UnsavedChangesGuardState) {
     if (!state.isConfirmDialogVisible) return
-    AlertDialog(
+    SaldoAlertDialog(
         onDismissRequest = state::dismiss,
         icon = {
             Icon(

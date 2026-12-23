@@ -2,7 +2,6 @@ package com.callbackdev.saldo.feature.widget
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -17,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.designsystem.component.SaldoBottomSheet
 import com.callbackdev.saldo.feature.applock.LockViewModel
 import com.callbackdev.saldo.feature.applock.PinEntryPane
 import com.callbackdev.saldo.feature.applock.formatCooldown
@@ -54,7 +54,7 @@ fun QuickEntryLockSheet(
         }
     }
 
-    ModalBottomSheet(
+    SaldoBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {

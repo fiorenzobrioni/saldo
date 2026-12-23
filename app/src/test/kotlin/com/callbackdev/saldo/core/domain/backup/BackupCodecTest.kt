@@ -189,6 +189,37 @@ class BackupCodecTest {
         }
     }
 
+    /** A cross-currency occurrence has no received amount until it is confirmed (ADR 24). */
+    @Test
+    fun `a transfer awaiting confirmation restores without its destination amount`() {
+        val file = fullyPopulatedBackupFile()
+        val waiting = file.copy(
+            data = file.data.copy(
+                transactions = file.data.transactions.map {
+                    if (it.type == "TRANSFER") it.copy(transferAmountMinor = null, isPending = true) else it
+                },
+            ),
+        )
+
+        assertEquals(waiting, BackupCodec.decode(BackupCodec.encode(waiting)))
+    }
+
+    @Test
+    fun `a transfer awaiting confirmation still needs its destination account`() {
+        val file = fullyPopulatedBackupFile()
+        val tampered = file.copy(
+            data = file.data.copy(
+                transactions = file.data.transactions.map {
+                    if (it.type == "TRANSFER") it.copy(transferAccountId = null, isPending = true) else it
+                },
+            ),
+        )
+
+        assertThrows(BackupDecodeException.Corrupted::class.java) {
+            BackupCodec.decode(BackupCodec.encode(tampered))
+        }
+    }
+
     @Test
     fun `more than one overall budget is rejected at decode time`() {
         val file = fullyPopulatedBackupFile()

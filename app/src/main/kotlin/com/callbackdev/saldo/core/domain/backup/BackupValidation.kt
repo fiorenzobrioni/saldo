@@ -69,8 +69,13 @@ internal fun BackupData.validatePayload() {
             transaction.lastReminderEpochDay,
         )
         if (type == TransactionType.TRANSFER) {
-            require(transaction.transferAccountId != null && transaction.transferAmountMinor != null) {
-                "Transfer ${transaction.id} is missing its destination account or amount"
+            require(transaction.transferAccountId != null) {
+                "Transfer ${transaction.id} is missing its destination account"
+            }
+            // The amount received may still be unknown while the movement waits
+            // for confirmation: a cross-currency occurrence gets it there (ADR 24).
+            require(transaction.isPending || transaction.transferAmountMinor != null) {
+                "Transfer ${transaction.id} is missing its destination amount"
             }
         }
     }

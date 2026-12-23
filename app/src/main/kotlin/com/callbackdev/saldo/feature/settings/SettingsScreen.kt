@@ -42,7 +42,6 @@ import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.Widgets
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -88,6 +87,7 @@ import com.callbackdev.saldo.core.common.prefs.BackupReminderPreferences
 import com.callbackdev.saldo.core.common.prefs.FirstDayOfWeek
 import com.callbackdev.saldo.core.common.prefs.RenewalReminderPreferences
 import com.callbackdev.saldo.core.common.prefs.ThemeMode
+import com.callbackdev.saldo.core.designsystem.component.SaldoAlertDialog
 import com.callbackdev.saldo.core.designsystem.component.SettingsEntry
 import com.callbackdev.saldo.core.designsystem.component.SettingsGroup
 import com.callbackdev.saldo.core.designsystem.component.SettingsInfoRow
@@ -700,7 +700,7 @@ private fun DefaultAccountDialog(
     // A stale stored id (archived/deleted account) shows as "Automatic",
     // matching what the editor actually does with it.
     val selectedIsActive = accounts.any { it.id == selectedId }
-    AlertDialog(
+    SaldoAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_default_account)) },
         text = {
@@ -746,7 +746,7 @@ private fun PrimaryCurrencyDialog(
     onSelected: (Currency?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    SaldoAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_primary_currency)) },
         text = {

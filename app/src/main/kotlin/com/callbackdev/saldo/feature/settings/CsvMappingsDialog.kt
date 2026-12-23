@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.prefs.SavedCsvMapping
+import com.callbackdev.saldo.core.designsystem.component.SaldoAlertDialog
 
 /**
  * The saved CSV column mappings (Fase 39, F5): name and column count per row,
@@ -34,7 +34,7 @@ internal fun CsvMappingsDialog(
     onDelete: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    SaldoAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_csv_mappings)) },
         text = {

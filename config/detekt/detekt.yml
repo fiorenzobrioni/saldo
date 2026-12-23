@@ -11,6 +11,28 @@ naming:
     constantPattern: '[A-Z][A-Za-z0-9]*|[A-Z][_A-Z0-9]*'
 
 style:
+  ForbiddenImport:
+    # Each of these is a window above the app lock's PIN (ADR 39).
+    active: true
+    imports:
+      - value: 'androidx.compose.material3.AlertDialog'
+        reason: 'Stands above the PIN: use SaldoAlertDialog.'
+      - value: 'androidx.compose.material3.BasicAlertDialog'
+        reason: 'Stands above the PIN: add it to CoverableWindows.kt.'
+      - value: 'androidx.compose.material3.ModalBottomSheet'
+        reason: 'Stands above the PIN: use SaldoBottomSheet.'
+      - value: 'androidx.compose.material3.DropdownMenu'
+        reason: 'Stands above the PIN: use SaldoDropdownMenu.'
+      - value: 'androidx.compose.material3.ExposedDropdownMenu'
+        reason: 'Stands above the PIN: use SaldoExposedDropdownMenu.'
+      - value: 'androidx.compose.material3.DatePickerDialog'
+        reason: 'Stands above the PIN: use SaldoDatePickerDialog.'
+      - value: 'androidx.compose.material3.TimePickerDialog'
+        reason: 'Stands above the PIN: use CoverableTimePickerDialog.'
+      - value: 'androidx.compose.ui.window.Dialog'
+        reason: 'Stands above the PIN: add it to CoverableWindows.kt.'
+      - value: 'androidx.compose.ui.window.Popup'
+        reason: 'Stands above the PIN: add it to CoverableWindows.kt.'
   MagicNumber:
     # Disabled: every hit was a justified literal (dp/sp values in
     # composables, palette colors, calendar math) and needed a @Suppress.
