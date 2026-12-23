@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CallMerge
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -24,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +41,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.designsystem.component.SaldoAlertDialog
+import com.callbackdev.saldo.core.designsystem.component.SaldoBottomSheet
 
 /** Quick actions for a tapped tag: rename, merge others into it, delete. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,7 +56,7 @@ internal fun TagActionsSheet(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
+    SaldoBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -174,7 +174,7 @@ private fun RenameTagDialog(
     onDismiss: () -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
-    AlertDialog(
+    SaldoAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
         title = { Text(stringResource(R.string.tags_rename_title)) },
@@ -222,7 +222,7 @@ private fun MergeTagsDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    SaldoAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.AutoMirrored.Outlined.CallMerge, contentDescription = null) },
         title = { Text(stringResource(R.string.tags_merge_title, dialog.target.tag.name)) },
@@ -302,7 +302,7 @@ private fun DeleteTagDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    SaldoAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
         title = { Text(stringResource(R.string.tags_delete_title)) },

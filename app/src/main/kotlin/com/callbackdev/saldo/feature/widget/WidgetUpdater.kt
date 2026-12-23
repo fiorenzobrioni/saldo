@@ -51,11 +51,15 @@ class WidgetUpdater @Inject constructor(
         val manager = AppWidgetManager.getInstance(context)
         val preferences = userPreferences.themePreferences.first()
         configStore.readAll(appWidgetIds, kind).forEach { (id, config) ->
-            val palette = resolveWidgetTheme(context, preferences, config).palette
-            manager.updateAppWidget(
-                id,
-                CardRenderer.sizeMap(context, kind, data, config, palette, cardSizes(context, id, kind), id),
-            )
+            // Each card on its own: one that cannot be drawn keeps what it had, and neither the
+            // other cards nor the midnight alarm armed after them pay for it.
+            runCatching {
+                val palette = resolveWidgetTheme(context, preferences, config).palette
+                manager.updateAppWidget(
+                    id,
+                    CardRenderer.sizeMap(context, kind, data, config, palette, cardSizes(context, id, kind), id),
+                )
+            }
         }
     }
 }

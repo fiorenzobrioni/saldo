@@ -1,7 +1,5 @@
 package com.callbackdev.saldo.feature.accounts
 
-import com.callbackdev.saldo.core.designsystem.visuals.infoRes
-import com.callbackdev.saldo.core.designsystem.visuals.labelRes
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +19,6 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -44,11 +41,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -61,10 +58,13 @@ import com.callbackdev.saldo.core.designsystem.component.AmountTextField
 import com.callbackdev.saldo.core.designsystem.component.AnimatedSection
 import com.callbackdev.saldo.core.designsystem.component.DiscardChangesDialog
 import com.callbackdev.saldo.core.designsystem.component.EditorBottomBar
-import com.callbackdev.saldo.core.designsystem.component.InfoBanner
 import com.callbackdev.saldo.core.designsystem.component.EditorSaveButton
+import com.callbackdev.saldo.core.designsystem.component.InfoBanner
 import com.callbackdev.saldo.core.designsystem.component.LoadingState
+import com.callbackdev.saldo.core.designsystem.component.SaldoExposedDropdownMenu
 import com.callbackdev.saldo.core.designsystem.component.rememberUnsavedChangesGuard
+import com.callbackdev.saldo.core.designsystem.visuals.infoRes
+import com.callbackdev.saldo.core.designsystem.visuals.labelRes
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
@@ -430,7 +430,7 @@ private fun CurrencyField(
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = !locked)
                 .fillMaxWidth(),
         )
-        ExposedDropdownMenu(
+        SaldoExposedDropdownMenu(
             expanded = expanded && !locked,
             onDismissRequest = { expanded = false },
         ) {

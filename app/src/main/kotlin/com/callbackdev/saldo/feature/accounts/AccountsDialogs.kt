@@ -7,7 +7,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +21,7 @@ import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.AmountKeypadHost
 import com.callbackdev.saldo.core.designsystem.component.AmountTarget
 import com.callbackdev.saldo.core.designsystem.component.HeroAmountField
+import com.callbackdev.saldo.core.designsystem.component.SaldoAlertDialog
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
@@ -44,7 +44,7 @@ internal fun AccountsDialogHost(
             onDismiss = onDismiss,
         )
 
-        is AccountsDialog.ConfirmDelete -> AlertDialog(
+        is AccountsDialog.ConfirmDelete -> SaldoAlertDialog(
             onDismissRequest = onDismiss,
             icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
             title = { Text(stringResource(R.string.accounts_delete_title)) },
@@ -76,7 +76,7 @@ internal fun AccountsDialogHost(
             },
         )
 
-        is AccountsDialog.ArchiveInstead -> AlertDialog(
+        is AccountsDialog.ArchiveInstead -> SaldoAlertDialog(
             onDismissRequest = onDismiss,
             icon = { Icon(Icons.Outlined.Archive, contentDescription = null) },
             title = { Text(stringResource(R.string.accounts_cannot_delete_title)) },
@@ -136,7 +136,7 @@ private fun AdjustBalanceDialog(
         onValueChange = onInputChanged,
     )
 
-    AlertDialog(
+    SaldoAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Balance, contentDescription = null) },
         title = { Text(stringResource(R.string.accounts_adjust_title)) },

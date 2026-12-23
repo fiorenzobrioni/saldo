@@ -14,6 +14,24 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-23 - Correzioni gravi dalla review completa (2.4.18)
+
+**Fatto:** Fase 53, emendamento all'ADR 39. Review di tutto il codice dell'app, divisa in sei aree; corretti i cinque difetti gravi, gli altri sono in «Bug conosciuti».
+
+- Lo swipe su un movimento non tocca più quello sotto. Prima la riga seguente ereditava lo stato «eliminata»: spariva dalla vista e, al ritorno nella lista, veniva eliminata davvero.
+- Un backup con un trasferimento fra valute ancora da confermare si ripristina. Prima era rifiutato come danneggiato; i file già esportati sono validi.
+- Un export cifrato senza più la passphrase (processo chiuso durante la scelta del file) si ferma invece di scrivere in chiaro.
+- Dialoghi, pannelli e menu si chiudono quando il blocco copre l'app e tornano dopo lo sblocco, con quello che c'era scritto.
+- I widget ad anello si disegnano anche sotto i 72 dp, e una card che non si riesce a disegnare non ferma le altre né l'aggiornamento di mezzanotte.
+
+**Decisioni:** le finestre sopra il PIN erano una quarantina, quindi la correzione sta in un file solo (`CoverableWindows.kt`) e detekt vieta di importare quelle di Material, invece di affidarsi alla memoria. Scartato il blocco in una finestra propria: un dialogo aperto dopo, come la conferma del ripristino, gli starebbe comunque sopra. La passphrase continua a non essere salvata: si salva solo che il file andava cifrato. Per i conti archiviati, l'import CSV e la notifica dell'estratto le decisioni sono in «Bug conosciuti».
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1254 test di cui 5 saltati. Swipe, ripristino e widget stretto riprodotti con un test prima della correzione; ogni correzione ha i suoi test (`SwipeableTransactionRowsTest`, `CoverableContentTest`, `BackupViewModelTest`, `WidgetNarrowTest`, più i casi in `BackupCodecTest` e `RingFitTest`). La regola di detekt provata con un import vietato. Card da 40 a 85 dp guardate: gli anelli sono interi, «In parole» a 40 dp non si legge (nei bug). Non provato su telefono.
+
+**Prossimo:** la verifica su telefono, poi le quattro decisioni e i bug di priorità media.
+
+---
+
 ## 2026-12-22 - L'icona su Baia, con il portafoglio ridotto (2.4.17)
 
 **Fatto:** Fase 52, emendamenti agli ADR 53 e 60.

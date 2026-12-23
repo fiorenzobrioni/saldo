@@ -20,7 +20,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -40,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
+import com.callbackdev.saldo.core.designsystem.component.SaldoBottomSheet
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 
@@ -62,7 +62,7 @@ internal fun DeleteFilteredSheet(
 ) {
     var preserveBalances by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
+    SaldoBottomSheet(
         onDismissRequest = onDismiss,
         // Open fully expanded, not half-height: the sheet is taller than the CSV one
         // and its Delete/Cancel buttons must be visible without dragging.

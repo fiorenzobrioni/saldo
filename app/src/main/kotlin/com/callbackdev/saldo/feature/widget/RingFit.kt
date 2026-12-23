@@ -151,7 +151,10 @@ internal object RingFit {
         val band = WidgetType.HERO + lines * WidgetType.BODY
         val ceiling = maxOf(CircleCeiling, CircleShare * minOf(inner, innerWidth))
         return quarterPoint(
-            (inner - band * LineBoxEm * fontScale).coerceIn(RowCircleMin, minOf(ceiling, innerWidth)),
+            // A card under 72 dp has less than the smallest circle inside its insets. It is one cell
+            // wide and takes [cellCircle], but it is asked here too: an answer, never an empty range.
+            (inner - band * LineBoxEm * fontScale)
+                .coerceIn(RowCircleMin, maxOf(RowCircleMin, minOf(ceiling, innerWidth))),
         )
     }
 

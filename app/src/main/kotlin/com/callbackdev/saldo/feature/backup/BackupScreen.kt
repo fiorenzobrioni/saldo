@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -48,12 +47,15 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -63,6 +65,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.date.withLocaleDateCasing
+import com.callbackdev.saldo.core.designsystem.component.SaldoAlertDialog
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
 import com.callbackdev.saldo.core.designsystem.component.SettingsSwitchRow
 import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
@@ -98,10 +101,17 @@ fun BackupScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
 
+    // Saved, unlike the passphrase: the picker's answer may reach a new process,
+    // which must still know that the file was to be encrypted.
+    var isExportEncrypted by rememberSaveable { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
-        if (uri == null) viewModel.onExportCancelled() else viewModel.onExportDestinationPicked(uri)
+        if (uri == null) {
+            viewModel.onExportCancelled()
+        } else {
+            viewModel.onExportDestinationPicked(uri, encrypted = isExportEncrypted)
+        }
     }
     val restoreLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -111,6 +121,7 @@ fun BackupScreen(
         viewModel.events.collect { event ->
             val message = when (event) {
                 is BackupEvent.LaunchExportPicker -> {
+                    isExportEncrypted = event.encrypted
                     exportLauncher.launch(suggestedBackupFileName(encrypted = event.encrypted))
                     return@collect
                 }
@@ -119,6 +130,9 @@ fun BackupScreen(
                     resources.getString(R.string.backup_snackbar_exported, event.summary.transactions)
 
                 BackupEvent.ExportFailed -> resources.getString(R.string.backup_snackbar_export_failed)
+
+                BackupEvent.ExportPassphraseLost ->
+                    resources.getString(R.string.backup_snackbar_export_passphrase_lost)
 
                 is BackupEvent.RestoreCompleted ->
                     resources.getString(R.string.backup_snackbar_restored, event.summary.transactions)
@@ -298,7 +312,7 @@ private fun EraseConfirmationDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
+    SaldoAlertDialog(
         modifier = modifier,
         onDismissRequest = onDismiss,
         icon = {
@@ -581,7 +595,7 @@ private fun RestoreConfirmationDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
+    SaldoAlertDialog(
         modifier = modifier,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.backup_restore_dialog_title)) },

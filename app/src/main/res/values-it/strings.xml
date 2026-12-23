@@ -822,6 +822,7 @@
     <string name="backup_restore_confirm">Ripristina</string>
     <string name="backup_snackbar_exported">Backup salvato (%1$d movimenti)</string>
     <string name="backup_snackbar_export_failed">Salvataggio del backup non riuscito. Riprova.</string>
+    <string name="backup_snackbar_export_passphrase_lost">Backup non salvato: Saldo è stata chiusa mentre sceglievi il file e la passphrase non viene conservata. Esporta di nuovo.</string>
     <string name="backup_snackbar_restored">Dati ripristinati (%1$d movimenti)</string>
     <string name="backup_snackbar_restore_failed">Ripristino non riuscito. I dati attuali non sono stati toccati.</string>
     <string name="backup_error_not_a_backup">Questo file non è un backup di Saldo.</string>

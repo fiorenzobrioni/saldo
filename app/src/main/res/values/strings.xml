@@ -796,6 +796,7 @@
     <string name="backup_restore_confirm">Restore</string>
     <string name="backup_snackbar_exported">Backup saved (%1$d transactions)</string>
     <string name="backup_snackbar_export_failed">Could not save the backup. Please try again.</string>
+    <string name="backup_snackbar_export_passphrase_lost">Backup not saved: Saldo was closed while you were choosing the file, and the passphrase is never kept. Please export again.</string>
     <string name="backup_snackbar_restored">Data restored (%1$d transactions)</string>
     <string name="backup_snackbar_restore_failed">Could not restore the backup. Your current data is unchanged.</string>
     <string name="backup_error_not_a_backup">This file is not a Saldo backup.</string>

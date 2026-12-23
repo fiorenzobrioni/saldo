@@ -23,13 +23,11 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -66,12 +64,14 @@ import com.callbackdev.saldo.core.designsystem.component.AmountKeypadHost
 import com.callbackdev.saldo.core.designsystem.component.AmountTarget
 import com.callbackdev.saldo.core.designsystem.component.HeroAmountField
 import com.callbackdev.saldo.core.designsystem.component.InfoBanner
+import com.callbackdev.saldo.core.designsystem.component.SaldoBottomSheet
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
-import com.callbackdev.saldo.core.domain.money.MoneyMapper
+import com.callbackdev.saldo.core.designsystem.component.SaldoDropdownMenu
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
+import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -338,7 +338,7 @@ private fun CurrencyChoiceChip(
             )
         }
         val locale = LocalConfiguration.current.locales[0]
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        SaldoDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { currency ->
                 DropdownMenuItem(
                     text = {
@@ -371,7 +371,7 @@ private fun RateDetailSheet(
     var months by rememberSaveable { mutableStateOf(1) }
     val lastDay = detail.points.last().day
     val shown = detail.points.filter { it.day >= lastDay.minusMonths(months.toLong()) }
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
+    SaldoBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
         Column(
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
         ) {

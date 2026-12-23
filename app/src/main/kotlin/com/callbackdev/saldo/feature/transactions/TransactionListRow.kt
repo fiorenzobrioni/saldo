@@ -17,18 +17,20 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxDefaults
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.SaldoCardDefaults
+import com.callbackdev.saldo.core.designsystem.component.SaldoDropdownMenu
 import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
@@ -54,6 +57,42 @@ import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.model.isRecurring
+
+/**
+ * One day's movements stacked inside their card, a hairline inset divider
+ * between consecutive ones: the Transactions list and an account's own. Each row
+ * is keyed by its movement, so when one leaves the day the rows after it keep
+ * their own swipe state instead of taking the one of the row that was there.
+ */
+@Composable
+internal fun SwipeableTransactionRows(
+    items: List<TransactionListItem>,
+    onClick: (TransactionListItem) -> Unit,
+    onDelete: (TransactionListItem) -> Unit,
+    onDuplicate: (TransactionListItem) -> Unit,
+) {
+    items.forEachIndexed { index, item ->
+        key(item.id) {
+            if (index > 0) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+            SwipeableTransactionRow(
+                item = item,
+                onClick = { onClick(item) },
+                onDelete = { onDelete(item) },
+                // A balance adjustment is not something to repeat.
+                onDuplicate = if (item.transaction.type == TransactionType.ADJUSTMENT) {
+                    null
+                } else {
+                    { onDuplicate(item) }
+                },
+            )
+        }
+    }
+}
 
 /**
  * A movement row that can be swiped away (end to start) to delete it. Flat, so
@@ -66,7 +105,7 @@ import com.callbackdev.saldo.core.domain.model.isRecurring
  * (balance adjustments) or the lists that do not offer it.
  */
 @Composable
-internal fun SwipeableTransactionRow(
+private fun SwipeableTransactionRow(
     item: TransactionListItem,
     onClick: () -> Unit,
     onDelete: () -> Unit,
@@ -75,7 +114,13 @@ internal fun SwipeableTransactionRow(
 ) {
     val currentOnDelete by rememberUpdatedState(onDelete)
     val haptics = LocalHapticFeedback.current
-    val dismissState = rememberSwipeToDismissBoxState()
+    // Remembered for this movement and never saved: a saved "dismissed" would be
+    // read back by whichever row stands in the same place when the list returns,
+    // and the effect below would delete that movement without a gesture.
+    val positionalThreshold = SwipeToDismissBoxDefaults.positionalThreshold
+    val dismissState = remember(item.id) {
+        SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positionalThreshold)
+    }
     var menuOpen by remember { mutableStateOf(false) }
     // Trigger the delete when the row settles in the dismissed state, observing
     // the state instead of vetoing it from a callback (confirmValueChange is
@@ -138,7 +183,7 @@ internal fun SwipeableTransactionRow(
                 )
             }
             if (onDuplicate != null) {
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                SaldoDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.transaction_action_duplicate)) },
                         leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },

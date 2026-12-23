@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -25,6 +24,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.designsystem.component.SaldoExposedDropdownMenu
 import com.callbackdev.saldo.core.domain.model.BudgetPeriod
 import com.callbackdev.saldo.core.domain.model.BudgetPeriodRule
 import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
@@ -119,7 +119,7 @@ private fun PeriodStartField(
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth(),
         )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        SaldoExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             rule.type.anchors.forEach { anchor ->
                 DropdownMenuItem(
                     text = { Text(startLabel(rule.copy(anchor = anchor))) },

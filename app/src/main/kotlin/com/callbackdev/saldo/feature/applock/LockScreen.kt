@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,11 +31,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.applock.AppLockState
+import com.callbackdev.saldo.core.designsystem.component.LocalContentCovered
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import java.util.Locale
 
@@ -60,6 +63,23 @@ fun AppLockGate(modifier: Modifier = Modifier) {
         )
         AppLockState.LOCKED -> LockScreen(viewModel = viewModel, modifier = modifier)
         AppLockState.UNLOCKED -> Unit
+    }
+}
+
+/**
+ * What the gate covers. While [covered], [content] stays composed, so nothing of
+ * where the user was is lost, but it is stripped of semantics (TalkBack cannot
+ * walk the UI behind the lock) and its dialogs, sheets and menus are down: they
+ * are windows of their own and would stand above the gate ([LocalContentCovered]).
+ */
+@Composable
+fun CoverableContent(
+    covered: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalContentCovered provides covered) {
+        Box(modifier = if (covered) modifier.clearAndSetSemantics {} else modifier) { content() }
     }
 }
 

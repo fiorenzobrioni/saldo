@@ -2,6 +2,7 @@ package com.callbackdev.saldo.feature.backup
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.BuildConfig
@@ -65,6 +66,12 @@ data class BackupUiState(
 sealed interface BackupEvent {
     data class ExportCompleted(val summary: BackupSummary) : BackupEvent
     data object ExportFailed : BackupEvent
+
+    /**
+     * The file was to be encrypted but its passphrase is gone (Android closed the
+     * app behind the destination picker): nothing was written, the user starts over.
+     */
+    data object ExportPassphraseLost : BackupEvent
     data class RestoreCompleted(val summary: BackupSummary) : BackupEvent
     data object RestoreFailed : BackupEvent
     data class InvalidBackupFile(val error: ImportBackupUseCase.Error) : BackupEvent
@@ -195,11 +202,26 @@ class BackupViewModel @Inject constructor(
         clearExportPassphrase()
     }
 
-    /** Exports the whole database to the document the user just created. */
-    fun onExportDestinationPicked(uri: Uri) {
+    /**
+     * Exports the whole database to the document the user just created.
+     *
+     * [encrypted] is what the picker was opened for, remembered by the screen
+     * across the death of the process; the passphrase, on purpose, is not. When
+     * the two disagree the export stops: a file the user asked to encrypt is
+     * never written in the clear.
+     */
+    fun onExportDestinationPicked(uri: Uri, encrypted: Boolean) {
         if (!working.compareAndSet(expect = false, update = true)) return
         val passphrase = exportPassphrase
         exportPassphrase = null
+        if (encrypted && passphrase == null) {
+            viewModelScope.launch {
+                deleteDocument(uri)
+                working.value = false
+                _events.send(BackupEvent.ExportPassphraseLost)
+            }
+            return
+        }
         viewModelScope.launch {
             val result = suspendRunCatching {
                 val export = withContext(defaultDispatcher) {
@@ -341,6 +363,13 @@ class BackupViewModel @Inject constructor(
             val stream = context.contentResolver.openOutputStream(uri, "wt")
                 ?: throw IOException("Cannot open $uri for writing")
             stream.bufferedWriter().use { it.write(content) }
+        }
+    }
+
+    /** Takes away the empty document the picker created; best effort, not every provider can. */
+    private suspend fun deleteDocument(uri: Uri) {
+        withContext(ioDispatcher) {
+            runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
         }
     }
 

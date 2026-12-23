@@ -33,7 +33,7 @@ Il nome proposto contiene la data (`saldo-backup-2026-07-31.json`), così i file
 
 Sotto il bottone di export c'è l'interruttore "Proteggi con una passphrase". Spento, il file è un JSON leggibile: chiunque lo apra vede i tuoi movimenti. Acceso, il file viene cifrato (AES-256) con una chiave derivata dalla passphrase sul dispositivo, e senza quella passphrase non è leggibile da nessuno, Saldo compresa.
 
-Con la protezione attiva il bottone diventa "Cifra ed esporta" e l'app chiede la passphrase **prima** di farti scegliere la destinazione, due volte, per essere sicura che non ci sia un errore di battitura nell'unica copia che esiste.
+Con la protezione attiva il bottone diventa "Cifra ed esporta" e l'app chiede la passphrase **prima** di farti scegliere la destinazione, due volte, per essere sicura che non ci sia un errore di battitura nell'unica copia che esiste. Se Android chiude Saldo mentre scegli la destinazione, la passphrase non c'è più: l'app non scrive nulla e ti chiede di esportare di nuovo, non salva mai in chiaro un file che volevi cifrato.
 
 **Non c'è modo di recuperare la passphrase.** Saldo funziona offline e non la salva da nessuna parte: se la perdi, quel file non è più ripristinabile. I dati sul telefono non sono toccati, e puoi esportare un backup nuovo in qualsiasi momento. Vale lo stesso patto del PIN: nessuna email di recupero, nessuna domanda di sicurezza.
 

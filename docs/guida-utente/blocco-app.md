@@ -29,6 +29,8 @@ L'opzione "Blocco automatico" decide per quanto tempo Saldo può restare in back
 
 Ruotare lo schermo o ricevere una telefonata non conta come uscita: il blocco scatta solo quando lasci davvero l'app. Chiudere l'app dalle recenti la fa ripartire bloccata in ogni caso.
 
+Se avevi una finestra aperta, come una conferma o un pannello, sparisce insieme al resto e la ritrovi com'era dopo lo sblocco.
+
 ## Tentativi sbagliati
 
 Dopo 5 PIN errati consecutivi il tastierino si ferma per 30 secondi, e ogni errore successivo raddoppia l'attesa fino a un massimo di 5 minuti. Il conteggio non si azzera chiudendo l'app. Lo sblocco biometrico resta disponibile anche durante l'attesa.
