@@ -147,7 +147,7 @@ fun CounterpartiesScreen(
 }
 
 @Composable
-private fun CounterpartiesContent(
+internal fun CounterpartiesContent(
     ledger: CounterpartyLedger,
     onOpen: (CounterpartyBalance) -> Unit,
     onSettle: (CounterpartyBalance) -> Unit,

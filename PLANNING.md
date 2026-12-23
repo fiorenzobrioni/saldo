@@ -221,7 +221,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] Dialoghi, pannelli e menu restavano sopra la schermata del PIN. Passano tutti da `CoverableWindows.kt`, che li chiude finché il blocco copre l'app; detekt vieta di importare quelli di Material
 - [x] Un widget «A colpo d'occhio» o «Budget» più stretto di 72 dp andava in errore, fermava gli altri e chiudeva le proprie impostazioni. L'intervallo del cerchio non è più vuoto e ogni card si disegna per conto suo
 - [ ] Verifica su device: swipe e ritorno nella lista, un dialogo aperto quando scatta il blocco, il ripristino di un backup con il blocco su «Subito», un widget da una cella con lo schermo a dimensione massima
-- [ ] La correzione di `tallCircle` riportata in Passo, Tempo e Tetto, che hanno la stessa funzione
+- [x] La correzione di `tallCircle` riportata in Passo, Tempo e Tetto, che hanno la stessa funzione
 
 ## Fase 54 - Le quattro decisioni e i bug di priorità media (23 dicembre 2026)
 

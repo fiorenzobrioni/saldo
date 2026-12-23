@@ -23,7 +23,7 @@ Formato suggerito per ogni voce:
 
 **Decisioni:** la bozza si scrive nello stato salvato della schermata, solo quando Android lo chiede e solo se c'è qualcosa di non salvato; un modulo rimasto in vita la ignora. Le rate mancanti si contano addebito per addebito invece di dividere per l'equivalente mensile, perché la cadenza cambia il risultato. Le percentuali di prestiti e obiettivi si arrotondano per difetto: 100% vuol dire finito. Di budget complessivi può essercene uno solo (lo impone anche il backup), quindi con un'altra valuta principale si apre quello esistente. «In parole» sotto i 57 dp non si legge: si limita il ridimensionamento invece di rimpicciolire ancora la cifra.
 
-**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1336 test di cui 5 saltati. Ogni voce ha il suo test, tranne la chiave della persona «summary», che è una riga. La bozza è provata su ognuno dei sei editor e attraverso lo stato salvato di Compose; la card da destra a sinistra impaginata in arabo. Non provato su telefono.
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1336 test di cui 5 saltati. Ogni voce ha il suo test; quello della persona «summary» (`CounterpartiesListTest`) è stato aggiunto dopo ed è verificato dalla CI. La bozza è provata su ognuno dei sei editor e attraverso lo stato salvato di Compose; la card da destra a sinistra impaginata in arabo. Non provato su telefono.
 
 **Prossimo:** la verifica su telefono delle Fasi 53, 54 e 55.
 
