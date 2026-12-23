@@ -46,7 +46,7 @@ class ObserveSavingsGoalsProgressUseCase @Inject constructor(
     operator fun invoke(): Flow<List<SavingsGoalProgress>> = combine(
         savingsGoalRepository.observeGoals(),
         accountRepository.observeAccountsWithBalance(),
-        recurringRuleRepository.observeRules(),
+        recurringRuleRepository.observeRulesInForce(),
     ) { goals, accounts, rules ->
         val today = LocalDate.now(clock)
         val balanceByAccount = accounts.associate { it.account.id to it }

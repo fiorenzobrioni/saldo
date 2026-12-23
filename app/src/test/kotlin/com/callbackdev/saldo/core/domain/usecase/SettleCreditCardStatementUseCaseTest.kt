@@ -256,6 +256,15 @@ class SettleCreditCardStatementUseCaseTest {
     }
 
     @Test
+    fun `an archived linked account pays nothing and the statement stays due`() = runTest {
+        coEvery { accountRepository.getAccount(card.id) } returns card
+        coEvery { accountRepository.getAccount(linked.id) } returns linked.copy(isArchived = true)
+
+        assertEquals(StatementSettlement.NotSettleable, useCase(card.id))
+        coVerify(exactly = 0) { accountRepository.updateSettlementWatermark(any(), any()) }
+    }
+
+    @Test
     fun `a currency mismatch on the linked account is not settleable`() = runTest {
         coEvery { accountRepository.getAccount(1L) } returns card
         coEvery { accountRepository.getAccount(2L) } returns

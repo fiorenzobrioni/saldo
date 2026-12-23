@@ -30,6 +30,8 @@ data class AccountDetailUiState(
     val history: List<DailyBalance> = emptyList(),
     /** The oldest statement due on a confirm-mode credit card, or null. */
     val dueStatement: DueStatement? = null,
+    /** A credit card's linked account is archived: its statements wait for another one. */
+    val isPayerArchived: Boolean = false,
     /** Repayment state of a loan account, or null. */
     val loanProgress: LoanProgress? = null,
     /** The goal laid over a savings account, or null. */
@@ -55,7 +57,7 @@ data class AccountDetailUiState(
             if (account.isArchived) return false
             val card = account.creditCard
             val cardExtras = card != null &&
-                ((card.creditLimit?.signum() ?: 0) > 0 || dueStatement != null)
+                ((card.creditLimit?.signum() ?: 0) > 0 || dueStatement != null || isPayerArchived)
             val loanExtras = loanProgress?.let { it.isPaidOff || it.hasLinkedRule } ?: false
             return cardExtras || loanExtras || savingsGoal != null
         }

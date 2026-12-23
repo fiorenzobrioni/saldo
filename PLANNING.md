@@ -18,7 +18,7 @@
 - **Rilasciata**: 2.4.0 (9 dicembre 2026, `v2.4.0`, tag su `main` al merge della PR #103), dopo la 2.3.0 (1 ottobre 2026), la 2.0.0 (5 agosto 2026) e la 1.0.0 (28 luglio 2026). Le note di ogni versione sono in `docs/release-notes/`.
 - **Archiviate** (archivio 01, 1 dicembre 2026, [`docs/planning/01-fasi-0-48.md`](./docs/planning/01-fasi-0-48.md)): le roadmap v1.0 e v2.0 intere, dalla Fase 0 alla Fase 23 con le fasi anticipate 10.x e 11.x, e le fasi della v3.0 chiuse fino a quel giorno (dalla 36 alla 40, la 42, dalla 46 alla 48).
 - **Archiviate** (archivio 02, 9 dicembre 2026, alla release 2.4.0, [`docs/planning/02-fasi-41-49.md`](./docs/planning/02-fasi-41-49.md)): le fasi della v3.0 chiuse con la verifica su device confermata quel giorno (la 41, dalla 43 alla 45, la 49).
-- **Roadmap attiva**: la v3.0. Implementate, in attesa della verifica su device: la Fase 24 (21 dicembre 2026), le Fasi 50, 51 e 52 (22 dicembre 2026) e la Fase 53 (23 dicembre 2026). Non iniziate: le Fasi 25, 26, 34 e 35.
+- **Roadmap attiva**: la v3.0. Implementate, in attesa della verifica su device: la Fase 24 (21 dicembre 2026), le Fasi 50, 51 e 52 (22 dicembre 2026) e le Fasi 53 e 54 (23 dicembre 2026). Non iniziate: le Fasi 25, 26, 34 e 35.
 - **Play Store**: non percorso. La procedura da rileggere alla prima release che lo adotta è nell'archivio 01, Fase 23, «Strada B».
 - **Fuori dalle roadmap**: le fasi da valutare, le note e i bug conosciuti, in fondo a questo file.
 
@@ -223,6 +223,15 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [ ] Verifica su device: swipe e ritorno nella lista, un dialogo aperto quando scatta il blocco, il ripristino di un backup con il blocco su «Subito», un widget da una cella con lo schermo a dimensione massima
 - [ ] La correzione di `tallCircle` riportata in Passo, Tempo e Tetto, che hanno la stessa funzione
 
+## Fase 54 - Le quattro decisioni e i bug di priorità media (23 dicembre 2026)
+
+> Dalla review completa del 23 dicembre 2026, dopo la Fase 53. Le quattro decisioni sono del committente, prese lo stesso giorno; i bug sono quelli di priorità media di «Bug conosciuti». Nessuna migration.
+
+- [x] **Import CSV, movimenti uguali**: due righe uguali dello stesso file sono due movimenti. Il confronto è solo con i movimenti già nell'app e conta le occorrenze, quindi reimportare lo stesso file non aggiunge nulla. La firma comprende il conto di destinazione dei trasferimenti
+- [x] **Conti archiviati fermi**: le regole che li usano, come conto o come destinazione, non sono più in vigore (`RecurringRuleRepository.observeRulesInForce`): niente movimenti, promemoria, previsioni o totali. Ciò che era da confermare aspetta con il conto. Al ripristino le regole ripartono da quel giorno, senza arretrati (`SetAccountArchivedUseCase`). Un conto archiviato non paga gli estratti di una carta, e la carta lo dice. Lo storico resta nelle statistiche
+- [x] **Card Oggi e Mese**: la lista che aprono esclude i conti archiviati, come la card
+- [x] **Notifica dell'estratto da pagare**: una volta sola per estratto (`SelectStatementsToAnnounceUseCase`)
+
 ---
 
 # Fasi da valutare
@@ -397,13 +406,6 @@ Funziona offline, stringhe IT + EN, stati empty/loading/error gestiti, accessibi
 > Bug noti **da risolvere**. I bug risolti si rimuovono da qui: la loro storia sta nel devlog e nel messaggio del commit che li chiude, non in questo elenco.
 
 Dalla review completa del 23 dicembre 2026 (i cinque gravi sono nella Fase 53). Trovati leggendo il codice, dove non è detto altro; ogni correzione porta il suo test.
-
-### Decisioni prese il 23 dicembre 2026, da implementare
-
-- [ ] **Import CSV, movimenti uguali**: due righe dello stesso file con stessi giorno, conto e importo e senza descrizione sono due movimenti, e si importano entrambi. Oggi la seconda è scartata come doppione (`MovementSignature`, `TransactionCsvAnalyzer.classify`). Il confronto resta solo con i movimenti già nell'app, e conta le occorrenze: se il file ne ha due e l'app una, se ne importa una. Così reimportare lo stesso file continua a non duplicare nulla. La firma comprende anche il conto di destinazione dei trasferimenti.
-- [ ] **Conti archiviati fermi**: un conto archiviato non genera più nulla. Le regole ricorrenti che lo usano, come conto o come destinazione, non creano movimenti, non mandano promemoria e non entrano in In arrivo, previsioni e totali ricorrenti; al ripristino ripartono da quel giorno, senza recuperare le occorrenze saltate, come dopo una pausa. Lo stesso vale per l'addebito dell'estratto di una carta su un conto archiviato. Lo storico invece resta nelle statistiche (`VISION.md`, «Account archiviati»): è la differenza fra archiviare ed eliminare. Oggi `GenerateRecurringMovementsUseCase` non guarda l'archiviazione.
-- [ ] **Card Oggi e Mese, conti archiviati**: la lista aperta dalla card esclude i conti archiviati come la card (decisione nell'archivio 01, card Oggi/Mese). Oggi li include e il totale non coincide (`DashboardScreen.kt`, `FilteredTransactionsViewModel`).
-- [ ] **Notifica dell'estratto da pagare**: una sola volta per estratto, come i rinnovi. Oggi in modalità conferma si ripete a ogni giro quotidiano (`ProcessDueCreditCardStatementsUseCase`, `CreditCardNotifier`). L'estratto resta visibile in Conti finché non è pagato.
 
 ### Priorità media
 

@@ -10,8 +10,8 @@ import java.util.Locale
 /**
  * Builds the key used to tell whether two movements are "the same" for
  * duplicate detection: the local day, the type, the amount rounded to the
- * currency's minor units, the currency, and the normalized account name and
- * description. The same function keys both the existing ledger and the imported
+ * currency's minor units, the currency, and the normalized account name,
+ * destination account (of a transfer) and description. The same function keys both the existing ledger and the imported
  * rows, so the two are always compared on identical terms.
  */
 object MovementSignature {
@@ -22,6 +22,7 @@ object MovementSignature {
         amount: BigDecimal,
         currency: Currency,
         accountName: String,
+        toAccountName: String?,
         description: String?,
     ): String {
         val minorUnits = MoneyMapper.toMinorUnits(amount, currency)
@@ -31,6 +32,7 @@ object MovementSignature {
             minorUnits.toString(),
             currency.currencyCode,
             normalize(accountName),
+            normalize(toAccountName.orEmpty()),
             normalize(description.orEmpty()),
         ).joinToString("|")
     }

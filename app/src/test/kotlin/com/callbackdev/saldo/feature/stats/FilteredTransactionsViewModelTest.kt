@@ -129,6 +129,22 @@ class FilteredTransactionsViewModelTest {
             accountId = accountId,
         )
 
+    /** The dashboard cards leave archived accounts out, so the list behind them does too. */
+    @Test
+    fun `the dashboard's list leaves out archived accounts, the others keep them`() = runTest {
+        val closed = checking.copy(id = 2L, name = "Closed", isArchived = true)
+        val movements = listOf(
+            transaction(id = 1L, day = LocalDate.of(2026, 7, 5)),
+            transaction(id = 2L, day = LocalDate.of(2026, 7, 6), accountId = closed.id),
+        )
+        suspend fun countFor(route: FilteredTransactionsRoute): Int {
+            val viewModel = viewModel(route, movements, accounts = listOf(checking, closed))
+            return viewModel.uiState.first { !it.isLoading }.count
+        }
+        assertEquals(1, countFor(julyRoute().copy(activeAccountsOnly = true)))
+        assertEquals(2, countFor(julyRoute()))
+    }
+
     @Test
     fun `route window and category seed the filters and resolve the title`() = runTest {
         val inside = transaction(id = 1L, day = LocalDate.of(2026, 7, 5))

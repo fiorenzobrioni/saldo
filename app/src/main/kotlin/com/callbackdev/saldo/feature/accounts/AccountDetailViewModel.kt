@@ -33,6 +33,7 @@ import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveDueStatementsUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveLoanProgressUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveSavingsGoalsProgressUseCase
+import com.callbackdev.saldo.core.domain.usecase.SetAccountArchivedUseCase
 import com.callbackdev.saldo.core.domain.usecase.SettleCreditCardStatementUseCase
 import com.callbackdev.saldo.core.domain.usecase.StatementSettlement
 import com.callbackdev.saldo.feature.transactions.TransactionListItem
@@ -90,6 +91,7 @@ class AccountDetailViewModel @AssistedInject constructor(
     categoryRepository: CategoryRepository,
     private val adjustBalance: AdjustBalanceUseCase,
     private val settleStatement: SettleCreditCardStatementUseCase,
+    private val setAccountArchived: SetAccountArchivedUseCase,
     observeDueStatements: ObserveDueStatementsUseCase,
     observeLoanProgress: ObserveLoanProgressUseCase,
     observeSavingsGoalsProgress: ObserveSavingsGoalsProgressUseCase,
@@ -225,6 +227,7 @@ class AccountDetailViewModel @AssistedInject constructor(
             primaryCurrency = primary,
             history = history,
             dueStatement = extras.dueStatements.firstOrNull { it.accountId == accountId },
+            isPayerArchived = accountById[item.account.creditCard?.linkedAccountId]?.isArchived == true,
             loanProgress = extras.loans[accountId],
             savingsGoal = extras.goals.firstOrNull { it.goal.accountId == accountId },
             today = core.accountsToday.today,
@@ -249,7 +252,7 @@ class AccountDetailViewModel @AssistedInject constructor(
     fun archive(account: Account) {
         dialog.value = null
         viewModelScope.launch {
-            suspendRunCatching { accountRepository.upsert(account.copy(isArchived = true)) }
+            suspendRunCatching { setAccountArchived(account, archived = true) }
                 .onSuccess { _events.send(AccountsEvent.AccountArchived(account)) }
                 .onFailure { _events.send(AccountsEvent.WriteFailed) }
         }
@@ -258,7 +261,7 @@ class AccountDetailViewModel @AssistedInject constructor(
     fun unarchive(account: Account) {
         dialog.value = null
         viewModelScope.launch {
-            suspendRunCatching { accountRepository.upsert(account.copy(isArchived = false)) }
+            suspendRunCatching { setAccountArchived(account, archived = false) }
                 .onFailure { _events.send(AccountsEvent.WriteFailed) }
         }
     }

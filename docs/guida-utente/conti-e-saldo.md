@@ -47,6 +47,8 @@ Toccando un conto (dalla lista o dal dettaglio della card Saldo totale) si apre 
 
 ## Archiviare o eliminare
 
-Un conto chiuso non si elimina: si **archivia**. I suoi movimenti restano nello storico e nelle statistiche, il conto sparisce dai selettori e dal saldo totale. L'archiviazione si annulla con un tocco dall'avviso che compare, o con Ripristina dal dettaglio.
+Un conto chiuso non si elimina: si **archivia**. I suoi movimenti restano nello storico e nelle statistiche, il conto sparisce dai selettori e dal saldo totale. Un conto archiviato è fermo: le [regole ricorrenti](movimenti-ricorrenti.md) che lo usano non generano movimenti, non mandano promemoria e non entrano nelle previsioni, e ciò che era in attesa di conferma aspetta con lui. Quando lo ripristini le regole ripartono da quel giorno, senza recuperare gli addebiti saltati. Se era il conto di addebito di una carta, gli estratti restano fermi finché non lo ripristini o ne scegli un altro.
+
+L'archiviazione si annulla con un tocco dall'avviso che compare, o con Ripristina dal dettaglio.
 
 L'**eliminazione** è possibile solo per un conto senza movimenti e senza regole ricorrenti che lo usano: negli altri casi l'app propone l'archiviazione e dice perché.

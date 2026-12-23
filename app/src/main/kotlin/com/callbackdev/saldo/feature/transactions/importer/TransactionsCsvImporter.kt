@@ -296,7 +296,7 @@ class TransactionsCsvImporter @Inject constructor(
         val tags = tagRepository.observeTags().first()
         val transactions = transactionRepository.observeTransactions().first()
         val accountsById = accounts.associateBy { it.id }
-        val signatures = transactions.mapNotNull { signatureOf(it, accountsById) }.toSet()
+        val signatures = transactions.mapNotNull { signatureOf(it, accountsById) }.groupingBy { it }.eachCount()
         return ImportContext(
             accounts = accounts,
             categories = categories,
@@ -317,6 +317,7 @@ class TransactionsCsvImporter @Inject constructor(
             amount = transaction.amount,
             currency = transaction.currency,
             accountName = account.name,
+            toAccountName = transaction.transferAccountId?.let { accountsById[it]?.name },
             description = transaction.description,
         )
     }

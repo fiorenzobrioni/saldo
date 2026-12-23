@@ -126,7 +126,7 @@ class ObserveSafeToSpendUseCase @Inject constructor(
         return combine(
             transactionRepository.observeSpendByCurrencyDay(start, today.plusDays(1)),
             committedLeg,
-            recurringRuleRepository.observeRules(),
+            recurringRuleRepository.observeRulesInForce(),
             accountRepository.observeAccountsWithBalance(),
         ) { days, (pending, future), rules, accounts ->
             val currency = overall.currency

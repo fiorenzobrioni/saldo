@@ -45,21 +45,23 @@ private const val PERCENT = 100
 /**
  * Credit-card-only extras rendered under an account row: the utilisation bar
  * (used vs limit / fido) and the "pay statement" call to action when a
- * statement is due. Renders nothing for any other account, or for a credit card
- * with neither a limit nor a due statement.
+ * statement is due, or the reason none will be ([isPayerArchived]). Renders
+ * nothing for any other account, or for a credit card with none of these.
  */
 @Composable
 internal fun CreditCardRowExtras(
     item: AccountWithBalance,
     dueStatement: DueStatement?,
+    isPayerArchived: Boolean,
     onSettleStatement: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Archived cards get no operational extras (the row is history, not a
     // tool); anything else needs a config and at least one thing to show.
     val config = item.account.creditCard.takeUnless { item.account.isArchived }
-    val limit = config?.creditLimit
-    if (config == null || (limit == null && dueStatement == null)) return
+        ?: return
+    val limit = config.creditLimit
+    if (limit == null && dueStatement == null && !isPayerArchived) return
 
     Column(
         modifier = modifier
@@ -80,6 +82,13 @@ internal fun CreditCardRowExtras(
         }
         if (dueStatement != null) {
             StatementCallToAction(dueStatement = dueStatement, onSettle = onSettleStatement)
+        }
+        if (isPayerArchived) {
+            Text(
+                text = stringResource(R.string.account_cc_payer_archived),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

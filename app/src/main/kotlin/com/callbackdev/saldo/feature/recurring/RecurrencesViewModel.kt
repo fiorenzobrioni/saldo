@@ -183,9 +183,9 @@ class RecurrencesViewModel @Inject constructor(
                         transferAccount = accountById[rule.transferAccountId],
                     )
                 }
-                // Paused rules sink to the bottom of every sort: they are on file
+                // Stopped rules sink to the bottom of every sort: they are on file
                 // but not running, and the running ones are what the list is for.
-                .sortedWith(compareBy<SubscriptionItem> { it.rule.isPaused }.then(sortOrder.comparator()))
+                .sortedWith(compareBy<SubscriptionItem> { it.isStopped }.then(sortOrder.comparator()))
 
             // The explicit Settings choice keeps section totals consistent
             // with dashboard and stats; otherwise the section's own majority.
@@ -199,7 +199,9 @@ class RecurrencesViewModel @Inject constructor(
             // starting later this month counts (it is a real monthly cost); one
             // starting next quarter does not, and counting it would inflate the
             // total and the annual projection from the moment it is created.
-            val running = items.filter { it.rule.currency == primary && it.rule.runsInMonthOf(today) }
+            val running = items.filter { item ->
+                item.rule.currency == primary && !item.isStopped && item.rule.runsInMonthOf(today)
+            }
             val monthlyTotal = running
                 .fold(BigDecimal.ZERO) { acc, item -> acc.add(item.monthlyEquivalent) }
 
@@ -219,7 +221,7 @@ class RecurrencesViewModel @Inject constructor(
         // Planned savings: the monthly-equivalent of transfers landing in a
         // savings account, the honest seed of Savings Goals (v2.0).
         val savingsItems = transfers.items.filter {
-            accountById[it.rule.transferAccountId]?.type == AccountType.SAVINGS &&
+            accountById[it.rule.transferAccountId]?.type == AccountType.SAVINGS && !it.isStopped &&
                 it.rule.runsInMonthOf(today)
         }
         val savingsCurrency = currencyOverride
@@ -277,15 +279,18 @@ class RecurrencesViewModel @Inject constructor(
         account: Account?,
         category: Category?,
         transferAccount: Account?,
-    ) = SubscriptionItem(
-        rule = this,
-        account = account,
-        category = category,
-        monthlyEquivalent = RecurrenceCalculator.monthlyEquivalent(this) ?: BigDecimal.ZERO,
-        // A paused rule has no next charge: the row says "Paused" in its place.
-        nextCharge = if (isPaused) null else RecurrenceCalculator.nextCharge(this, today),
-        transferAccount = transferAccount,
-    )
+    ): SubscriptionItem {
+        val item = SubscriptionItem(
+            rule = this,
+            account = account,
+            category = category,
+            monthlyEquivalent = RecurrenceCalculator.monthlyEquivalent(this) ?: BigDecimal.ZERO,
+            nextCharge = RecurrenceCalculator.nextCharge(this, today),
+            transferAccount = transferAccount,
+        )
+        // A stopped rule has no next charge: the row says why in its place.
+        return if (item.isStopped) item.copy(nextCharge = null) else item
+    }
 
     private fun SubscriptionSort.comparator(): Comparator<SubscriptionItem> = when (this) {
         SubscriptionSort.NEXT_CHARGE ->

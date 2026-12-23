@@ -332,6 +332,7 @@ private fun AccountDetailContent(
                     CreditCardRowExtras(
                         item = item,
                         dueStatement = uiState.dueStatement,
+                        isPayerArchived = uiState.isPayerArchived,
                         onSettleStatement = onSettleStatement,
                     )
                     LoanRowExtras(item = item, progress = uiState.loanProgress)

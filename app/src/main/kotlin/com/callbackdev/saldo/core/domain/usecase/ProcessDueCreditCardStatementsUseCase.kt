@@ -4,6 +4,7 @@ import com.callbackdev.saldo.core.domain.creditcard.BillingCycle
 import com.callbackdev.saldo.core.domain.creditcard.BillingCycleCalculator
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
+import com.callbackdev.saldo.core.domain.model.canPayStatementsOf
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import kotlinx.coroutines.flow.first
 import java.math.BigDecimal
@@ -47,11 +48,14 @@ class ProcessDueCreditCardStatementsUseCase @Inject constructor(
 ) {
 
     suspend operator fun invoke(today: LocalDate = LocalDate.now(clock)): List<DueStatement> {
-        // One-shot read of the current accounts, filtered to configured, linked,
-        // non-archived credit cards.
-        val cards = accountRepository.observeAccountsWithBalance().first()
-            .map { it.account }
-            .filter { it.isSettleableCreditCard() }
+        // One-shot read of the current accounts, filtered to configured,
+        // non-archived credit cards whose linked account can pay.
+        val accounts = accountRepository.observeAccountsWithBalance().first().map { it.account }
+        val accountById = accounts.associateBy { it.id }
+        val cards = accounts.filter { card ->
+            card.isSettleableCreditCard() &&
+                accountById[card.creditCard?.linkedAccountId]?.canPayStatementsOf(card) == true
+        }
         return cards.flatMap { card -> processCard(card, today) }
     }
 
@@ -106,6 +110,5 @@ class ProcessDueCreditCardStatementsUseCase @Inject constructor(
 
     private fun Account.isSettleableCreditCard(): Boolean =
         type == AccountType.CREDIT_CARD &&
-            !isArchived &&
-            creditCard?.linkedAccountId != null
+            !isArchived
 }

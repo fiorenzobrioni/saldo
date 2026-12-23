@@ -16,6 +16,7 @@ import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.repository.RecurringRuleRepository
 import com.callbackdev.saldo.core.domain.repository.TagRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
+import com.callbackdev.saldo.core.domain.repository.TransactionRunner
 import com.callbackdev.saldo.core.domain.undo.UndoDeleteCoordinator
 import com.callbackdev.saldo.core.domain.undo.UndoableDelete
 import com.callbackdev.saldo.core.domain.usecase.AdjustBalanceUseCase
@@ -24,6 +25,7 @@ import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveDueStatementsUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveLoanProgressUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveSavingsGoalsProgressUseCase
+import com.callbackdev.saldo.core.domain.usecase.SetAccountArchivedUseCase
 import com.callbackdev.saldo.core.domain.usecase.SettleCreditCardStatementUseCase
 import com.callbackdev.saldo.navigation.AccountDetailRoute
 import com.callbackdev.saldo.testing.MainDispatcherExtension
@@ -130,6 +132,14 @@ class AccountDetailViewModelTest {
             categoryRepository = categoryRepository,
             adjustBalance = adjustBalance,
             settleStatement = settleStatement,
+            setAccountArchived = SetAccountArchivedUseCase(
+                accountRepository,
+                recurringRuleRepository,
+                object : TransactionRunner {
+                    override suspend fun <T> inTransaction(block: suspend () -> T): T = block()
+                },
+                clock,
+            ),
             observeDueStatements = observeDueStatements,
             observeLoanProgress = observeLoanProgress,
             observeSavingsGoalsProgress = observeSavingsGoalsProgress,

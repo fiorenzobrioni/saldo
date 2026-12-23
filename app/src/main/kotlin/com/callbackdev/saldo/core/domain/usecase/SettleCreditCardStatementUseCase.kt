@@ -5,6 +5,7 @@ import com.callbackdev.saldo.core.domain.creditcard.BillingCycleCalculator
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
+import com.callbackdev.saldo.core.domain.model.canPayStatementsOf
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRunner
@@ -75,7 +76,7 @@ class SettleCreditCardStatementUseCase @Inject constructor(
         val account = accountRepository.getAccount(accountId) ?: return StatementSettlement.NotSettleable
         val config = account.creditCard ?: return StatementSettlement.NotSettleable
         val linkedId = config.linkedAccountId ?: return StatementSettlement.NotSettleable
-        val linked = accountRepository.getAccount(linkedId)?.takeIf { it.currency == account.currency }
+        val linked = accountRepository.getAccount(linkedId)?.takeIf { it.canPayStatementsOf(account) }
             ?: return StatementSettlement.NotSettleable
 
         val due = BillingCycleCalculator.dueStatements(today, config)

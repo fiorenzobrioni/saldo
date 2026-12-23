@@ -61,7 +61,7 @@ class TransactionCsvAnalyzerTest {
         accounts: List<Account> = listOf(checking, savings),
         categories: List<Category> = listOf(groceries),
         tags: List<Tag> = listOf(holiday),
-        signatures: Set<String> = emptySet(),
+        signatures: Map<String, Int> = emptyMap(),
         localeDecimalMark: Char = ',',
     ) = ImportContext(accounts, categories, tags, signatures, columnLabels, typeLabels, eur, localeDecimalMark)
 
@@ -151,22 +151,34 @@ class TransactionCsvAnalyzerTest {
     @Test
     fun `a duplicate of an existing ledger movement is skipped`() {
         val signature = MovementSignature.of(
-            LocalDate.of(2026, 7, 8), TransactionType.EXPENSE, BigDecimal("-12.50"), eur, "Checking", "Pizza",
+            LocalDate.of(2026, 7, 8), TransactionType.EXPENSE, BigDecimal("-12.50"), eur, "Checking", null, "Pizza",
         )
         val analysis = analyze(
             listOf(row(description = "Pizza", amount = "-12,50")),
-            context(signatures = setOf(signature)),
+            context(signatures = mapOf(signature to 1)),
         )
         assertEquals(0, analysis.importableCount)
         assertEquals(1, analysis.duplicateCount)
-        assertEquals(DuplicateReason.ALREADY_IN_LEDGER, (analysis.rows.single() as RowOutcome.Duplicate).reason)
     }
 
     @Test
-    fun `two identical rows in the same file keep the first and skip the second`() {
-        val analysis = analyze(listOf(row(description = "Pizza"), row(description = "Pizza")))
-        assertEquals(1, analysis.importableCount)
-        assertEquals(1, analysis.duplicateCount)
+    fun `two equal rows of a file are two movements`() {
+        val analysis = analyze(listOf(row(description = ""), row(description = ""), row(description = "Pizza"), row(description = "Pizza")))
+        assertEquals(4, analysis.importableCount)
+        assertEquals(0, analysis.duplicateCount)
+    }
+
+    @Test
+    fun `each ledger movement answers for one row only`() {
+        val signature = MovementSignature.of(
+            LocalDate.of(2026, 7, 8), TransactionType.EXPENSE, BigDecimal("-12.50"), eur, "Checking", null, "Pizza",
+        )
+        val rows = List(3) { row(description = "Pizza", amount = "-12,50") }
+        val once = analyze(rows, context(signatures = mapOf(signature to 1)))
+        assertEquals(2, once.importableCount)
+        assertEquals(1, once.duplicateCount)
+        // The same file again: every row finds its own movement.
+        assertEquals(0, analyze(rows, context(signatures = mapOf(signature to 3))).importableCount)
     }
 
     @Test
@@ -413,11 +425,11 @@ class TransactionCsvAnalyzerTest {
     fun `the counterparty does not change the duplicate signature`() {
         // The same movement exported before the column existed must still match.
         val signature = MovementSignature.of(
-            LocalDate.of(2026, 7, 8), TransactionType.EXPENSE, BigDecimal("-50.00"), eur, "Checking", "Anticipo",
+            LocalDate.of(2026, 7, 8), TransactionType.EXPENSE, BigDecimal("-50.00"), eur, "Checking", null, "Anticipo",
         )
         val analysis = analyze(
             listOf(row(amount = "-50,00", description = "Anticipo", counterparty = "Luca")),
-            context(signatures = setOf(signature)),
+            context(signatures = mapOf(signature to 1)),
         )
         assertEquals(0, analysis.importableCount)
         assertEquals(1, analysis.duplicateCount)

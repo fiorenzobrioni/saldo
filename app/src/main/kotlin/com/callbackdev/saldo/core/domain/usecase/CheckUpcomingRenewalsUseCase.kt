@@ -52,7 +52,7 @@ class CheckUpcomingRenewalsUseCase @Inject constructor(
     suspend operator fun invoke(today: LocalDate = LocalDate.now(clock)): List<UpcomingRenewal> {
         val prefs = userPreferences.renewalReminderPreferences.first()
         if (!prefs.enabled) return emptyList()
-        return recurringRuleRepository.getRules().mapNotNull { rule ->
+        return recurringRuleRepository.getRulesInForce().mapNotNull { rule ->
             val renewal = rule.upcomingRenewal(today, prefs.leadDays) ?: return@mapNotNull null
             recurringRuleRepository.updateLastReminderDate(rule.id, renewal.dueDate)
             renewal

@@ -160,7 +160,7 @@ class DashboardViewModelTest {
         every { transactionRepository.observeRecentTransactions(any()) } returns flowOf(recent)
         every { transactionRepository.observePendingTransactions() } returns flowOf(emptyList<Transaction>())
         every { categoryRepository.observeCategories() } returns flowOf(categories)
-        every { recurringRuleRepository.observeRules() } returns flowOf(rules)
+        every { recurringRuleRepository.observeRulesInForce() } returns flowOf(rules)
         every { observeBudgetProgress(any(), any()) } returns flowOf(budgets)
         every { observeSafeToSpend(any(), any()) } returns flowOf(safeToSpend)
         every { observeDueStatements() } returns flowOf(emptyList())
@@ -171,6 +171,7 @@ class DashboardViewModelTest {
         } returns flowOf(balanceHistory)
         every { observeConversionState() } returns flowOf(conversion)
         every { transactionRepository.observeTransactionsFrom(any()) } returns flowOf(upcoming)
+        every { accountRepository.observeAccounts() } returns flowOf(emptyList())
         val observeUpcomingMovements = ObserveUpcomingMovementsUseCase(
             transactionRepository,
             accountRepository,
@@ -702,7 +703,7 @@ class DashboardViewModelTest {
         every { transactionRepository.observeRecentTransactions(any()) } returns flowOf(emptyList())
         every { transactionRepository.observePendingTransactions() } returns flowOf(emptyList())
         every { categoryRepository.observeCategories() } returns flowOf(emptyList())
-        every { recurringRuleRepository.observeRules() } returns flowOf(emptyList())
+        every { recurringRuleRepository.observeRulesInForce() } returns flowOf(emptyList())
         every { observeBudgetProgress(any(), any()) } returns flowOf(emptyList())
         every { observeSafeToSpend(any(), any()) } returns flowOf(null)
         every { observeDueStatements() } returns flowOf(emptyList())
@@ -713,6 +714,7 @@ class DashboardViewModelTest {
         } returns flowOf(emptyList())
         every { observeConversionState() } returns flowOf(ConversionState.INACTIVE)
         every { transactionRepository.observeTransactionsFrom(any()) } returns flowOf(emptyList())
+        every { accountRepository.observeAccounts() } returns flowOf(emptyList())
         val observeUpcomingMovements = ObserveUpcomingMovementsUseCase(
             transactionRepository,
             accountRepository,

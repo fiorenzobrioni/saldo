@@ -225,6 +225,8 @@ data class FilteredTransactionsRoute(
     val accountId: Long? = null,
     val statsScope: Boolean = false,
     val uncategorizedOnly: Boolean = false,
+    /** Leaves out the movements of archived accounts, as the dashboard's Today and Month cards do. */
+    val activeAccountsOnly: Boolean = false,
     /** Which currencies a [statsScope] list holds; ignored without it. */
     val currencies: StatsCurrencies = StatsCurrencies.COUNTED,
 ) : NavKey

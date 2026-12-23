@@ -67,6 +67,8 @@ Una regola si può mettere in pausa senza cancellarla né inventare una data di 
 
 Alla ripresa ("Riprendi", o interruttore disattivato e Salva) la regola riparte dalla prima occorrenza successiva a oggi: gli addebiti caduti durante la pausa **non** vengono recuperati. Se vuoi registrarli comunque, inseriscili a mano o duplica un movimento precedente.
 
+Lo stesso succede quando **archivi un conto** usato da una regola, anche solo come destinazione di un trasferimento: la regola resta in elenco con l'etichetta "Conto archiviato" e riparte quando ripristini il conto.
+
 ## Modalità di registrazione
 
 Sotto "Registrazione" scegli come deve comportarsi la regola a ogni scadenza. Le modalità sono due, più un caso particolare per gli importi che cambiano.

@@ -61,7 +61,7 @@ class GenerateRecurringMovementsUseCaseTest {
     ): GenerateRecurringMovementsUseCase {
         generatedMovements.clear()
         advancedWatermarks.clear()
-        coEvery { recurringRuleRepository.getRules() } returns rules
+        coEvery { recurringRuleRepository.getRulesInForce() } returns rules
         coEvery { transactionRepository.insertIfAbsent(any()) } answers {
             check(transactionRunner.inTransaction) { "movement inserted outside a transaction" }
             val movement = firstArg<Transaction>()
@@ -362,7 +362,7 @@ class GenerateRecurringMovementsUseCaseTest {
     fun `concurrent runs are serialized and generate once`() = runTest {
         val startDate = LocalDate.of(2026, 5, 7)
         var watermark: LocalDate? = null
-        coEvery { recurringRuleRepository.getRules() } answers {
+        coEvery { recurringRuleRepository.getRulesInForce() } answers {
             listOf(rule(startDate = startDate, lastGenerated = watermark))
         }
         coEvery { recurringRuleRepository.updateLastGeneratedDate(any(), any()) } answers {

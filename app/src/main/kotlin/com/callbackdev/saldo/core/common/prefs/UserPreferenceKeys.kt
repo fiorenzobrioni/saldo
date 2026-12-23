@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 
 /**
  * The keys of the `user_preferences` store, in one place because two classes
@@ -19,6 +20,7 @@ internal object UserPreferenceKeys {
     val DEFAULT_ACCOUNT_ID = longPreferencesKey("default_account_id")
     val PRIMARY_CURRENCY_CODE = stringPreferencesKey("primary_currency_code")
     val CURRENCY_CONVERSION_ENABLED = booleanPreferencesKey("currency_conversion_enabled")
+    val NOTIFIED_STATEMENTS = stringSetPreferencesKey("notified_statements")
     val LAST_RATE_SYNC_ATTEMPT_EPOCH_MILLI = longPreferencesKey("last_rate_sync_attempt_epoch_milli")
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val USE_DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")

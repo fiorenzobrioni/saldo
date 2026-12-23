@@ -28,7 +28,8 @@ data class ImportContext(
     val accounts: List<Account>,
     val categories: List<Category>,
     val tags: List<Tag>,
-    val existingSignatures: Set<String>,
+    /** How many movements of the ledger answer to each [MovementSignature]. */
+    val existingSignatures: Map<String, Int>,
     val columnLabels: Map<CsvField, String>,
     val typeLabels: Map<TransactionType, String>,
     val defaultCurrency: Currency,
@@ -46,8 +47,8 @@ data class ImportContext(
  * categories and tags by name against the existing data (scheduling the missing
  * ones for creation when allowed), normalizes amount signs to their movement
  * type, infers a missing type from the sign, keeps the counterparty and the two
- * flag columns within what the domain allows, and detects duplicates both
- * against the ledger and within the file. It is pure: no I/O, no Android.
+ * flag columns within what the domain allows, and detects the rows already in the
+ * ledger. It is pure: no I/O, no Android.
  */
 class TransactionCsvAnalyzer @Inject constructor() {
 
@@ -156,7 +157,13 @@ class TransactionCsvAnalyzer @Inject constructor() {
         private val tagsByName = context.tags.associateBy { normalizeName(it.name) }
         private val typeByAlias = buildTypeAliases(context.typeLabels)
 
-        private val seenSignatures = mutableSetOf<String>()
+        /**
+         * The ledger's movements no row has matched yet. Each answers for one row
+         * only: two equal rows are two movements (two coffees, two tickets), so
+         * with one of them in the ledger the other is still to import, and a file
+         * imported twice adds nothing. Rows are never compared with each other.
+         */
+        private val unmatched = context.existingSignatures.toMutableMap()
         private val outcomes = mutableListOf<RowOutcome>()
         private val newAccounts = linkedMapOf<String, PendingAccount>()
         private val newCategories = linkedMapOf<String, PendingCategory>()
@@ -175,15 +182,11 @@ class TransactionCsvAnalyzer @Inject constructor() {
         /** Applies duplicate detection and, when kept, records the row's creations. */
         private fun classify(rowNumber: Int, candidate: Candidate): RowOutcome {
             val signature = candidate.movement.signature
-            if (options.skipDuplicates) {
-                if (signature in context.existingSignatures) {
-                    return RowOutcome.Duplicate(rowNumber, DuplicateReason.ALREADY_IN_LEDGER)
-                }
-                if (signature in seenSignatures) {
-                    return RowOutcome.Duplicate(rowNumber, DuplicateReason.DUPLICATE_IN_FILE)
-                }
+            val left = unmatched[signature] ?: 0
+            if (options.skipDuplicates && left > 0) {
+                unmatched[signature] = left - 1
+                return RowOutcome.Duplicate(rowNumber)
             }
-            seenSignatures += signature
             register(candidate.creations)
             return RowOutcome.Importable(rowNumber, candidate.movement, candidate.adjustments)
         }
@@ -252,7 +255,13 @@ class TransactionCsvAnalyzer @Inject constructor() {
                 // stop a file exported before they existed from matching the
                 // movements it came from, re-importing them as new ones.
                 signature = MovementSignature.of(
-                    shape.date, shape.type, signed, shape.source.currency, shape.source.name, description,
+                    date = shape.date,
+                    type = shape.type,
+                    amount = signed,
+                    currency = shape.source.currency,
+                    accountName = shape.source.name,
+                    toAccountName = shape.transfer?.toAccount?.name,
+                    description = description,
                 ),
             )
             val accounts = listOfNotNull(shape.source, shape.transfer?.toAccount)

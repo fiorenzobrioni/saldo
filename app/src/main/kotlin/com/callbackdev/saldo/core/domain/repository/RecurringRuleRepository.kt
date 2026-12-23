@@ -7,10 +7,19 @@ import java.time.LocalDate
 /** Read/write access to recurring rules. The generation engine lives in Phase 6. */
 interface RecurringRuleRepository {
 
+    /** Every rule on file, for the places that list or name them. */
     fun observeRules(): Flow<List<RecurringRule>>
 
-    /** One-shot snapshot of every rule, for the generation engine. */
-    suspend fun getRules(): List<RecurringRule>
+    /**
+     * The rules that can still charge something: all but those using an archived
+     * account, on either side of a transfer. Whatever prices, forecasts or
+     * announces a rule reads these, so an archived account stands still
+     * everywhere at once.
+     */
+    fun observeRulesInForce(): Flow<List<RecurringRule>>
+
+    /** One-shot [observeRulesInForce], for the generation engine and the reminders. */
+    suspend fun getRulesInForce(): List<RecurringRule>
 
     suspend fun getRule(id: Long): RecurringRule?
 
@@ -30,4 +39,10 @@ interface RecurringRuleRepository {
      * of the rule, so a concurrent edit from the editor is never overwritten.
      */
     suspend fun updateLastGeneratedDate(ruleId: Long, date: LocalDate)
+
+    /**
+     * Gives up the occurrences the rules of [accountId] owe up to [date]
+     * included: they are never back-filled. A watermark already past it stays.
+     */
+    suspend fun skipOccurrencesThrough(accountId: Long, date: LocalDate)
 }

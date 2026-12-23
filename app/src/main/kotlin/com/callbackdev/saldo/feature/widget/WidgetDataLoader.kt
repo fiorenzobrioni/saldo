@@ -63,7 +63,7 @@ class WidgetDataLoader @Inject constructor(
             balance = CardAmount(balance.total, balance.rateDay != null),
             budgets = observeBudgetProgress(currency, conversion).first().map(CardBudget::of),
             safe = safe?.let { SafeAmount(it.remaining, it.perDay, it.includesEstimates) },
-            charges = nextCharges(recurringRuleRepository.observeRules().first(), today),
+            charges = nextCharges(recurringRuleRepository.observeRulesInForce().first(), today),
         )
     }
 

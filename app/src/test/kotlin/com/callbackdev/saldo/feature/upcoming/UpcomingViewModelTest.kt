@@ -104,6 +104,7 @@ class UpcomingViewModelTest {
         every { transactionRepository.observeTransactionsFrom(any()) } returns flowOf(future)
         every { transactionRepository.observePendingTransactions() } returns flowOf(pending)
         every { accountRepository.observeAccountsWithBalance() } returns flowOf(accounts)
+        every { accountRepository.observeAccounts() } returns flowOf(accounts.map { it.account })
         every { categoryRepository.observeCategories() } returns flowOf(emptyList<Category>())
         every { recurringRuleRepository.observeRules() } returns flowOf(emptyList<RecurringRule>())
         every { userPreferences.primaryCurrencyOverride } returns flowOf(null)

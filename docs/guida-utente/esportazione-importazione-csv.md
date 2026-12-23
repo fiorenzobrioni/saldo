@@ -102,12 +102,11 @@ Le colonne che indicano "sì" o "no" sono lette con tolleranza (`Sì`, `Yes`, `X
 
 ### Rilevazione dei duplicati
 
-Con l'opzione **Salta i duplicati** attiva (default), l'importazione riconosce ed evita i doppioni in due direzioni:
+Con l'opzione **Salta i duplicati** attiva (default), l'importazione riconosce i movimenti **già presenti** nel registro e non li importa di nuovo.
 
-- rispetto ai movimenti **già presenti** nel registro;
-- rispetto alle **altre righe dello stesso file** (una riga ripetuta viene importata una volta sola).
+Le righe dello stesso file non si confrontano fra loro: due righe uguali sono due movimenti, per esempio due caffè pagati nello stesso giorno, e si importano entrambe. Il confronto con il registro conta le ripetizioni: se il file ha due righe uguali e nel registro quel movimento c'è una volta, ne viene importata una. Reimportare lo stesso file quindi non aggiunge nulla.
 
-Due movimenti sono considerati lo stesso quando coincidono per data, tipo, importo, valuta, conto e descrizione. La controparte e i due flag non entrano nel confronto: così un file esportato prima che quelle colonne esistessero continua a riconoscere i movimenti da cui proviene, invece di reimportarli in doppio. Se disattivi l'opzione, ogni riga valida viene importata anche se identica a una esistente.
+Due movimenti sono considerati lo stesso quando coincidono per data, tipo, importo, valuta, conto, conto di destinazione (nei trasferimenti) e descrizione. La controparte e i due flag non entrano nel confronto: così un file esportato prima che quelle colonne esistessero continua a riconoscere i movimenti da cui proviene, invece di reimportarli in doppio. Se disattivi l'opzione, ogni riga valida viene importata anche se identica a una esistente.
 
 ### Anteprima e report
 

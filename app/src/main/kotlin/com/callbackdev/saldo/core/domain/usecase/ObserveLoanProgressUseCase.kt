@@ -35,7 +35,7 @@ class ObserveLoanProgressUseCase @Inject constructor(
 
     operator fun invoke(): Flow<Map<Long, LoanProgress>> = combine(
         accountRepository.observeAccountsWithBalance(),
-        recurringRuleRepository.observeRules(),
+        recurringRuleRepository.observeRulesInForce(),
     ) { accounts, rules ->
         val today = LocalDate.now(clock)
         accounts

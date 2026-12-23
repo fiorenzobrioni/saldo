@@ -282,6 +282,7 @@ private fun AccountsList(
                     AccountReorderableRow(
                         item = entry.item,
                         dueStatement = uiState.dueStatement(entry.item.account.id),
+                        isPayerArchived = uiState.isPayerArchived(entry.item.account),
                         loanProgress = uiState.loanProgress(entry.item.account.id),
                         countervalue = uiState.countervalues[entry.item.account.id],
                         countervalueCurrency = uiState.primaryCurrency,
@@ -376,6 +377,7 @@ private fun LaunchedActiveResync(
 private fun AccountReorderableRow(
     item: AccountWithBalance,
     dueStatement: DueStatement?,
+    isPayerArchived: Boolean,
     loanProgress: LoanProgress?,
     countervalue: CurrencyConverter.Estimate?,
     countervalueCurrency: Currency?,
@@ -412,6 +414,7 @@ private fun AccountReorderableRow(
             CreditCardRowExtras(
                 item = item,
                 dueStatement = dueStatement,
+                isPayerArchived = isPayerArchived,
                 onSettleStatement = onSettleStatement,
             )
             LoanRowExtras(item = item, progress = loanProgress)
@@ -521,6 +524,7 @@ private fun AccountsCard(
                     CreditCardRowExtras(
                         item = item,
                         dueStatement = uiState.dueStatement(item.account.id),
+                        isPayerArchived = uiState.isPayerArchived(item.account),
                         onSettleStatement = { onSettleStatement(item.account.id) },
                     )
                     LoanRowExtras(item = item, progress = uiState.loanProgress(item.account.id))

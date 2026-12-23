@@ -141,7 +141,8 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         val compiled = TransactionFilterEngine.compile(filters, today, DayOfWeek.MONDAY)
         val filtered = transactions
             .filter { transaction ->
-                matchesStatsScope(transaction, currency, rates) &&
+                (!route.activeAccountsOnly || accountById[transaction.accountId]?.isArchived != true) &&
+                    matchesStatsScope(transaction, currency, rates) &&
                     compiled.matches(
                         transaction = transaction,
                         localDate = transaction.localDate,

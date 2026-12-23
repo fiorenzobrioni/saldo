@@ -26,6 +26,12 @@ data class SubscriptionItem(
     val transferAccount: Account? = null,
 ) {
     val id: Long get() = rule.id
+
+    /** The rule uses an archived account, on either side: it stands still until that is restored. */
+    val isOnArchivedAccount: Boolean get() = account?.isArchived == true || transferAccount?.isArchived == true
+
+    /** On file but charging nothing, for either reason. */
+    val isStopped: Boolean get() = rule.isPaused || isOnArchivedAccount
 }
 
 /** How each recurrences list is ordered. */

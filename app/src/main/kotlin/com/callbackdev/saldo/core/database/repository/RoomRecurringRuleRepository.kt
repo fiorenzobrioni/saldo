@@ -17,8 +17,11 @@ class RoomRecurringRuleRepository @Inject constructor(
     override fun observeRules(): Flow<List<RecurringRule>> =
         recurringRuleDao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
-    override suspend fun getRules(): List<RecurringRule> =
-        recurringRuleDao.getAll().map { it.toDomain() }
+    override fun observeRulesInForce(): Flow<List<RecurringRule>> =
+        recurringRuleDao.observeInForce().map { rows -> rows.map { it.toDomain() } }
+
+    override suspend fun getRulesInForce(): List<RecurringRule> =
+        recurringRuleDao.getInForce().map { it.toDomain() }
 
     override suspend fun getRule(id: Long): RecurringRule? =
         recurringRuleDao.getById(id)?.toDomain()
@@ -43,4 +46,7 @@ class RoomRecurringRuleRepository @Inject constructor(
 
     override suspend fun updateLastGeneratedDate(ruleId: Long, date: LocalDate) =
         recurringRuleDao.updateLastGenerated(ruleId, date.toEpochDay())
+
+    override suspend fun skipOccurrencesThrough(accountId: Long, date: LocalDate) =
+        recurringRuleDao.raiseLastGenerated(accountId, date.toEpochDay())
 }

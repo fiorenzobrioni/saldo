@@ -74,9 +74,6 @@ enum class RowAdjustmentCode {
     COUNTERPARTY_DROPPED,
 }
 
-/** Why a row is considered a duplicate. */
-enum class DuplicateReason { ALREADY_IN_LEDGER, DUPLICATE_IN_FILE }
-
 /**
  * A resolved movement ready to be written, still referring to its account,
  * category and tags by name: the ids are bound at commit time, after any
@@ -99,7 +96,7 @@ data class PendingMovement(
     val counterparty: String?,
     val isExcludedFromStats: Boolean,
     val isRefund: Boolean,
-    /** Stable key used to detect duplicates against the ledger and the file. */
+    /** Stable key used to detect the rows already in the ledger. */
     val signature: String,
 )
 
@@ -114,11 +111,8 @@ sealed interface RowOutcome {
         val adjustments: List<RowAdjustmentCode>,
     ) : RowOutcome
 
-    /** The row matches an existing or earlier movement and would be skipped. */
-    data class Duplicate(
-        override val rowNumber: Int,
-        val reason: DuplicateReason,
-    ) : RowOutcome
+    /** The row matches a movement already in the ledger and would be skipped. */
+    data class Duplicate(override val rowNumber: Int) : RowOutcome
 
     /** The row cannot be read as a movement; [errors] explains why. */
     data class Invalid(
