@@ -58,6 +58,7 @@ Non serve che il file sia identico a quello esportato da Saldo. L'importazione a
 - **Colonne per nome**: le colonne sono riconosciute dal nome dell'intestazione, non dalla posizione, quindi possono essere in qualsiasi ordine. Sono accettati sia i nomi italiani sia quelli inglesi (per esempio "Data"/"Date", "Importo"/"Amount", "Conto"/"Account"), oltre ad alcune varianti comuni. Le colonne che non servono vengono ignorate.
 - **Colonne minime**: bastano una colonna data e una colonna importo. Le altre sono facoltative.
 - **Intestazione non riconosciuta**: se data e importo non si trovano per nome, l'importazione non si ferma: si apre la mappatura manuale delle colonne (sezione seguente).
+- **Lettere accentate**: sono lette correttamente sia nei file UTF-8 sia in quelli salvati da Excel e da molte banche (Windows-1252).
 - **Date**: sono riconosciuti i formati più comuni (`2026-07-08`, `08/07/2026`, `08-07-2026` e simili); un eventuale orario dopo la data viene ignorato.
 
 ### Mappatura manuale delle colonne
@@ -87,7 +88,9 @@ I conti, le categorie e i tag citati nel file sono cercati per nome tra quelli e
 - **Crea le categorie mancanti** (attiva di default): le categorie nuove vengono create. Se la disattivi, la categoria sconosciuta viene semplicemente lasciata vuota sul movimento.
 - **Crea i tag mancanti** (attiva di default): i tag nuovi vengono creati. Se la disattivi, i tag sconosciuti vengono ignorati.
 
-Una riga senza conto, con un importo o una data illeggibili, o un trasferimento senza conto di destinazione, viene scartata e conteggiata tra gli errori.
+Un file che non dice il conto, come l'estratto di una banca, si importa in un conto solo: nell'anteprima compare **Importa nel conto**, già impostato su quello predefinito, e puoi cambiarlo. Vale per tutte le righe senza conto.
+
+Una riga con un importo o una data illeggibili, o un trasferimento senza conto di destinazione, viene scartata e conteggiata tra gli errori.
 
 ### Controparte, esclusione dalle statistiche e rimborso
 
@@ -102,12 +105,11 @@ Le colonne che indicano "sì" o "no" sono lette con tolleranza (`Sì`, `Yes`, `X
 
 ### Rilevazione dei duplicati
 
-Con l'opzione **Salta i duplicati** attiva (default), l'importazione riconosce ed evita i doppioni in due direzioni:
+Con l'opzione **Salta i duplicati** attiva (default), l'importazione riconosce i movimenti **già presenti** nel registro e non li importa di nuovo.
 
-- rispetto ai movimenti **già presenti** nel registro;
-- rispetto alle **altre righe dello stesso file** (una riga ripetuta viene importata una volta sola).
+Le righe dello stesso file non si confrontano fra loro: due righe uguali sono due movimenti, per esempio due caffè pagati nello stesso giorno, e si importano entrambe. Il confronto con il registro conta le ripetizioni: se il file ha due righe uguali e nel registro quel movimento c'è una volta, ne viene importata una. Reimportare lo stesso file quindi non aggiunge nulla.
 
-Due movimenti sono considerati lo stesso quando coincidono per data, tipo, importo, valuta, conto e descrizione. La controparte e i due flag non entrano nel confronto: così un file esportato prima che quelle colonne esistessero continua a riconoscere i movimenti da cui proviene, invece di reimportarli in doppio. Se disattivi l'opzione, ogni riga valida viene importata anche se identica a una esistente.
+Due movimenti sono considerati lo stesso quando coincidono per data, tipo, importo, valuta, conto, conto di destinazione (nei trasferimenti) e descrizione. La controparte e i due flag non entrano nel confronto: così un file esportato prima che quelle colonne esistessero continua a riconoscere i movimenti da cui proviene, invece di reimportarli in doppio. Se disattivi l'opzione, ogni riga valida viene importata anche se identica a una esistente.
 
 ### Anteprima e report
 

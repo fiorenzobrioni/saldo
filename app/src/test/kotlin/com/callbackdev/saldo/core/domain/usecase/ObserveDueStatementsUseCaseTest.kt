@@ -49,11 +49,12 @@ class ObserveDueStatementsUseCaseTest {
         ),
     )
 
-    private fun checking(currency: Currency) = Account(
+    private fun checking(currency: Currency, isArchived: Boolean = false) = Account(
         id = 2L,
         name = "Checking",
         type = AccountType.CHECKING,
         currency = currency,
+        isArchived = isArchived,
         initialBalance = BigDecimal.ZERO,
     )
 
@@ -69,8 +70,9 @@ class ObserveDueStatementsUseCaseTest {
     }
 
     @Test
-    fun `with the linked account gone or in another currency there is nothing to press`() = runTest {
+    fun `with the linked account gone, archived or in another currency there is nothing to press`() = runTest {
         assertTrue(due(card).isEmpty())
+        assertTrue(due(card, checking(eur, isArchived = true)).isEmpty())
         assertTrue(due(card, checking(Currency.getInstance("USD"))).isEmpty())
     }
 }

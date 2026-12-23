@@ -233,7 +233,7 @@ fun SaldoApp(
         }
         entry<AccountsRoute> {
             AccountsScreen(
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(it) },
                 onNavigateToNewAccount = { nav.navigate(AccountEditorRoute()) },
                 onNavigateToAccount = { id -> nav.navigate(AccountDetailRoute(id)) },
                 onNavigateToRates = { nav.navigate(ExchangeRatesRoute) },
@@ -242,7 +242,7 @@ fun SaldoApp(
         entry<AccountDetailRoute> { route ->
             AccountDetailScreen(
                 route = route,
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(route) },
                 onNavigateToEdit = { id -> nav.navigate(AccountEditorRoute(id)) },
                 onNavigateToNewTransaction = { accountId ->
                     nav.navigate(TransactionEditorRoute(initialAccountId = accountId))
@@ -254,12 +254,12 @@ fun SaldoApp(
         entry<AccountEditorRoute> { route ->
             AccountEditorScreen(
                 route = route,
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(route) },
             )
         }
         entry<CategoriesRoute> {
             CategoriesScreen(
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(it) },
                 onNavigateToNewCategory = { type ->
                     nav.navigate(CategoryEditorRoute(initialTypeName = type.name))
                 },
@@ -271,26 +271,26 @@ fun SaldoApp(
         entry<CategoryEditorRoute> { route ->
             CategoryEditorScreen(
                 route = route,
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(route) },
             )
         }
         entry<TagsRoute> {
-            TagsScreen(onNavigateBack = { nav.goBack() })
+            TagsScreen(onNavigateBack = { nav.goBackFrom(it) })
         }
         entry<ExchangeRatesRoute> {
-            ExchangeRatesScreen(onNavigateBack = { nav.goBack() })
+            ExchangeRatesScreen(onNavigateBack = { nav.goBackFrom(it) })
         }
         entry<TransactionEditorRoute> { route ->
             TransactionEditorScreen(
                 route = route,
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(route) },
                 // The copy opens on top of the original's editor: back returns there.
                 onNavigateToDuplicate = { id -> nav.navigate(TransactionEditorRoute(duplicateOfId = id)) },
             )
         }
         entry<RecurrencesRoute> {
             RecurrencesScreen(
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(it) },
                 onNavigateToUpcoming = { nav.navigate(UpcomingRoute()) },
                 onNavigateToNewRule = { type ->
                     nav.navigate(RecurringRuleEditorRoute(initialTypeName = type.name))
@@ -306,38 +306,38 @@ fun SaldoApp(
         entry<RecurringRuleEditorRoute> { route ->
             RecurringRuleEditorScreen(
                 route = route,
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(route) },
             )
         }
         entry<UpcomingRoute> { route ->
             UpcomingScreen(
                 route = route,
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(route) },
                 onNavigateToTransaction = { id -> nav.navigate(TransactionEditorRoute(id)) },
             )
         }
         entry<BudgetsRoute> {
             BudgetsScreen(
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(it) },
                 onNavigateToEditor = { id -> nav.navigate(BudgetEditorRoute(id)) },
             )
         }
         entry<BudgetEditorRoute> { route ->
             BudgetEditorScreen(
                 route = route,
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(route) },
             )
         }
         entry<SavingsGoalsRoute> {
             SavingsGoalsScreen(
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(it) },
                 onNavigateToEditor = { id -> nav.navigate(SavingsGoalEditorRoute(id)) },
             )
         }
         entry<SavingsGoalEditorRoute> { route ->
             SavingsGoalEditorScreen(
                 route = route,
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(route) },
                 onNavigateToNewAccount = {
                     nav.navigate(AccountEditorRoute(initialTypeName = AccountType.SAVINGS.name))
                 },
@@ -345,7 +345,7 @@ fun SaldoApp(
         }
         entry<CounterpartiesRoute> {
             CounterpartiesScreen(
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(it) },
                 onNavigateToDrillDown = { route -> nav.navigate(route) },
                 onNavigateToEditor = { route -> nav.navigate(route) },
             )
@@ -353,7 +353,7 @@ fun SaldoApp(
         entry<FilteredTransactionsRoute> { route ->
             FilteredTransactionsScreen(
                 route = route,
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(route) },
                 onNavigateToTransaction = { id ->
                     nav.navigate(TransactionEditorRoute(id))
                 },
@@ -362,17 +362,17 @@ fun SaldoApp(
         entry<MonthlyRecapRoute> { route ->
             MonthlyRecapScreen(
                 route = route,
-                onNavigateBack = { nav.goBack() },
+                onNavigateBack = { nav.goBackFrom(route) },
             )
         }
         entry<SecurityRoute> {
-            SecurityScreen(onNavigateBack = { nav.goBack() })
+            SecurityScreen(onNavigateBack = { nav.goBackFrom(it) })
         }
         entry<BackupRoute> {
-            BackupScreen(onNavigateBack = { nav.goBack() })
+            BackupScreen(onNavigateBack = { nav.goBackFrom(it) })
         }
         entry<GuideRoute> {
-            GuideScreen(onNavigateBack = { nav.goBack() })
+            GuideScreen(onNavigateBack = { nav.goBackFrom(it) })
         }
     }
 

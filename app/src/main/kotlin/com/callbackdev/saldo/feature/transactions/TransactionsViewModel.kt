@@ -18,6 +18,7 @@ import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.repository.TagRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
+import com.callbackdev.saldo.core.domain.repository.TransactionRunner
 import com.callbackdev.saldo.core.domain.usecase.CarryOverCalculator
 import com.callbackdev.saldo.core.domain.usecase.DeleteFilteredTransactionsUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
@@ -66,6 +67,7 @@ class TransactionsViewModel @Inject constructor(
     private val csvExporter: TransactionsCsvExporter,
     private val csvImporter: TransactionsCsvImporter,
     private val deleteFilteredTransactions: DeleteFilteredTransactionsUseCase,
+    private val transactionRunner: TransactionRunner,
     observeConversionState: ObserveConversionStateUseCase,
     private val clock: Clock,
     @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
@@ -297,8 +299,14 @@ class TransactionsViewModel @Inject constructor(
         val parsed = parsedCsv ?: return
         viewModelScope.launch {
             suspendRunCatching { csvImporter.analyze(parsed, options) }
-                .onSuccess { analysis ->
-                    _importStage.value = CsvImportStage.Preview(analysis, options, mappingName = parsed.mappingName)
+                .onSuccess { run ->
+                    importOptions = run.options
+                    _importStage.value = CsvImportStage.Preview(
+                        analysis = run.analysis,
+                        options = run.options,
+                        mappingName = parsed.mappingName,
+                        accounts = run.accounts,
+                    )
                 }
                 .onFailure {
                     parsedCsv = null
@@ -461,10 +469,7 @@ class TransactionsViewModel @Inject constructor(
     fun undoDelete(event: TransactionsEvent.TransactionDeleted) {
         viewModelScope.launch {
             suspendRunCatching {
-                val newId = transactionRepository.upsert(event.transaction.copy(id = 0L))
-                if (event.tagIds.isNotEmpty()) {
-                    tagRepository.setTagsForTransaction(newId, event.tagIds)
-                }
+                transactionRunner.inTransaction { restore(event.transaction, event.tagIds) }
             }.onFailure { _events.send(TransactionsEvent.WriteFailed) }
         }
     }
@@ -505,21 +510,27 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    /** Removes the carry-over adjustments, then re-inserts the deleted movements and their tags. */
+    /**
+     * Removes the carry-over adjustments and re-inserts the deleted movements
+     * with their tags, all or nothing: half of it would leave wrong balances
+     * and no second chance to undo.
+     */
     fun undoFilteredDelete(event: TransactionsEvent.FilteredDeleted) {
         viewModelScope.launch {
             suspendRunCatching {
-                if (event.carryOverIds.isNotEmpty()) {
-                    transactionRepository.deleteByIds(event.carryOverIds)
-                }
-                event.restorable.forEach { (transaction, tagIds) ->
-                    val newId = transactionRepository.upsert(transaction.copy(id = 0L))
-                    if (tagIds.isNotEmpty()) {
-                        tagRepository.setTagsForTransaction(newId, tagIds)
+                transactionRunner.inTransaction {
+                    if (event.carryOverIds.isNotEmpty()) {
+                        transactionRepository.deleteByIds(event.carryOverIds)
                     }
+                    event.restorable.forEach { (transaction, tagIds) -> restore(transaction, tagIds) }
                 }
             }.onFailure { _events.send(TransactionsEvent.WriteFailed) }
         }
+    }
+
+    private suspend fun restore(transaction: Transaction, tagIds: List<Long>) {
+        val newId = transactionRepository.upsert(transaction.copy(id = 0L))
+        if (tagIds.isNotEmpty()) tagRepository.setTagsForTransaction(newId, tagIds)
     }
 
     /**

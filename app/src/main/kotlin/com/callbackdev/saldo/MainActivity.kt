@@ -152,6 +152,7 @@ class MainActivity : ComponentActivity() {
                                 LaunchGate.LOADING -> Unit
                                 LaunchGate.ONBOARDING -> OnboardingScreen(
                                     onFinished = mainViewModel::completeOnboarding,
+                                    run = mainViewModel.onboardingRun,
                                 )
                                 LaunchGate.APP -> {
                                     val quickAction by pendingQuickAction.collectAsStateWithLifecycle()

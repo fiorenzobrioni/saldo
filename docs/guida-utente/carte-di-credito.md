@@ -12,7 +12,7 @@ Crea un conto di tipo **Carta di credito** e compila i tre campi del ciclo:
 - **Giorno di addebito**: il giorno del mese successivo in cui l'estratto viene addebitato sul conto.
 - **Conto collegato**: il conto da cui parte l'addebito. Deve avere la stessa valuta della carta e non può essere un'altra carta di credito. Se lo elimini, la carta resta senza conto collegato e l'estratto non viene più proposto finché non ne scegli un altro.
 
-Puoi scegliere se l'addebito è **automatico** (l'app registra il trasferimento alla scadenza e ti avvisa con una notifica) oppure **con conferma** (alla scadenza compare una scheda "Estratto pronto" in Dashboard e nella lista Conti, con l'importo e il pulsante per pagarlo). Il **fido** è facoltativo: se lo indichi, la riga della carta mostra una barra di utilizzo.
+Puoi scegliere se l'addebito è **automatico** (l'app registra il trasferimento alla scadenza e ti avvisa con una notifica) oppure **con conferma** (alla scadenza compare una scheda "Estratto pronto" in Dashboard e nella lista Conti, con l'importo e il pulsante per pagarlo, e una notifica te lo dice una volta sola). Il **fido** è facoltativo: se lo indichi, la riga della carta mostra una barra di utilizzo.
 
 ## Come funziona il ciclo
 

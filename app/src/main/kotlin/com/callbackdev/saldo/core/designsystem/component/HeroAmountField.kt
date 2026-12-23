@@ -1,6 +1,7 @@
 package com.callbackdev.saldo.core.designsystem.component
 
 import android.content.ClipboardManager
+import android.widget.Toast
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -57,6 +58,7 @@ import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.AmountInputEditor
 import com.callbackdev.saldo.core.common.money.KeypadKey
 import com.callbackdev.saldo.core.common.money.MoneyInput
+import com.callbackdev.saldo.core.common.money.WrittenAmount
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 
 /**
@@ -110,9 +112,10 @@ fun HeroAmountField(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val focusRequester = remember { FocusRequester() }
+    val context = LocalContext.current
     var showPasteMenu by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
-    val display = MoneyInput.grouped(target.value, symbols.grouping)
+    val display = MoneyInput.grouped(target.value, symbols.grouping, symbols.decimal)
     // A borderless field has no visible label in the standard case, so the
     // role is stated for TalkBack instead.
     val fieldLabel = label ?: stringResource(R.string.editor_amount)
@@ -213,9 +216,17 @@ fun HeroAmountField(
                 onDismiss = { showPasteMenu = false },
                 onPaste = { pasted ->
                     showPasteMenu = false
-                    target.onValueChange(
-                        MoneyInput.sanitize(pasted, target.fractionDigits, target.allowNegative),
+                    val amount = WrittenAmount.find(
+                        text = pasted,
+                        fractionDigits = target.fractionDigits,
+                        groupingSeparator = symbols.grouping,
+                        allowNegative = target.allowNegative,
                     )
+                    if (amount == null) {
+                        Toast.makeText(context, R.string.editor_paste_not_an_amount, Toast.LENGTH_SHORT).show()
+                    } else {
+                        target.onValueChange(amount)
+                    }
                 },
             )
         }

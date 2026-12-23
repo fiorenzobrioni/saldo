@@ -43,8 +43,9 @@ data class GeneratedMovement(
  *
  * Automatic fixed-amount rules produce confirmed movements. Confirm-mode and
  * variable-amount rules produce **pending** movements (excluded from balances
- * until the user confirms them). Returns everything created, so the caller can
- * post the appropriate notifications.
+ * until the user confirms them). Rules using an archived account produce nothing
+ * ([RecurringRuleRepository.getRulesInForce]). Returns everything created, so the
+ * caller can post the appropriate notifications.
  */
 @Singleton
 class GenerateRecurringMovementsUseCase @Inject constructor(
@@ -58,7 +59,7 @@ class GenerateRecurringMovementsUseCase @Inject constructor(
 
     suspend operator fun invoke(today: LocalDate = LocalDate.now(clock)): List<GeneratedMovement> =
         mutex.withLock {
-            recurringRuleRepository.getRules().flatMap { rule -> generateForRule(rule, today) }
+            recurringRuleRepository.getRulesInForce().flatMap { rule -> generateForRule(rule, today) }
         }
 
     private suspend fun generateForRule(rule: RecurringRule, today: LocalDate): List<GeneratedMovement> {

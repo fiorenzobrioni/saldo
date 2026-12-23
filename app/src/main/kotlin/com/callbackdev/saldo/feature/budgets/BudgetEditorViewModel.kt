@@ -265,7 +265,9 @@ class BudgetEditorViewModel @AssistedInject constructor(
                     carryOver = state.carryOver,
                 )
             }
-            isSaving = false
+            // After a success it stays: the editor is closing, and a second tap
+            // on its way out must not write again.
+            if (result.isFailure) isSaving = false
             _events.send(
                 if (result.isSuccess) BudgetEditorEvent.Saved else BudgetEditorEvent.WriteFailed,
             )
@@ -279,13 +281,18 @@ class BudgetEditorViewModel @AssistedInject constructor(
      */
     fun delete() {
         val budget = existing ?: return
+        if (isSaving) return
+        isSaving = true
         viewModelScope.launch {
             suspendRunCatching { budgetRepository.deleteBudget(budget.id) }
                 .onSuccess {
                     undoCoordinator.publish(UndoableDelete.Budget(budget))
                     _events.send(BudgetEditorEvent.Deleted)
                 }
-                .onFailure { _events.send(BudgetEditorEvent.WriteFailed) }
+                .onFailure {
+                    isSaving = false
+                    _events.send(BudgetEditorEvent.WriteFailed)
+                }
         }
     }
 

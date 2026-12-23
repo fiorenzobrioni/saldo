@@ -125,6 +125,31 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun `with the first account created there is no way back to create it again`() = runTest {
+        coEvery { accountRepository.upsert(any()) } returns 1L
+        val viewModel = viewModel()
+        viewModel.next()
+        viewModel.next()
+        viewModel.createAccount()
+
+        assertEquals(OnboardingPage.NOTIFICATIONS, viewModel.uiState.value.page)
+        assertFalse(viewModel.uiState.value.canGoBack)
+        assertFalse(viewModel.back())
+        assertEquals(OnboardingPage.NOTIFICATIONS, viewModel.uiState.value.page)
+    }
+
+    @Test
+    fun `an account that was skipped can be gone back to`() = runTest {
+        val viewModel = viewModel()
+        viewModel.next()
+        viewModel.next()
+        viewModel.skipAccount()
+
+        assertTrue(viewModel.back())
+        assertEquals(OnboardingPage.ACCOUNT, viewModel.uiState.value.page)
+    }
+
+    @Test
     fun `an empty balance saves as zero`() = runTest {
         val saved = slot<Account>()
         coEvery { accountRepository.upsert(capture(saved)) } returns 1L

@@ -63,7 +63,15 @@ data class OnboardingUiState(
     val unlockRequest: UnlockRequest? = null,
     /** True while a write or restore is running (CTAs are disabled). */
     val isWorking: Boolean = false,
+    /**
+     * The first account exists, created here or restored: the pages before are
+     * done with. Going back to them would offer to create it a second time.
+     */
+    val isSetUp: Boolean = false,
 ) {
+    /** Where back has no page to go to it leaves the app. */
+    val canGoBack: Boolean get() = page != OnboardingPage.WELCOME && !isSetUp
+
     val isAccountNameValid: Boolean get() = accountName.isNotBlank()
 }
 
@@ -126,11 +134,11 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    /** Steps one page back; returns false on the first page (back leaves the app). */
+    /** Steps one page back; returns false where there is none ([OnboardingUiState.canGoBack]). */
     fun back(): Boolean {
-        val current = _uiState.value.page
-        if (current == OnboardingPage.WELCOME) return false
-        _uiState.update { it.copy(page = OnboardingPage.entries[current.ordinal - 1]) }
+        val state = _uiState.value
+        if (!state.canGoBack) return false
+        _uiState.update { it.copy(page = OnboardingPage.entries[state.page.ordinal - 1]) }
         return true
     }
 
@@ -191,7 +199,7 @@ class OnboardingViewModel @Inject constructor(
             _uiState.update { it.copy(isWorking = false) }
             result
                 .onSuccess {
-                    _uiState.update { it.copy(page = OnboardingPage.NOTIFICATIONS) }
+                    _uiState.update { it.copy(page = OnboardingPage.NOTIFICATIONS, isSetUp = true) }
                 }
                 .onFailure { _events.send(OnboardingEvent.AccountSaveFailed) }
         }
@@ -283,7 +291,7 @@ class OnboardingViewModel @Inject constructor(
             result
                 .onSuccess {
                     _events.send(OnboardingEvent.RestoreCompleted(summary))
-                    _uiState.update { it.copy(page = OnboardingPage.NOTIFICATIONS) }
+                    _uiState.update { it.copy(page = OnboardingPage.NOTIFICATIONS, isSetUp = true) }
                 }
                 .onFailure { _events.send(OnboardingEvent.RestoreFailed) }
         }

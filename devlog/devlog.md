@@ -14,6 +14,22 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-23 - Le decisioni e i bug di priorità media dalla review (2.4.20)
+
+**Fatto:** Fase 54, secondo emendamento all'ADR 39. Le quattro decisioni del committente (2.4.19) e i bug di priorità media (2.4.20). L'elenco è nella fase; in «Bug conosciuti» restano i minori.
+
+- Un conto archiviato è fermo: le sue regole non sono più in vigore e, al ripristino, ripartono da quel giorno.
+- L'import CSV non scarta più le righe uguali, legge i file di Excel e delle banche con gli accenti e chiede il conto quando il file non lo dice.
+- Incollare un importo, il doppio tap su Salva, l'annullamento di un'eliminazione, gli estratti dopo un'eliminazione a saldi fermi, il PIN aggirabile con Indietro o con l'orologio, il ritorno indietro nell'onboarding, lo swipe del riepilogo, TalkBack.
+
+**Decisioni:** il filtro sui conti archiviati sta nelle query (`observeRulesInForce`, movimenti da confermare), non in ogni schermata, così nessuna può dimenticarlo. L'estratto già annunciato si ricorda nelle preferenze e non nel database: è storia di questo telefono e non vale una migration. La carta si riporta ciclo per ciclo, perché una sola rettifica sposta le spese e i pagamenti oltre le chiusure. Indietro sul PIN usa la callback di sistema con priorità di overlay: un `BackHandler` perderebbe contro quelli che i contenuti registrano dopo. Un importo incollato ambiguo si rifiuta invece di indovinare, come nel testo rapido (ADR 42).
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1295 test di cui 5 saltati. Ogni voce ha il suo test. I conti archiviati e gli estratti sono provati su un database vero (`ArchivedAccountQueriesTest`, `CardCarryOverTest`, che confronta ogni estratto aperto prima e dopo l'eliminazione); swipe del riepilogo, TalkBack e callback di Indietro in Robolectric. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi 53 e 54, poi i bug minori.
+
+---
+
 ## 2026-12-23 - Correzioni gravi dalla review completa (2.4.18)
 
 **Fatto:** Fase 53, emendamento all'ADR 39. Review di tutto il codice dell'app, divisa in sei aree; corretti i cinque difetti gravi, gli altri sono in «Bug conosciuti».

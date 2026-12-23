@@ -12,6 +12,7 @@ import com.callbackdev.saldo.core.domain.usecase.CheckDueMovementRemindersUseCas
 import com.callbackdev.saldo.core.domain.usecase.CheckUpcomingRenewalsUseCase
 import com.callbackdev.saldo.core.domain.usecase.GenerateRecurringMovementsUseCase
 import com.callbackdev.saldo.core.domain.usecase.ProcessDueCreditCardStatementsUseCase
+import com.callbackdev.saldo.core.domain.usecase.SelectStatementsToAnnounceUseCase
 import com.callbackdev.saldo.creditcard.CreditCardNotifier
 import com.callbackdev.saldo.feature.widget.WidgetUpdater
 import dagger.assisted.Assisted
@@ -37,6 +38,7 @@ class RecurringGenerationWorker @AssistedInject constructor(
     private val checkBudgetThresholds: CheckBudgetThresholdsUseCase,
     private val budgetNotifier: BudgetNotifier,
     private val processDueStatements: ProcessDueCreditCardStatementsUseCase,
+    private val selectStatementsToAnnounce: SelectStatementsToAnnounceUseCase,
     private val creditCardNotifier: CreditCardNotifier,
     private val checkBackupReminder: CheckBackupReminderUseCase,
     private val backupReminderNotifier: BackupReminderNotifier,
@@ -53,7 +55,7 @@ class RecurringGenerationWorker @AssistedInject constructor(
         // Auto-post the credit card statements that came due and report the
         // confirm-mode ones (the settlement transfer itself never touches the
         // budget, so its position relative to the budget check is immaterial).
-        creditCardNotifier.notify(processDueStatements())
+        creditCardNotifier.notify(selectStatementsToAnnounce(processDueStatements()))
         // After generation, so an automatic charge that crosses a budget
         // threshold alerts on the same run, even with the device untouched.
         budgetNotifier.notify(checkBudgetThresholds())

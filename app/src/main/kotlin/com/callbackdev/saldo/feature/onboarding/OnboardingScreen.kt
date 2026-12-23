@@ -81,12 +81,17 @@ private val RESTORE_MIME_TYPES = arrayOf("application/json", "application/octet-
  * indicator. Pages advance only via their CTAs, so the input pages cannot be
  * swiped past mid-form; the system back gesture steps back one page. [onFinished]
  * flips the launch gate: it is called exactly once, from the last page.
+ *
+ * [run] tells one onboarding from the next in the life of the activity, which
+ * holds its view model: after "erase all data" it starts again from the first
+ * page, not from where the last one ended.
  */
 @Composable
 fun OnboardingScreen(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: OnboardingViewModel = hiltViewModel(),
+    run: Int = 0,
+    viewModel: OnboardingViewModel = hiltViewModel(key = "onboarding-$run"),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -110,7 +115,7 @@ fun OnboardingScreen(
         notificationsGranted = notificationsAllowed(context)
         onPauseOrDispose { }
     }
-    BackHandler(enabled = uiState.page != OnboardingPage.WELCOME) {
+    BackHandler(enabled = uiState.canGoBack) {
         viewModel.back()
     }
 

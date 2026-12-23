@@ -274,13 +274,18 @@ class SavingsGoalEditorViewModel @AssistedInject constructor(
      */
     fun delete() {
         val goal = existing ?: return
+        if (isSaving) return
+        isSaving = true
         viewModelScope.launch {
             suspendRunCatching { savingsGoalRepository.deleteGoal(goal.id) }
                 .onSuccess {
                     undoCoordinator.publish(UndoableDelete.Goal(goal))
                     _events.send(SavingsGoalEditorEvent.Deleted)
                 }
-                .onFailure { _events.send(SavingsGoalEditorEvent.WriteFailed) }
+                .onFailure {
+                    isSaving = false
+                    _events.send(SavingsGoalEditorEvent.WriteFailed)
+                }
         }
     }
 
@@ -307,7 +312,9 @@ class SavingsGoalEditorViewModel @AssistedInject constructor(
                 sortOrder = existing?.sortOrder ?: 0,
             )
             val result = suspendRunCatching { savingsGoalRepository.upsert(goal) }
-            isSaving = false
+            // After a success it stays: the editor is closing, and a second tap
+            // on its way out must not write again.
+            if (result.isFailure) isSaving = false
             _events.send(
                 if (result.isSuccess) SavingsGoalEditorEvent.Saved else SavingsGoalEditorEvent.WriteFailed,
             )

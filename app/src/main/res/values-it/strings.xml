@@ -16,6 +16,7 @@
     <string name="action_undo">Annulla</string>
     <string name="action_toggle_sign">Cambia segno</string>
     <string name="action_paste">Incolla</string>
+    <string name="editor_paste_not_an_amount">Nel testo copiato non c\'è un importo chiaro: scrivilo a mano.</string>
 
     <!-- Dashboard (Fase 5) -->
     <string name="dashboard_balance_total">Saldo totale</string>
@@ -142,6 +143,7 @@
     <string name="account_cc_utilisation_value">%1$s / %2$s · %3$d%%</string>
     <string name="account_cc_statement_due">Estratto pronto da pagare</string>
     <string name="account_cc_statement_charge_date">Addebito il %1$s</string>
+    <string name="account_cc_payer_archived">Il conto di addebito di questa carta è archiviato: gli estratti restano fermi finché non lo ripristini o ne scegli un altro.</string>
     <string name="account_cc_pay_statement">Paga %1$s</string>
     <!-- Loan row extras -->
     <string name="account_loan_repaid_title">Rimborsato</string>
@@ -504,6 +506,7 @@
     <string name="subscriptions_charge_today">Oggi</string>
     <string name="subscriptions_charge_tomorrow">Domani</string>
     <string name="subscriptions_paused">In pausa</string>
+    <string name="subscriptions_account_archived">Conto archiviato</string>
     <string name="subscriptions_action_pause">Metti in pausa</string>
     <string name="subscriptions_action_resume">Riprendi</string>
     <string name="subscriptions_row_more_actions">Altre azioni</string>
@@ -923,7 +926,10 @@
     </plurals>
     <string name="csv_import_options_title">Opzioni</string>
     <string name="csv_import_option_skip_duplicates">Salta i duplicati</string>
-    <string name="csv_import_option_skip_duplicates_hint">Non reimporta i movimenti già presenti o ripetuti nel file.</string>
+    <string name="csv_import_option_skip_duplicates_hint">Non reimporta i movimenti già presenti.</string>
+    <string name="csv_import_target_account">Importa nel conto</string>
+    <string name="csv_import_target_account_hint">Il file non dice a quale conto appartengono i movimenti.</string>
+    <string name="csv_import_target_account_none">Il file non dice a quale conto appartengono i movimenti: crea prima un conto, poi importalo.</string>
     <string name="csv_import_option_create_accounts">Crea i conti mancanti</string>
     <string name="csv_import_option_create_accounts_hint">Aggiunge i conti citati nel file e non ancora presenti.</string>
     <string name="csv_import_option_create_categories">Crea le categorie mancanti</string>

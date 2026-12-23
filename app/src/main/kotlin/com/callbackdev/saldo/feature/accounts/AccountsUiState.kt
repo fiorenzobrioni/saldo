@@ -55,6 +55,10 @@ data class AccountsUiState(
     /** The statement due for [accountId], or null. */
     fun dueStatement(accountId: Long): DueStatement? = dueStatements[accountId]
 
+    /** Whether the account paying the statements of [card] is archived, so that they wait for another one. */
+    fun isPayerArchived(card: Account): Boolean =
+        card.creditCard?.linkedAccountId?.let { payer -> archived.any { it.account.id == payer } } ?: false
+
     /** The loan repayment state for [accountId], or null for non-loans. */
     fun loanProgress(accountId: Long): LoanProgress? = loanProgressById[accountId]
 }

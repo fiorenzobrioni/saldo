@@ -1,5 +1,6 @@
 package com.callbackdev.saldo.core.common.applock
 
+import com.callbackdev.saldo.core.common.time.BootClock
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -12,7 +13,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppLockManagerTest {
@@ -21,14 +21,14 @@ class AppLockManagerTest {
     private val timeoutFlow = MutableStateFlow(AutoLockTimeout.IMMEDIATELY)
     private val storedPinFlow = MutableStateFlow<StoredPin?>(STORED_PIN)
     private val failedAttemptsFlow = MutableStateFlow(0)
-    private val lockoutFlow = MutableStateFlow<Long?>(null)
+    private val lockoutFlow = MutableStateFlow<Lockout?>(null)
 
     private val repository = mockk<AppLockRepository>(relaxUnitFun = true) {
         every { lockEnabled } returns lockEnabledFlow
         every { autoLockTimeout } returns timeoutFlow
         every { storedPin } returns storedPinFlow
         every { failedAttempts } returns failedAttemptsFlow
-        every { lockoutUntilEpochMilli } returns lockoutFlow
+        every { lockout } returns lockoutFlow
         coEvery { recordFailedAttempt(any(), any()) } coAnswers {
             failedAttemptsFlow.value = firstArg()
             lockoutFlow.value = secondArg()
@@ -45,8 +45,10 @@ class AppLockManagerTest {
     }
 
     private var nowMillis = 1_000_000L
-    private val clock = mockk<Clock> {
-        every { millis() } answers { nowMillis }
+    private var boot = 3
+    private val clock = object : BootClock {
+        override fun elapsedMillis(): Long = nowMillis
+        override fun bootCount(): Int = boot
     }
 
     private fun TestScope.manager(): AppLockManager {
@@ -122,7 +124,7 @@ class AppLockManagerTest {
         // Simulates a process death mid-cooldown: the deadline was persisted,
         // the new process must still honour it.
         failedAttemptsFlow.value = 5
-        lockoutFlow.value = nowMillis + 20_000L
+        lockoutFlow.value = Lockout(nowMillis + 20_000L, 30_000L, boot)
         val manager = manager()
 
         assertEquals(20_000L, manager.lockoutRemainingMillis())
@@ -133,10 +135,24 @@ class AppLockManagerTest {
         assertEquals(PinResult.Unlocked, manager.submitPin(CORRECT_PIN))
     }
 
+    /** Uptime starts over with the phone: the wait does too, and never grows past what it was. */
+    @Test
+    fun `a restart of the phone neither ends the cooldown nor stretches it`() = runTest {
+        failedAttemptsFlow.value = 5
+        lockoutFlow.value = Lockout(untilElapsedMillis = 900_000_000L, durationMillis = 30_000L, bootCount = boot)
+        val manager = manager()
+
+        boot++
+        nowMillis = 10_000L
+        assertEquals(20_000L, manager.lockoutRemainingMillis())
+        nowMillis = 30_000L
+        assertEquals(0L, manager.lockoutRemainingMillis())
+    }
+
     @Test
     fun `biometric success unlocks and resets the attempt counters`() = runTest {
         failedAttemptsFlow.value = 6
-        lockoutFlow.value = nowMillis + 60_000L
+        lockoutFlow.value = Lockout(nowMillis + 60_000L, 60_000L, boot)
         val manager = manager()
 
         manager.unlockWithBiometrics()

@@ -54,7 +54,7 @@ class ObserveLoanProgressUseCaseTest {
         rules: List<RecurringRule> = emptyList(),
     ): ObserveLoanProgressUseCase {
         every { accountRepository.observeAccountsWithBalance() } returns flowOf(accounts)
-        every { recurringRuleRepository.observeRules() } returns flowOf(rules)
+        every { recurringRuleRepository.observeRulesInForce() } returns flowOf(rules)
         return ObserveLoanProgressUseCase(
             accountRepository = accountRepository,
             recurringRuleRepository = recurringRuleRepository,

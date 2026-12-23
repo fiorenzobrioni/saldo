@@ -93,8 +93,22 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE isPending = 0 ORDER BY timestampEpochMilli DESC, id DESC")
     fun observeAll(): Flow<List<TransactionEntity>>
 
-    /** Movements awaiting confirmation (confirm mode / variable amount), oldest first. */
-    @Query("SELECT * FROM transactions WHERE isPending = 1 ORDER BY timestampEpochMilli ASC, id ASC")
+    /**
+     * Movements awaiting confirmation (confirm mode / variable amount), oldest
+     * first. One that touches an archived account waits with it, out of sight
+     * and out of every forecast, and is back when the account is restored.
+     */
+    @Query(
+        """
+        SELECT * FROM transactions AS t
+        WHERE t.isPending = 1
+            AND NOT EXISTS (
+                SELECT 1 FROM accounts AS a
+                WHERE a.isArchived = 1 AND (a.id = t.accountId OR a.id = t.transferAccountId)
+            )
+        ORDER BY t.timestampEpochMilli ASC, t.id ASC
+        """,
+    )
     fun observePending(): Flow<List<TransactionEntity>>
 
     /**
@@ -130,6 +144,7 @@ interface TransactionDao {
         """
         SELECT * FROM transactions
         WHERE isPending = 0 AND hasReminder = 1
+            AND accountId NOT IN (SELECT id FROM accounts WHERE isArchived = 1)
             AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400
                 BETWEEN :startEpochDay AND :endEpochDay
             AND (

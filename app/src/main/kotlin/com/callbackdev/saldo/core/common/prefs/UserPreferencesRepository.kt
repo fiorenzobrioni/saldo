@@ -27,6 +27,7 @@ import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.LAST_BACKUP_AT
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.LAST_RATE_SYNC_ATTEMPT_EPOCH_MILLI
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.LAST_USED_ACCOUNT_ID
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.MONTH_COMPARISON_EXPANDED
+import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.NOTIFIED_STATEMENTS
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.ONBOARDING_COMPLETED
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.PRIMARY_CURRENCY_CODE
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.RENEWAL_REMINDER_ENABLED
@@ -250,6 +251,21 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setLastRateSyncAttempt(epochMilli: Long) {
         dataStore.edit { preferences -> preferences[LAST_RATE_SYNC_ATTEMPT_EPOCH_MILLI] = epochMilli }
+    }
+
+    /**
+     * The statements waiting to be paid that a notification already announced,
+     * as opaque keys. History of this device, so out of the backup like the
+     * other watermarks kept here (ADR 45).
+     */
+    val notifiedStatements: Flow<Set<String>> =
+        dataStore.data.map { preferences -> preferences[NOTIFIED_STATEMENTS].orEmpty() }
+            .distinctUntilChanged()
+
+    suspend fun setNotifiedStatements(keys: Set<String>) {
+        dataStore.edit { preferences ->
+            if (keys.isEmpty()) preferences.remove(NOTIFIED_STATEMENTS) else preferences[NOTIFIED_STATEMENTS] = keys
+        }
     }
 
     val themePreferences: Flow<ThemePreferences> = dataStore.data.map { preferences ->

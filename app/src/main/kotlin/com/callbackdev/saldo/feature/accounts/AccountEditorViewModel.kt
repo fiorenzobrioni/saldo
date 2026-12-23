@@ -440,7 +440,9 @@ class AccountEditorViewModel @AssistedInject constructor(
                 account
             }
             val result = suspendRunCatching { accountRepository.upsert(toSave) }
-            isSaving = false
+            // After a success it stays: the editor is closing, and a second tap
+            // on its way out must not write again.
+            if (result.isFailure) isSaving = false
             _events.send(
                 if (result.isSuccess) AccountEditorEvent.Saved else AccountEditorEvent.WriteFailed,
             )

@@ -207,7 +207,9 @@ class CategoryEditorViewModel @AssistedInject constructor(
                 )
                 categoryRepository.upsert(category)
             }
-            isSaving = false
+            // After a success it stays: the editor is closing, and a second tap
+            // on its way out must not write again.
+            if (result.isFailure) isSaving = false
             _events.send(
                 if (result.isSuccess) CategoryEditorEvent.Saved else CategoryEditorEvent.WriteFailed,
             )

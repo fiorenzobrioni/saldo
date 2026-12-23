@@ -65,8 +65,15 @@ class ObserveUpcomingMovementsUseCase @Inject constructor(
     fun movements(today: LocalDate = LocalDate.now(clock)): Flow<List<UpcomingMovement>> = combine(
         transactionRepository.observeTransactionsFrom(today.plusDays(1)),
         transactionRepository.observePendingTransactions(),
-    ) { future, pending ->
-        (future.map { it.upcoming() } + pending.map { it.upcoming() })
+        accountRepository.observeAccounts(),
+    ) { future, pending, accounts ->
+        val archived = accounts.filter { it.isArchived }.mapTo(mutableSetOf()) { it.id }
+        // An archived account has nothing ahead of it. A transfer with one leg
+        // still in use does: that balance will move on its day.
+        val ahead = future.filterNot { movement ->
+            listOfNotNull(movement.accountId, movement.transferAccountId).all { it in archived }
+        }
+        (ahead.map { it.upcoming() } + pending.map { it.upcoming() })
             // Date first, then the ledger's own tie-break, so two movements on
             // the same day keep a stable order across emissions.
             .sortedWith(compareBy({ it.date }, { it.transaction.timestamp }, { it.id }))

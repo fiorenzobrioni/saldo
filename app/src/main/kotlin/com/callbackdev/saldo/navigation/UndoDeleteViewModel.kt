@@ -8,6 +8,7 @@ import com.callbackdev.saldo.core.domain.repository.BudgetRepository
 import com.callbackdev.saldo.core.domain.repository.SavingsGoalRepository
 import com.callbackdev.saldo.core.domain.repository.TagRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
+import com.callbackdev.saldo.core.domain.repository.TransactionRunner
 import com.callbackdev.saldo.core.domain.undo.UndoDeleteCoordinator
 import com.callbackdev.saldo.core.domain.undo.UndoableDelete
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +33,7 @@ class UndoDeleteViewModel @Inject constructor(
     private val tagRepository: TagRepository,
     private val budgetRepository: BudgetRepository,
     private val savingsGoalRepository: SavingsGoalRepository,
+    private val transactionRunner: TransactionRunner,
 ) : ViewModel() {
 
     val events: Flow<UndoableDelete> = coordinator.events
@@ -43,7 +45,8 @@ class UndoDeleteViewModel @Inject constructor(
         viewModelScope.launch {
             suspendRunCatching {
                 when (event) {
-                    is UndoableDelete.Movement -> restoreMovement(event)
+                    is UndoableDelete.Movement ->
+                        transactionRunner.inTransaction { restoreMovement(event) }
                     is UndoableDelete.Budget -> restoreBudget(event.budget)
                     is UndoableDelete.Goal ->
                         savingsGoalRepository.upsert(event.goal.copy(id = 0L))

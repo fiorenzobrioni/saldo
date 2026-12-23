@@ -53,7 +53,7 @@ class ObserveSavingsGoalsProgressUseCaseTest {
         every { savingsGoalRepository.observeGoals() } returns flowOf(goals)
         every { accountRepository.observeAccountsWithBalance() } returns
             flowOf(listOf(AccountWithBalance(savingsAccount, balance)))
-        every { recurringRuleRepository.observeRules() } returns flowOf(rules)
+        every { recurringRuleRepository.observeRulesInForce() } returns flowOf(rules)
         return ObserveSavingsGoalsProgressUseCase(
             savingsGoalRepository = savingsGoalRepository,
             accountRepository = accountRepository,
@@ -185,7 +185,7 @@ class ObserveSavingsGoalsProgressUseCaseTest {
         every { accountRepository.observeAccountsWithBalance() } returns flowOf(
             listOf(1L, 2L, 3L).map { AccountWithBalance(savingsAccount(it), BigDecimal.ZERO) },
         )
-        every { recurringRuleRepository.observeRules() } returns flowOf(emptyList())
+        every { recurringRuleRepository.observeRulesInForce() } returns flowOf(emptyList())
 
         val names = ObserveSavingsGoalsProgressUseCase(
             savingsGoalRepository = savingsGoalRepository,

@@ -123,6 +123,9 @@ class CategoryEditorViewModelTest {
         viewModel.onColorSelected(0xEF5350)
         viewModel.onIconSelected("local_cafe")
         viewModel.save()
+        // A second tap while the editor is closing.
+        viewModel.save()
+        coVerify(exactly = 1) { categoryRepository.upsert(any()) }
 
         viewModel.events.test {
             assertEquals(CategoryEditorEvent.Saved, awaitItem())

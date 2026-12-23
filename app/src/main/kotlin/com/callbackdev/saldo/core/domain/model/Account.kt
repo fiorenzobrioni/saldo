@@ -72,3 +72,10 @@ data class AccountWithBalance(
     val balance: BigDecimal,
     val balanceAsOfToday: BigDecimal? = null,
 )
+
+/**
+ * Whether this account, linked to [card], can be charged its statements: in use
+ * and in the same currency. An archived one stands still, so the card's
+ * statements wait until it is restored or another one is chosen.
+ */
+fun Account.canPayStatementsOf(card: Account): Boolean = !isArchived && currency == card.currency

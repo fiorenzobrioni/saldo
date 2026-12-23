@@ -95,6 +95,9 @@ class AccountEditorViewModelTest {
         viewModel.onIncludedInTotalChanged(false)
         viewModel.onIncludedInBudgetChanged(false)
         viewModel.save()
+        // A second tap while the editor is closing.
+        viewModel.save()
+        coVerify(exactly = 1) { accountRepository.upsert(any()) }
 
         viewModel.events.test {
             assertEquals(AccountEditorEvent.Saved, awaitItem())

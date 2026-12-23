@@ -15,6 +15,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.AmountInputEditor
 import com.callbackdev.saldo.core.common.money.KeypadKey
@@ -50,7 +52,7 @@ fun AmountTextField(
         }
     }
     OutlinedTextField(
-        value = MoneyInput.grouped(target.value, symbols.grouping),
+        value = MoneyInput.grouped(target.value, symbols.grouping, symbols.decimal),
         onValueChange = {},
         readOnly = true,
         label = { Text(label) },
@@ -85,6 +87,15 @@ fun AmountTextField(
             null
         },
         interactionSource = interactionSource,
-        modifier = modifier.fillMaxWidth(),
+        // TalkBack's double tap runs the field's click action and sends no press:
+        // without this one it would focus a read-only field and open nothing.
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                onClick {
+                    onActivate()
+                    true
+                }
+            },
     )
 }

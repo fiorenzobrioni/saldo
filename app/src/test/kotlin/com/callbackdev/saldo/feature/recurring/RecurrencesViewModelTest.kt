@@ -25,9 +25,11 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -129,6 +131,23 @@ class RecurrencesViewModelTest {
         transferAmount = BigDecimal(amount),
         transferCurrency = eur,
     )
+
+    @Test
+    fun `a rule using an archived account is listed last, unpriced and with no next charge`() = runTest {
+        val closed = account(9L, AccountType.CHECKING).copy(isArchived = true)
+        val onClosed = netflix.copy(id = 20L, accountId = closed.id)
+        val intoClosed = transfer(21L, "50.00", toAccountId = closed.id)
+        val viewModel = viewModel(
+            rules = listOf(onClosed, spotify, intoClosed),
+            accounts = listOf(account(1L, AccountType.CHECKING), closed),
+        )
+        val state = viewModel.uiState.first { !it.isLoading }
+        assertEquals(listOf(spotify.id, onClosed.id), state.expenses.items.map { it.id })
+        assertEquals(0, BigDecimal("9.99").compareTo(state.expenses.monthlyTotal))
+        assertTrue(state.expenses.items.last().isOnArchivedAccount)
+        assertNull(state.expenses.items.last().nextCharge)
+        assertEquals(0, state.transfers.activeCount)
+    }
 
     private fun viewModel(
         rules: List<RecurringRule>,

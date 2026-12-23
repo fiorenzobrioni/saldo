@@ -72,6 +72,15 @@ class SaldoNavigationState(
         }
     }
 
+    /**
+     * Back as a screen asks for it: only while [route] is the one on top. A
+     * screen on its way out still takes taps for the length of its transition,
+     * and a second one would close the screen under it too.
+     */
+    fun goBackFrom(route: NavKey) {
+        if (currentRoute == route) goBack()
+    }
+
     /** The stacks composed right now: the dashboard root, then the selected tab. */
     fun destinationsInUse(): List<TopLevelDestination> =
         if (selected == TopLevelDestination.DASHBOARD) {

@@ -79,7 +79,7 @@ class WidgetDataLoaderTest {
         every { transactions.observeSpendByCurrencyDay(any(), any()) } returns flowOf(spend)
         every { transactions.observePendingTransactions() } returns flowOf(emptyList())
         every { transactions.observeTransactionsFrom(any()) } returns flowOf(emptyList())
-        every { rules.observeRules() } returns flowOf(emptyList())
+        every { rules.observeRulesInForce() } returns flowOf(emptyList())
         every { budgets.observeBudgets() } returns flowOf(listOf(weekly))
         every { categories.observeCategories() } returns flowOf(emptyList())
         every { preferences.primaryCurrencyOverride } returns flowOf(eur)

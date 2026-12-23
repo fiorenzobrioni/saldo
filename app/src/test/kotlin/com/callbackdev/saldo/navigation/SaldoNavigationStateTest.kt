@@ -23,6 +23,22 @@ class SaldoNavigationStateTest {
     }
 
     @Test
+    fun `a screen on its way out cannot close the one under it`() {
+        val nav = state()
+        val account = AccountDetailRoute(1L)
+        val editor = TransactionEditorRoute(transactionId = 7L)
+        nav.navigate(account)
+        nav.navigate(editor)
+
+        nav.goBackFrom(editor)
+        nav.goBackFrom(editor)
+        assertEquals(account, nav.currentRoute)
+
+        nav.goBackFrom(account)
+        assertEquals(DashboardRoute, nav.currentRoute)
+    }
+
+    @Test
     fun `switching tab composes dashboard plus the selected tab`() {
         val nav = state()
 

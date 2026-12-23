@@ -323,7 +323,7 @@ class DashboardViewModel @Inject constructor(
                 totals,
                 transactionRepository.observeRecentTransactions(RECENT_COUNT),
                 categoryRepository.observeCategories(),
-                recurringRuleRepository.observeRules(),
+                recurringRuleRepository.observeRulesInForce(),
                 // Future-dated movements and pending occurrences in one flow:
                 // the forecast walks them and the card previews them.
                 observeUpcomingMovements.movements(today),

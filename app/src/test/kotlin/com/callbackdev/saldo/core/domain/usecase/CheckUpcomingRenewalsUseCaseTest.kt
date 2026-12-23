@@ -38,7 +38,7 @@ class CheckUpcomingRenewalsUseCaseTest {
         prefs: RenewalReminderPreferences = RenewalReminderPreferences(enabled = true, leadDays = 3),
     ): CheckUpcomingRenewalsUseCase {
         reminderWrites.clear()
-        coEvery { recurringRuleRepository.getRules() } returns rules
+        coEvery { recurringRuleRepository.getRulesInForce() } returns rules
         coEvery { recurringRuleRepository.updateLastReminderDate(any(), any()) } answers {
             reminderWrites.add(firstArg<Long>() to secondArg())
         }

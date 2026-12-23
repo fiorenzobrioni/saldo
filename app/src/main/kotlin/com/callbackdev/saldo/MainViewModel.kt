@@ -33,12 +33,19 @@ class MainViewModel @Inject constructor(
     private val _gate = MutableStateFlow(LaunchGate.LOADING)
     val gate: StateFlow<LaunchGate> = _gate.asStateFlow()
 
+    /** How many times the data was erased, to start each onboarding from its first page. */
+    var onboardingRun: Int = 0
+        private set
+
     init {
         // An "erase all data" leaves the app in the state of a fresh install, so
         // it must also land where a fresh install lands: on the onboarding,
         // without the user having to restart the app to be asked their currency.
         viewModelScope.launch {
-            resetCoordinator.events.collect { _gate.value = LaunchGate.ONBOARDING }
+            resetCoordinator.events.collect {
+                onboardingRun++
+                _gate.value = LaunchGate.ONBOARDING
+            }
         }
         viewModelScope.launch {
             val completed = runCatching { userPreferences.onboardingCompleted.first() }

@@ -65,7 +65,7 @@ class ObserveSafeToSpendUseCaseTest {
         } returns flowOf(closedSpend + SpendDayTotal(eur, LocalDate.now(clock), totalSpend))
         every { transactionRepository.observePendingTransactions() } returns flowOf(pending)
         every { transactionRepository.observeTransactionsFrom(any()) } returns flowOf(future)
-        every { recurringRuleRepository.observeRules() } returns flowOf(rules)
+        every { recurringRuleRepository.observeRulesInForce() } returns flowOf(rules)
         every { accountRepository.observeAccountsWithBalance() } returns flowOf(accounts)
         return ObserveSafeToSpendUseCase(
             budgetRepository = budgetRepository,

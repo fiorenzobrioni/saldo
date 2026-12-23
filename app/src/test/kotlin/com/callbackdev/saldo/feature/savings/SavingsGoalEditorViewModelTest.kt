@@ -132,6 +132,9 @@ class SavingsGoalEditorViewModelTest {
         viewModel.onTargetChanged("2000,50")
         viewModel.onTargetDateSelected(LocalDate.of(2026, 12, 31))
         viewModel.save()
+        // A second tap while the editor is closing.
+        viewModel.save()
+        coVerify(exactly = 1) { savingsGoalRepository.upsert(any()) }
 
         viewModel.events.test {
             assertEquals(SavingsGoalEditorEvent.Saved, awaitItem())

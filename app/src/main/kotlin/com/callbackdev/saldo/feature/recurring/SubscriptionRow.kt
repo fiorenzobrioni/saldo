@@ -81,10 +81,11 @@ internal fun SubscriptionRowContent(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (rule.isPaused) {
-                    PausedBadge()
-                } else {
-                    ChargeBadge(nextCharge = item.nextCharge, today = today)
+                when {
+                    rule.isPaused -> StoppedBadge(stringResource(R.string.subscriptions_paused))
+                    item.isOnArchivedAccount ->
+                        StoppedBadge(stringResource(R.string.subscriptions_account_archived))
+                    else -> ChargeBadge(nextCharge = item.nextCharge, today = today)
                 }
             }
             Text(
@@ -112,9 +113,9 @@ internal fun SubscriptionRowContent(
     }
 }
 
-/** Neutral "Paused" pill (Fase 39, F3): the rule is on file but not running. */
+/** Neutral pill saying why a rule on file is not running: paused (Fase 39, F3), or its account is archived. */
 @Composable
-private fun PausedBadge(modifier: Modifier = Modifier) {
+private fun StoppedBadge(label: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .padding(start = 8.dp)
@@ -123,7 +124,7 @@ private fun PausedBadge(modifier: Modifier = Modifier) {
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
         Text(
-            text = stringResource(R.string.subscriptions_paused),
+            text = label,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

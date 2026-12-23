@@ -21,14 +21,23 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.designsystem.component.SaldoBottomSheet
+import com.callbackdev.saldo.core.designsystem.component.SaldoExposedDropdownMenu
+import com.callbackdev.saldo.core.domain.model.Account
 
 /**
  * The guided CSV import surface. A single bottom sheet renders the current
@@ -120,6 +131,15 @@ private fun PreviewContent(
     OutcomeStats(analysis)
     Spacer(Modifier.height(10.dp))
     ColumnsRow(mappingName = stage.mappingName, enabled = !stage.isBusy, onEdit = onEditMapping)
+    if (analysis.rowsWithoutAccount > 0) {
+        Spacer(Modifier.height(16.dp))
+        TargetAccountSection(
+            accounts = stage.accounts,
+            selectedId = stage.options.targetAccountId,
+            enabled = !stage.isBusy,
+            onSelect = { onOptionsChange(stage.options.copy(targetAccountId = it)) },
+        )
+    }
     if (analysis.newAccounts.isNotEmpty() || analysis.newCategories.isNotEmpty() ||
         analysis.newTags.isNotEmpty()
     ) {
@@ -158,6 +178,48 @@ private fun PreviewContent(
                     analysis.importableCount,
                 ),
             )
+        }
+    }
+}
+
+/** The account of the rows that name none, the whole of a bank's statement; with no account yet, what to do first. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TargetAccountSection(
+    accounts: List<Account>,
+    selectedId: Long?,
+    enabled: Boolean,
+    onSelect: (Long) -> Unit,
+) {
+    if (accounts.isEmpty()) {
+        SafetyNote(stringResource(R.string.csv_import_target_account_none))
+        return
+    }
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { if (enabled) expanded = it }) {
+        OutlinedTextField(
+            value = accounts.firstOrNull { it.id == selectedId }?.name.orEmpty(),
+            onValueChange = {},
+            readOnly = true,
+            enabled = enabled,
+            singleLine = true,
+            label = { Text(stringResource(R.string.csv_import_target_account)) },
+            supportingText = { Text(stringResource(R.string.csv_import_target_account_hint)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = enabled)
+                .fillMaxWidth(),
+        )
+        SaldoExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            accounts.forEach { account ->
+                DropdownMenuItem(
+                    text = { Text(account.name) },
+                    onClick = {
+                        expanded = false
+                        onSelect(account.id)
+                    },
+                )
+            }
         }
     }
 }

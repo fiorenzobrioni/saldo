@@ -37,6 +37,18 @@ interface RecurringRuleDao {
     @Query("SELECT * FROM recurring_rules ORDER BY id ASC")
     suspend fun getAll(): List<RecurringRuleEntity>
 
+    /**
+     * The rules in force: all but those charging, crediting or transferring into
+     * an archived account, which stand still until it is restored. A paused rule
+     * is still among them: the pause is the rule's own business.
+     */
+    @Query(IN_FORCE)
+    fun observeInForce(): Flow<List<RecurringRuleEntity>>
+
+    /** One-shot [observeInForce], for what runs off the UI. */
+    @Query(IN_FORCE)
+    suspend fun getInForce(): List<RecurringRuleEntity>
+
     @Query("SELECT * FROM recurring_rules WHERE id = :id")
     suspend fun getById(id: Long): RecurringRuleEntity?
 
@@ -58,4 +70,25 @@ interface RecurringRuleDao {
      */
     @Query("UPDATE recurring_rules SET lastGeneratedEpochDay = :epochDay WHERE id = :id")
     suspend fun updateLastGenerated(id: Long, epochDay: Long)
+
+    /** Moves the generation watermark of the account's rules up to [epochDay] where it is behind. */
+    @Query(
+        """
+        UPDATE recurring_rules SET lastGeneratedEpochDay = :epochDay
+        WHERE (accountId = :accountId OR transferAccountId = :accountId)
+            AND (lastGeneratedEpochDay IS NULL OR lastGeneratedEpochDay < :epochDay)
+        """,
+    )
+    suspend fun raiseLastGenerated(accountId: Long, epochDay: Long)
+
+    private companion object {
+        const val IN_FORCE = """
+            SELECT * FROM recurring_rules AS r
+            WHERE NOT EXISTS (
+                SELECT 1 FROM accounts AS a
+                WHERE a.isArchived = 1 AND (a.id = r.accountId OR a.id = r.transferAccountId)
+            )
+            ORDER BY r.id ASC
+        """
+    }
 }

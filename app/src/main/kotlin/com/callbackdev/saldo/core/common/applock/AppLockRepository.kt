@@ -26,6 +26,13 @@ enum class AutoLockTimeout(val millis: Long) {
 }
 
 /**
+ * A cooldown on the PIN, on the time since the phone was turned on
+ * ([com.callbackdev.saldo.core.common.time.BootClock]): it ends at
+ * [untilElapsedMillis] of the start [bootCount], [durationMillis] after it began.
+ */
+data class Lockout(val untilElapsedMillis: Long, val durationMillis: Long, val bootCount: Int)
+
+/**
  * Persistence for the app lock (ADR 39), on its own `app_lock` DataStore.
  * Plain storage only: the state machine (locking, verification, cooldown)
  * lives in [AppLockManager]. Flows are deduplicated for the same reason as
@@ -82,10 +89,13 @@ class AppLockRepository @Inject constructor(
         preferences[FAILED_ATTEMPTS] ?: 0
     }.distinctUntilChanged()
 
-    /** Epoch millis until which PIN entry is refused, or null when no cooldown is running. */
-    val lockoutUntilEpochMilli: Flow<Long?> =
-        dataStore.data.map { preferences -> preferences[LOCKOUT_UNTIL_EPOCH_MILLI] }
-            .distinctUntilChanged()
+    /** The cooldown PIN entry is under, or null when none was started since the last unlock. */
+    val lockout: Flow<Lockout?> = dataStore.data.map { preferences ->
+        val until = preferences[LOCKOUT_UNTIL_ELAPSED_MILLIS]
+        val duration = preferences[LOCKOUT_DURATION_MILLIS]
+        val boot = preferences[LOCKOUT_BOOT_COUNT]
+        if (until != null && duration != null && boot != null) Lockout(until, duration, boot) else null
+    }.distinctUntilChanged()
 
     /** Turns the lock on with a freshly confirmed [pin], starting from a clean attempt count. */
     suspend fun enableLock(pin: StoredPin) {
@@ -93,7 +103,7 @@ class AppLockRepository @Inject constructor(
             preferences.putPin(pin)
             preferences[LOCK_ENABLED] = true
             preferences.remove(FAILED_ATTEMPTS)
-            preferences.remove(LOCKOUT_UNTIL_EPOCH_MILLI)
+            preferences.removeLockout()
         }
     }
 
@@ -111,7 +121,7 @@ class AppLockRepository @Inject constructor(
             preferences.remove(PIN_ITERATIONS)
             preferences.remove(BIOMETRIC_UNLOCK_ENABLED)
             preferences.remove(FAILED_ATTEMPTS)
-            preferences.remove(LOCKOUT_UNTIL_EPOCH_MILLI)
+            preferences.removeLockout()
         }
     }
 
@@ -120,7 +130,7 @@ class AppLockRepository @Inject constructor(
         dataStore.edit { preferences ->
             preferences.putPin(pin)
             preferences.remove(FAILED_ATTEMPTS)
-            preferences.remove(LOCKOUT_UNTIL_EPOCH_MILLI)
+            preferences.removeLockout()
         }
     }
 
@@ -136,14 +146,15 @@ class AppLockRepository @Inject constructor(
         dataStore.edit { preferences -> preferences[AUTO_LOCK_TIMEOUT] = timeout.name }
     }
 
-    /** Persists a failed attempt and, when the cooldown applies, its deadline; one atomic write. */
-    suspend fun recordFailedAttempt(attempts: Int, lockoutUntilEpochMilli: Long?) {
+    /** Persists a failed attempt and, when it starts one, its cooldown; one atomic write. */
+    suspend fun recordFailedAttempt(attempts: Int, lockout: Lockout?) {
         dataStore.edit { preferences ->
             preferences[FAILED_ATTEMPTS] = attempts
-            if (lockoutUntilEpochMilli == null) {
-                preferences.remove(LOCKOUT_UNTIL_EPOCH_MILLI)
-            } else {
-                preferences[LOCKOUT_UNTIL_EPOCH_MILLI] = lockoutUntilEpochMilli
+            preferences.removeLockout()
+            if (lockout != null) {
+                preferences[LOCKOUT_UNTIL_ELAPSED_MILLIS] = lockout.untilElapsedMillis
+                preferences[LOCKOUT_DURATION_MILLIS] = lockout.durationMillis
+                preferences[LOCKOUT_BOOT_COUNT] = lockout.bootCount
             }
         }
     }
@@ -152,7 +163,7 @@ class AppLockRepository @Inject constructor(
     suspend fun clearFailedAttempts() {
         dataStore.edit { preferences ->
             preferences.remove(FAILED_ATTEMPTS)
-            preferences.remove(LOCKOUT_UNTIL_EPOCH_MILLI)
+            preferences.removeLockout()
         }
     }
 
@@ -164,6 +175,12 @@ class AppLockRepository @Inject constructor(
      */
     suspend fun clear() {
         dataStore.edit { preferences -> preferences.clear() }
+    }
+
+    private fun MutablePreferences.removeLockout() {
+        remove(LOCKOUT_UNTIL_ELAPSED_MILLIS)
+        remove(LOCKOUT_DURATION_MILLIS)
+        remove(LOCKOUT_BOOT_COUNT)
     }
 
     private fun MutablePreferences.putPin(pin: StoredPin) {
@@ -181,6 +198,8 @@ class AppLockRepository @Inject constructor(
         val SECURE_SCREEN_ENABLED = booleanPreferencesKey("secure_screen_enabled")
         val AUTO_LOCK_TIMEOUT = stringPreferencesKey("auto_lock_timeout")
         val FAILED_ATTEMPTS = intPreferencesKey("failed_attempts")
-        val LOCKOUT_UNTIL_EPOCH_MILLI = longPreferencesKey("lockout_until_epoch_milli")
+        val LOCKOUT_UNTIL_ELAPSED_MILLIS = longPreferencesKey("lockout_until_elapsed_millis")
+        val LOCKOUT_DURATION_MILLIS = longPreferencesKey("lockout_duration_millis")
+        val LOCKOUT_BOOT_COUNT = intPreferencesKey("lockout_boot_count")
     }
 }
