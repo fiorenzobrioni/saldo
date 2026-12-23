@@ -38,12 +38,14 @@ class RecurrenceScanStore @Inject constructor(
      * Stores [result] as the scan of [scannedOn], atomically pruning the
      * dismissals whose series no longer shows up: a dismissed suggestion must
      * not reappear, but a key for a vanished series would otherwise sit in
-     * the set forever.
+     * the set forever. A scan cut by a cap does not say what vanished, and
+     * prunes nothing.
      */
     suspend fun saveResult(result: RecurrenceScanResult, scannedOn: LocalDate) {
         dataStore.edit { preferences ->
             preferences[LAST_SCAN] =
                 RecurrenceScanCodec.encode(RecurrenceScanSnapshot(scannedOn, result))
+            if (result.truncated) return@edit
             val alive = result.suggestions.mapTo(mutableSetOf()) { it.key }
             val kept = preferences[DISMISSED_KEYS].orEmpty().filterTo(mutableSetOf()) { it in alive }
             if (kept.isEmpty()) preferences.remove(DISMISSED_KEYS) else preferences[DISMISSED_KEYS] = kept

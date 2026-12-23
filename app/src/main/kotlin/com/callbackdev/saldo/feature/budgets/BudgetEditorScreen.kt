@@ -49,6 +49,7 @@ import com.callbackdev.saldo.core.designsystem.component.EditorBottomBar
 import com.callbackdev.saldo.core.designsystem.component.EditorSaveButton
 import com.callbackdev.saldo.core.designsystem.component.HeroAmountField
 import com.callbackdev.saldo.core.designsystem.component.InfoBanner
+import com.callbackdev.saldo.core.designsystem.component.KeepDraft
 import com.callbackdev.saldo.core.designsystem.component.LoadingState
 import com.callbackdev.saldo.core.designsystem.component.rememberUnsavedChangesGuard
 import com.callbackdev.saldo.core.domain.model.BudgetPeriodType
@@ -92,6 +93,7 @@ fun BudgetEditorScreen(
     }
 
     DiscardChangesDialog(guard)
+    KeepDraft(viewModel.draft)
 
     var keypadOpen by rememberSaveable { mutableStateOf(false) }
     // The limit is what the user came to type: the keypad is up from the start.

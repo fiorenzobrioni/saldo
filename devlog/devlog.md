@@ -14,6 +14,21 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-23 - I bug minori dalla review (2.4.21)
+
+**Fatto:** Fase 55. Chiusi tutti i bug minori della review completa: «Bug conosciuti» è vuoto. L'elenco è nella fase.
+
+- Ciò che si sta scrivendo in un editor sopravvive alla chiusura dell'app da parte di Android. La review lo segnalava per i movimenti; gli altri cinque editor avevano lo stesso difetto e usano lo stesso meccanismo.
+- Corretto anche un difetto introdotto dalla Fase 53: un export rifiutato o non riuscito eliminava il documento scelto senza guardare se era vuoto, e poteva essere un backup precedente da sovrascrivere.
+
+**Decisioni:** la bozza si scrive nello stato salvato della schermata, solo quando Android lo chiede e solo se c'è qualcosa di non salvato; un modulo rimasto in vita la ignora. Le rate mancanti si contano addebito per addebito invece di dividere per l'equivalente mensile, perché la cadenza cambia il risultato. Le percentuali di prestiti e obiettivi si arrotondano per difetto: 100% vuol dire finito. Di budget complessivi può essercene uno solo (lo impone anche il backup), quindi con un'altra valuta principale si apre quello esistente. «In parole» sotto i 57 dp non si legge: si limita il ridimensionamento invece di rimpicciolire ancora la cifra.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1336 test di cui 5 saltati. Ogni voce ha il suo test; quello della persona «summary» (`CounterpartiesListTest`) è stato aggiunto dopo ed è verificato dalla CI. La bozza è provata su ognuno dei sei editor e attraverso lo stato salvato di Compose; la card da destra a sinistra impaginata in arabo. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi 53, 54 e 55.
+
+---
+
 ## 2026-12-23 - Le decisioni e i bug di priorità media dalla review (2.4.20)
 
 **Fatto:** Fase 54, secondo emendamento all'ADR 39. Le quattro decisioni del committente (2.4.19) e i bug di priorità media (2.4.20). L'elenco è nella fase; in «Bug conosciuti» restano i minori.

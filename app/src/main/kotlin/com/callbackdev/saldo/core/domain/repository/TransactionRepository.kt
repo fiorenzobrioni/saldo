@@ -46,6 +46,9 @@ interface TransactionRepository {
     /** Recurring movements awaiting confirmation, oldest first. */
     fun observePendingTransactions(): Flow<List<Transaction>>
 
+    /** Whether the ledger holds any movement the statistics count, however old: in [currency], or in any when null. */
+    fun observeHasStatistics(currency: Currency?): Flow<Boolean>
+
     /**
      * Confirmed movements dated on [day] or later (their own local day, ADR 7),
      * soonest first. With tomorrow as the argument, the movements that have not

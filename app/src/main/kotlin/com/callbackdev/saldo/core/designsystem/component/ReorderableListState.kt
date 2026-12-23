@@ -90,7 +90,8 @@ class ReorderableListState internal constructor(
         if (moved) onSettle()
     }
 
-    fun onDragCancel() = reset()
+    /** Taken away by the system halfway: the rows have already moved on screen, so that order is kept. */
+    fun onDragCancel() = onDragEnd()
 
     /** Runs the continuous edge auto-scroll while an item is held near a border. */
     internal suspend fun autoScrollLoop() {

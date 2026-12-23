@@ -372,7 +372,8 @@ private fun DashboardContent(
                 today = uiState.today,
                 month = uiState.month,
                 currency = uiState.primaryCurrency,
-                estimated = uiState.periodTotalsEstimated,
+                isTodayEstimated = uiState.isTodayEstimated,
+                isMonthEstimated = uiState.isMonthEstimated,
                 onTodayClick = {
                     onNavigateToFiltered(
                         FilteredTransactionsRoute(

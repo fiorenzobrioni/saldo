@@ -151,6 +151,48 @@ class RecurringRuleEditorViewModelTest {
         }
     }
 
+    /** A series on the 31st, found in February: its next date is the 28th, its day is not. */
+    @Test
+    fun `the day of the month survives a start date that cannot say it`() = runTest {
+        val saved = slot<RecurringRule>()
+        coEvery { recurringRuleRepository.upsert(capture(saved)) } returns 1L
+        val february = LocalDate.of(2027, 2, 28)
+        val route = RecurringRuleEditorRoute(
+            initialName = "Rent",
+            initialAmountInput = "700.00",
+            initialStartDateEpochDay = february.toEpochDay(),
+            initialDayOfReference = 31,
+        )
+        viewModel(route).save()
+        assertEquals(31, saved.captured.dayOfReference)
+
+        // Opened again and saved as it is.
+        coEvery { recurringRuleRepository.getRule(5L) } returns saved.captured.copy(id = 5L)
+        viewModel(RecurringRuleEditorRoute(ruleId = 5L)).save()
+        assertEquals(31, saved.captured.dayOfReference)
+
+        // Another date is another day.
+        val moved = viewModel(route)
+        moved.onStartDateSelected(LocalDate.of(2027, 3, 10))
+        moved.save()
+        assertEquals(10, saved.captured.dayOfReference)
+    }
+
+    @Test
+    fun `a new editor takes up the draft of the one that died`() = runTest {
+        val died = viewModel()
+        died.onNameChanged("Gym")
+        died.onAmountChanged("39,90")
+        died.onFrequencySelected(RecurrenceFrequency.QUARTERLY)
+        died.onStartDateSelected(LocalDate.of(2026, 9, 1))
+        died.onEndDateSelected(LocalDate.of(2027, 9, 1))
+        val written = died.uiState.value
+
+        val editor = viewModel()
+        editor.draft.restore(checkNotNull(died.draft.save()))
+        assertEquals(written, editor.uiState.value)
+    }
+
     @Test
     fun `a subscription starting today is not pre-charged`() = runTest {
         val saved = slot<RecurringRule>()

@@ -92,7 +92,7 @@ class CsvColumnMappingStore @Inject constructor(
         }
     }
 
-    /** The saved mapping made for a file with exactly this [header], if any. */
+    /** The mapping made for a file with exactly this [header]: the last one saved, which corrects the others. */
     suspend fun findForHeader(header: List<String>): SavedCsvMapping? =
-        mappings.first().firstOrNull { it.matches(header) }
+        mappings.first().lastOrNull { it.matches(header) }
 }

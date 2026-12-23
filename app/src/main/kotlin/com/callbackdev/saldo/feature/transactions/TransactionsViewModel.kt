@@ -34,6 +34,7 @@ import com.callbackdev.saldo.feature.transactions.filter.TransactionFilterEngine
 import com.callbackdev.saldo.feature.transactions.filter.TransactionFilters
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -256,11 +257,15 @@ class TransactionsViewModel @Inject constructor(
     /** The safety options chosen so far; survive a trip to the mapping stage and back. */
     private var importOptions = CsvImportOptions()
 
+    /** The reading or the analysis in progress: a new one replaces it, and closing the sheet stops it. */
+    private var importJob: Job? = null
+
     /** Opens the picked CSV, then analyzes it, or asks for the columns when the header is unknown. */
     fun importCsv(uri: Uri) {
         _importStage.value = CsvImportStage.Reading
         importOptions = CsvImportOptions()
-        viewModelScope.launch {
+        importJob?.cancel()
+        importJob = viewModelScope.launch {
             val read = suspendRunCatching { csvImporter.read(uri) }
                 .getOrElse { TransactionsCsvImporter.ReadResult.Failure(CsvImportError.UNREADABLE) }
             when (read) {
@@ -297,7 +302,8 @@ class TransactionsViewModel @Inject constructor(
 
     private fun analyzeImport(options: CsvImportOptions) {
         val parsed = parsedCsv ?: return
-        viewModelScope.launch {
+        importJob?.cancel()
+        importJob = viewModelScope.launch {
             suspendRunCatching { csvImporter.analyze(parsed, options) }
                 .onSuccess { run ->
                     importOptions = run.options
@@ -373,7 +379,8 @@ class TransactionsViewModel @Inject constructor(
             mappingName = name,
         )
         parsedCsv = parsed
-        viewModelScope.launch {
+        importJob?.cancel()
+        importJob = viewModelScope.launch {
             if (name != null) suspendRunCatching { csvImporter.saveMapping(name, parsed) }
             analyzeImport(importOptions)
         }
@@ -398,8 +405,9 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    /** Closes the import sheet at any stage, discarding the cached file. */
+    /** Closes the import sheet at any stage, discarding the cached file. An import being written goes on. */
     fun dismissImport() {
+        importJob?.cancel()
         parsedCsv = null
         csvHeader = emptyList()
         csvRows = emptyList()

@@ -1026,6 +1026,8 @@
     <string name="budgets_overall_title_year">Budget annuale</string>
     <string name="budgets_overall_cta_title">Imposta un budget complessivo</string>
     <string name="budgets_overall_cta_body">Un unico tetto per tutte le spese, a settimana, mese o anno. Sblocca anche lo Spendibile oggi in Dashboard.</string>
+    <string name="budgets_overall_foreign_title">Il tuo budget complessivo è in %1$s</string>
+    <string name="budgets_overall_foreign_body">Può essercene uno solo, e vale quando %1$s è la valuta principale. Aprilo per modificarlo o eliminarlo.</string>
     <string name="budgets_remaining">Ancora %1$s</string>
     <string name="budgets_overspent_by">Superato di %1$s</string>
     <string name="budgets_spent_of">Spesi %1$s di %2$s</string>

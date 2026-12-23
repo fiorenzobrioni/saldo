@@ -60,6 +60,7 @@ import com.callbackdev.saldo.core.designsystem.component.DiscardChangesDialog
 import com.callbackdev.saldo.core.designsystem.component.EditorBottomBar
 import com.callbackdev.saldo.core.designsystem.component.EditorSaveButton
 import com.callbackdev.saldo.core.designsystem.component.InfoBanner
+import com.callbackdev.saldo.core.designsystem.component.KeepDraft
 import com.callbackdev.saldo.core.designsystem.component.LoadingState
 import com.callbackdev.saldo.core.designsystem.component.SaldoExposedDropdownMenu
 import com.callbackdev.saldo.core.designsystem.component.rememberUnsavedChangesGuard
@@ -107,6 +108,7 @@ fun AccountEditorScreen(
     }
 
     DiscardChangesDialog(guard)
+    KeepDraft(viewModel.draft)
 
     // The name comes first on this form, so the keypad waits to be asked for.
     // One flag is enough for both amounts: the initial balance and the credit

@@ -112,6 +112,19 @@ class CategoryEditorViewModelTest {
     }
 
     @Test
+    fun `a new editor takes up the draft of the one that died`() = runTest {
+        val died = viewModel()
+        died.onNameChanged("Coffee")
+        died.onTypeChanged(CategoryType.BOTH)
+        died.onIconSelected("local_cafe")
+        val written = died.uiState.value
+
+        val editor = viewModel()
+        editor.draft.restore(checkNotNull(died.draft.save()))
+        assertEquals(written, editor.uiState.value)
+    }
+
+    @Test
     fun `saving a new category appends it at the next sort order`() = runTest {
         coEvery { categoryRepository.nextSortOrder(CategoryType.EXPENSE) } returns 7
         val saved = slot<Category>()

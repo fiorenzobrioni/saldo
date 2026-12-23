@@ -27,7 +27,7 @@ Restano fuori due cose, di proposito:
 2. Tocca "Esporta backup".
 3. Scegli nome e destinazione nella finestra di sistema.
 
-Il nome proposto contiene la data (`saldo-backup-2026-07-31.json`), così i file si ordinano da soli. La schermata mostra sempre la data dell'ultimo backup riuscito, o dice che non ne hai mai fatto uno.
+Il nome proposto contiene la data (`saldo-backup-2026-07-31.json`), così i file si ordinano da soli. La schermata mostra sempre la data dell'ultimo backup riuscito, o dice che non ne hai mai fatto uno. Una volta scelta la destinazione puoi lasciare la schermata: il backup viene completato comunque.
 
 ## Proteggere il file con una passphrase
 

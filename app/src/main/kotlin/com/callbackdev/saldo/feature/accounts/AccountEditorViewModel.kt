@@ -1,5 +1,7 @@
 package com.callbackdev.saldo.feature.accounts
 
+import com.callbackdev.saldo.core.designsystem.component.CurrencySerializer
+import com.callbackdev.saldo.core.designsystem.component.FormDraft
 import com.callbackdev.saldo.core.designsystem.visuals.AccountVisuals
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Clock
@@ -198,6 +201,14 @@ class AccountEditorViewModel @AssistedInject constructor(
         base != null && base != state.snapshot()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
 
+    /** The unsaved edits, kept across the death of the process. */
+    val draft = FormDraft.of(
+        serializer = FormSnapshot.serializer(),
+        current = { _uiState.value.snapshot() },
+        isEdited = { _uiState.value.snapshot() != baseline.value },
+        read = ::applyDraft,
+    )
+
     /** The persisted account being edited; null in create mode. */
     private var existing: Account? = null
 
@@ -327,6 +338,8 @@ class AccountEditorViewModel @AssistedInject constructor(
     fun onCurrencyChanged(currency: Currency) {
         if (_uiState.value.isCurrencyLocked) return
         userPickedCurrency = true
+        // Picking what is already there changes nothing, the linked account included.
+        if (currency == _uiState.value.currency) return
         val digits = MoneyMapper.fractionDigits(currency)
         _uiState.update { state ->
             // The new currency may allow fewer decimals (e.g. JPY): rescale the
@@ -474,12 +487,41 @@ class AccountEditorViewModel @AssistedInject constructor(
     /** Records the current form as the baseline to detect later edits against. */
     private fun captureBaseline() {
         baseline.value = _uiState.value.snapshot()
+        draft.onFormReady()
     }
 
-    /** The user-editable fields whose change counts as an unsaved edit. */
+    private fun applyDraft(edits: FormSnapshot) {
+        // All of it is the user's by now: no preset may write over it.
+        userPickedIcon = true
+        userPickedColor = true
+        userPickedCurrency = true
+        userToggledBudget = true
+        userToggledTotal = true
+        _uiState.update {
+            it.copy(
+                name = edits.name,
+                type = edits.type,
+                currency = if (it.isCurrencyLocked) it.currency else edits.currency,
+                initialBalanceInput = edits.initialBalanceInput,
+                color = edits.color,
+                icon = edits.icon,
+                isIncludedInTotal = edits.isIncludedInTotal,
+                isIncludedInBudget = edits.isIncludedInBudget,
+                statementClosingDay = edits.statementClosingDay,
+                paymentDueDay = edits.paymentDueDay,
+                linkedAccountId = edits.linkedAccountId,
+                creditLimitInput = edits.creditLimitInput,
+                statementAutoPost = edits.statementAutoPost,
+            )
+        }
+    }
+
+    /** The user-editable fields: a change to any is an unsaved edit, and all of them are the draft. */
+    @Serializable
     private data class FormSnapshot(
         val name: String,
         val type: AccountType,
+        @Serializable(with = CurrencySerializer::class)
         val currency: Currency,
         val initialBalanceInput: String,
         val color: Int,

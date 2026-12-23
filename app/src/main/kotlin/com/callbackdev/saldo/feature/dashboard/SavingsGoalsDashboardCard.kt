@@ -28,7 +28,6 @@ import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.domain.model.SavingsGoalProgress
 import com.callbackdev.saldo.core.domain.usecase.SavingsGoalsTotals
 import java.util.Currency
-import kotlin.math.roundToInt
 
 /** Number of goals previewed on the dashboard card before the "+N more" line. */
 private const val PREVIEW_GOALS = 3
@@ -118,7 +117,7 @@ private fun GoalPreviewRow(progress: SavingsGoalProgress, modifier: Modifier = M
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = stringResource(R.string.stats_percent, (progress.fraction * 100).roundToInt()),
+            text = stringResource(R.string.stats_percent, progress.percent),
             style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.moneyColors.income,

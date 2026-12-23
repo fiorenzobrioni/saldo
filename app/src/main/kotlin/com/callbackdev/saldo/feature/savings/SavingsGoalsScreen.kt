@@ -63,7 +63,6 @@ import com.callbackdev.saldo.core.domain.model.SavingsGoalProgress
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
 
 /**
  * Savings goals list: a hero total across the primary-currency goals, then one
@@ -246,7 +245,7 @@ private fun SavingsGoalCard(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = formatPercent(progress.fraction),
+                    text = stringResource(R.string.stats_percent, progress.percent),
                     style = MaterialTheme.typography.titleSmall.tabularNumbers(),
                     color = barColor,
                 )
@@ -360,10 +359,6 @@ private fun SavingsEmptyState(onCreate: () -> Unit, modifier: Modifier = Modifie
         onAction = onCreate,
     )
 }
-
-@Composable
-private fun formatPercent(fraction: Float): String =
-    stringResource(R.string.stats_percent, (fraction * 100).roundToInt())
 
 @Composable
 private fun formatFullDate(date: LocalDate): String {

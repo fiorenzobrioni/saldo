@@ -42,7 +42,7 @@ class DetectRecurrenceSuggestionsUseCase @Inject constructor(
             transactionRepository.recurrenceDescriptionGroups(since, minCount, MAX_CANDIDATE_GROUPS + 1)
         val amountGroups =
             transactionRepository.recurrenceAmountGroups(since, minCount, MAX_CANDIDATE_GROUPS + 1)
-        var truncated = descriptionGroups.size > MAX_CANDIDATE_GROUPS ||
+        val truncated = descriptionGroups.size > MAX_CANDIDATE_GROUPS ||
             amountGroups.size > MAX_CANDIDATE_GROUPS
 
         // Description-keyed series first: they carry a name and survive amount changes,
@@ -63,8 +63,9 @@ class DetectRecurrenceSuggestionsUseCase @Inject constructor(
                     .thenByDescending { it.lastOccurrence }
                     .thenBy { it.key },
             )
-        if (ranked.size > MAX_SUGGESTIONS) truncated = true
-        return RecurrenceScanResult(ranked.take(MAX_SUGGESTIONS), truncated)
+        // All of them, best first: which to show depends on what the user has
+        // dismissed or turned into a rule since, and the cap comes after that.
+        return RecurrenceScanResult(ranked, truncated)
     }
 
     /**
@@ -158,7 +159,10 @@ class DetectRecurrenceSuggestionsUseCase @Inject constructor(
     }
 
     companion object {
-        /** Declared caps of the phase: window, examined groups (per path), rows per group, shown suggestions. */
+        /**
+         * Declared caps of the phase: window, examined groups (per path), rows per
+         * group, and suggestions shown at once, applied by the hub.
+         */
         const val WINDOW_MONTHS = 12L
         const val MAX_CANDIDATE_GROUPS = 25
         const val MAX_ROWS_PER_GROUP = 60

@@ -145,7 +145,7 @@ class DetectRecurrenceSuggestionsUseCaseTest {
     }
 
     @Test
-    fun `suggestions beyond the cap are cut, declared and ranked by occurrences`() = runTest {
+    fun `every series found is reported, ranked by occurrences`() = runTest {
         noDescriptionGroups()
         val groups = (1..DetectRecurrenceSuggestionsUseCase.MAX_SUGGESTIONS + 1)
             .map { amountGroup(amountMinor = it * 1000L, categoryId = it.toLong()) }
@@ -162,8 +162,9 @@ class DetectRecurrenceSuggestionsUseCaseTest {
 
         val result = useCase(today)
 
-        assertTrue(result.truncated)
-        assertEquals(DetectRecurrenceSuggestionsUseCase.MAX_SUGGESTIONS, result.suggestions.size)
+        // The cap on what is shown is the hub's, after what the user dismissed.
+        assertFalse(result.truncated)
+        assertEquals(DetectRecurrenceSuggestionsUseCase.MAX_SUGGESTIONS + 1, result.suggestions.size)
         assertEquals(4, result.suggestions.first().occurrenceCount)
     }
 }

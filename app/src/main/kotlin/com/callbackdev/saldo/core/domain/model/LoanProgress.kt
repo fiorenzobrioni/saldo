@@ -17,15 +17,18 @@ import java.time.LocalDate
  * adjustment can push the debt above the initial one; the bar has nothing
  * meaningful to show below zero). [plannedMonthly] is the monthly-equivalent
  * of the linked rules; [nextInstallmentAmount]/[nextInstallmentDate] describe
- * the earliest upcoming charge among them. [remainingInstallments] is the
- * estimate `ceil(residual / plannedMonthly)` and [projectedPayoffDate] follows
- * from it; all four are null when no rule is linked (nothing to estimate: the
- * app never builds amortization plans).
+ * the earliest upcoming charge among them. [remainingInstallments] counts the
+ * charges of the linked rules that bring the residual to zero, and
+ * [projectedPayoffDate] is the day of the last one, null when the rules end
+ * before the debt does; all four are null when no rule is linked (nothing to
+ * estimate: the app never builds amortization plans).
  */
 data class LoanProgress(
     val account: Account,
     val residual: BigDecimal,
     val fraction: Float,
+    /** [fraction] in whole percent, rounded down. */
+    val percent: Int,
     val isPaidOff: Boolean,
     val plannedMonthly: BigDecimal? = null,
     val nextInstallmentAmount: BigDecimal? = null,

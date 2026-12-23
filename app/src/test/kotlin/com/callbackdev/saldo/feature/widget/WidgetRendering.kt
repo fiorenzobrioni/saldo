@@ -178,6 +178,8 @@ internal object WidgetRendering {
                 Case("no budget locked", data(budgets = emptyList(), safe = null, amounts = false), plain),
                 Case("nothing", data(budgets = emptyList(), safe = null, amounts = false, charges = emptyList()), plain),
                 Case("no charges", data(charges = emptyList()), plain),
+                Case("charges off locked", data(budgets = emptyList(), safe = null, amounts = false), plain.copy(showCharges = false)),
+                Case("charges off first month locked", data(budgets = emptyList(), safe = null, amounts = false, usual = null), plain.copy(showCharges = false)),
                 Case("over locked", data(budgets = listOf(over), amounts = false), plain),
             )
         }

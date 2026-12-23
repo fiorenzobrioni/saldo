@@ -86,7 +86,8 @@ class RateSyncManager @Inject constructor(
 
             val now = clock.millis()
             val lastAttempt = userPreferences.lastRateSyncAttemptEpochMilli.first()
-            if (lastAttempt != null && now - lastAttempt < THROTTLE_MILLIS) return
+            // An attempt in the future was stamped by a clock since corrected.
+            if (lastAttempt != null && now - lastAttempt in 0 until THROTTLE_MILLIS) return
 
             val startDay = fetchWindowStart() ?: return
             // Stamped before the fetch, success or not: the throttle exists

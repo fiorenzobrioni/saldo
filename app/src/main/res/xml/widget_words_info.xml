@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    «In words» (ADR 61): see widget_glance_info.xml for what the three cards share.
+    «In words» (ADR 61): see widget_glance_info.xml for what the three cards share. This one is a
+    figure and nothing else at its narrowest, and under 57 dp the figure is too small to read: that is
+    still one cell on the grids phones have, and two on a denser one.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="com.callbackdev.saldo.feature.widget.WidgetConfigActivity"
@@ -8,7 +10,7 @@
     android:initialLayout="@layout/widget_message"
     android:minWidth="250dp"
     android:minHeight="40dp"
-    android:minResizeWidth="40dp"
+    android:minResizeWidth="57dp"
     android:minResizeHeight="40dp"
     android:previewLayout="@layout/widget_words_preview"
     android:resizeMode="horizontal|vertical"

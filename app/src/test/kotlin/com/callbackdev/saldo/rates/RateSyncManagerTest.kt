@@ -145,6 +145,13 @@ class RateSyncManagerTest {
     }
 
     @Test
+    fun `an attempt stamped by a clock that ran ahead does not hold the next one`() = runTest {
+        manager(lastAttempt = clock.millis() + 86_400_000L).syncIfNeeded()
+
+        coVerify(exactly = 1) { client.fetchRatesSince(any()) }
+    }
+
+    @Test
     fun `a failed fetch stays silent and stores nothing`() = runTest {
         val manager = manager()
         coEvery { client.fetchRatesSince(any()) } returns Result.failure(RuntimeException("offline"))

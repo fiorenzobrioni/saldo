@@ -13,6 +13,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -67,10 +69,13 @@ class LockViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            val available = biometricAvailability.canUseBiometrics()
-            appLockRepository.biometricUnlockEnabled.collect { enabled ->
-                _uiState.update { it.copy(biometricsOffered = enabled && available) }
-            }
+            // Asked again at every lock: a fingerprint can be added, or the last
+            // one removed, while the app is alive.
+            combine(
+                appLockManager.state.filter { it == AppLockState.LOCKED },
+                appLockRepository.biometricUnlockEnabled,
+            ) { _, enabled -> enabled && biometricAvailability.canUseBiometrics() }
+                .collect { offered -> _uiState.update { it.copy(biometricsOffered = offered) } }
         }
     }
 

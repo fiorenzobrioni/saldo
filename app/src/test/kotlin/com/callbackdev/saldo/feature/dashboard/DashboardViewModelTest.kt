@@ -284,7 +284,7 @@ class DashboardViewModelTest {
             DailyBalance(LocalDate.of(2026, 7, 8), BigDecimal("120.00")),
         )
         val viewModel = viewModel(
-            accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal.ZERO)),
+            accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal("120.00"))),
             balanceHistory = history,
         )
 
@@ -299,7 +299,9 @@ class DashboardViewModelTest {
         // Headline (every booking) 120.00, today's point (dated up to today)
         // 100.00: 20.00 sits in the future, so the card names the today figure.
         val viewModel = viewModel(
-            accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal("120.00"))),
+            accounts = listOf(
+                AccountWithBalance(account(1L, eur), BigDecimal("120.00"), balanceAsOfToday = BigDecimal("100.00")),
+            ),
             balanceHistory = listOf(DailyBalance(LocalDate.of(2026, 7, 8), BigDecimal("100.00"))),
         )
 
@@ -307,6 +309,34 @@ class DashboardViewModelTest {
             val state = awaitLoaded()
             assertEquals(BigDecimal("120.00"), state.totalBalance)
             assertEquals(BigDecimal("100.00"), state.balanceAsOfToday)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Two accounts of 10.05 dollars are 9.14 euro each, and 18.27 converted together: no divergence. */
+    @Test
+    fun `a cent of rounding is not a balance as of today`() = runTest {
+        val usd = Currency.getInstance("USD")
+        val day = LocalDate.of(2026, 7, 8)
+        val viewModel = viewModel(
+            accounts = listOf(
+                AccountWithBalance(account(1L, eur), BigDecimal("0.00")),
+                AccountWithBalance(account(2L, usd), BigDecimal("10.05")),
+                AccountWithBalance(account(3L, usd), BigDecimal("10.05")),
+            ),
+            currencyOverride = eur,
+            conversion = ConversionState(
+                enabled = true,
+                rates = RateTable.of(listOf(ExchangeRate("USD", day, BigDecimal("1.10")))),
+            ),
+            balanceHistory = listOf(DailyBalance(day, BigDecimal("18.27"))),
+        )
+
+        viewModel.uiState.test {
+            val state = awaitLoaded()
+            assertEquals(BigDecimal("18.28"), state.totalBalance)
+            assertNull(state.balanceAsOfToday)
+            assertEquals(BigDecimal("18.28"), state.balanceHistory.last().balance)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -981,7 +1011,9 @@ class DashboardViewModelTest {
         // must attach to the today figure and apply the movement on its own day,
         // or it would book it twice: once at the start, once when it arrives.
         val viewModel = viewModel(
-            accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal("100.00"))),
+            accounts = listOf(
+                AccountWithBalance(account(1L, eur), BigDecimal("100.00"), balanceAsOfToday = BigDecimal("130.00")),
+            ),
             balanceHistory = listOf(
                 DailyBalance(LocalDate.of(2026, 7, 7), BigDecimal("130.00")),
                 DailyBalance(LocalDate.of(2026, 7, 8), BigDecimal("130.00")),

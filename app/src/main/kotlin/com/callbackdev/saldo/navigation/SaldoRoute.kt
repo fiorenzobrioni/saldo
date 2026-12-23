@@ -129,7 +129,8 @@ data object RecurrencesRoute : NavKey
  * suggestion (Fase 19, ADR 43): name, amount as a plain decimal string
  * (sanitized to the account's currency by the editor, like
  * [TransactionEditorRoute.initialAmountInput]), frequency by enum name, start
- * date as epoch day (the suggestion's next expected occurrence), account and
+ * date as epoch day (the suggestion's next expected occurrence) with the day of
+ * month the series falls on (a date alone cannot say 31 in February), account and
  * category by id (silently dropped when they no longer exist). A prefill is a
  * starting point the user confirms, never a silent write.
  */
@@ -142,6 +143,7 @@ data class RecurringRuleEditorRoute(
     val initialVariableAmount: Boolean = false,
     val initialFrequencyName: String? = null,
     val initialStartDateEpochDay: Long? = null,
+    val initialDayOfReference: Int? = null,
     val initialAccountId: Long? = null,
     val initialCategoryId: Long? = null,
 ) : NavKey

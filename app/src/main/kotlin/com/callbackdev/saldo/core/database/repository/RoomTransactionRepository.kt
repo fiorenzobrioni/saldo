@@ -52,6 +52,9 @@ class RoomTransactionRepository @Inject constructor(
     override fun observeTransactions(): Flow<List<Transaction>> =
         transactionDao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
+    override fun observeHasStatistics(currency: Currency?): Flow<Boolean> =
+        transactionDao.observeHasStatistics(currency?.currencyCode)
+
     override fun observePendingTransactions(): Flow<List<Transaction>> =
         transactionDao.observePending().map { rows -> rows.map { it.toDomain() } }
 

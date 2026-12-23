@@ -819,7 +819,8 @@ internal fun PeriodCardsRow(
     onTodayClick: () -> Unit,
     onMonthClick: () -> Unit,
     modifier: Modifier = Modifier,
-    estimated: Boolean = false,
+    isTodayEstimated: Boolean = false,
+    isMonthEstimated: Boolean = false,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val monthTitle = remember(date, locale) {
@@ -837,7 +838,7 @@ internal fun PeriodCardsRow(
             icon = Icons.Outlined.Today,
             flow = today,
             currency = currency,
-            estimated = estimated,
+            estimated = isTodayEstimated,
             onClick = onTodayClick,
             modifier = Modifier
                 .weight(1f)
@@ -848,7 +849,7 @@ internal fun PeriodCardsRow(
             icon = Icons.Outlined.CalendarMonth,
             flow = month,
             currency = currency,
-            estimated = estimated,
+            estimated = isMonthEstimated,
             onClick = onMonthClick,
             modifier = Modifier
                 .weight(1f)

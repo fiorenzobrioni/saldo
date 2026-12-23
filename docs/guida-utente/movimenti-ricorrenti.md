@@ -130,7 +130,7 @@ Nell'hub, sopra l'elenco, c'è la riga **"Cerca ricorrenze non registrate"**. Qu
 - La ricerca parte **solo da quel tap**. Non c'è nessuna analisi automatica in background: se non la usi, non costa niente in batteria né in tempo.
 - Ogni suggerimento mostra il nome che deduce dalle tue descrizioni, l'importo con la cadenza (con "≈" quando l'importo varia), la prossima occorrenza prevista e quante volte l'ha trovato.
 - Un tap sul suggerimento apre l'editor della regola **già precompilato**: nulla viene creato finché non salvi tu. Lo storico non viene rigenerato, quindi non ti ritrovi movimenti doppi per i mesi passati.
-- La **X** scarta un suggerimento: non riappare più.
+- La **X** scarta un suggerimento: non riappare più. Se ne vedono al massimo cinque alla volta: scartandone uno, o creando la sua regola, compare il successivo.
 - L'esito resta salvato con la sua data, così riaprendo l'hub lo ritrovi come l'avevi lasciato; toccare di nuovo la riga rifà la ricerca.
 - Le serie ferme non vengono proposte, e nemmeno quelle già coperte da una regola che hai. Trasferimenti, rettifiche e movimenti esclusi dalle statistiche restano fuori: una regola non saprebbe riprodurli.
 

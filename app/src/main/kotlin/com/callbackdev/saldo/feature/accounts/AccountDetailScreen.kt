@@ -493,7 +493,7 @@ private fun SavingsGoalExtras(
             Text(
                 text = stringResource(
                     R.string.account_loan_percent,
-                    (progress.fraction.coerceIn(0f, 1f) * PERCENT).toInt(),
+                    progress.percent.coerceIn(0, 100),
                 ),
                 style = MaterialTheme.typography.labelMedium.tabularNumbers(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -627,4 +627,3 @@ private fun monthLabel(month: YearMonth): String {
 }
 
 private val SPARKLINE_HEIGHT = 72.dp
-private const val PERCENT = 100

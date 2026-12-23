@@ -26,6 +26,7 @@ import java.util.Currency
  * it to [BackupDecodeException.Corrupted].
  */
 internal fun BackupData.validatePayload() {
+    requireSummableAmounts()
     accounts.forEach { account ->
         AccountType.valueOf(account.type)
         requireKnownCurrency(account.currency)
@@ -101,6 +102,22 @@ internal fun BackupData.validatePayload() {
         "More than one savings goal per account"
     }
 }
+
+/**
+ * Amounts the app itself could have written: SQLite adds them up in 64 bits and
+ * fails past that, at every start, on the balances.
+ */
+private fun BackupData.requireSummableAmounts() {
+    val amounts = accounts.flatMap { listOf(it.initialBalanceMinor, it.creditLimitMinor) } +
+        transactions.flatMap { listOf(it.amountMinor, it.transferAmountMinor) } +
+        recurringRules.flatMap { listOf(it.amountMinor, it.transferAmountMinor) } +
+        budgets.map { it.amountMinor } +
+        savingsGoals.map { it.targetAmountMinor }
+    require(amounts.all { it == null || it in -MAX_AMOUNT_MINOR..MAX_AMOUNT_MINOR }) { "An amount is out of range" }
+}
+
+/** Twelve integer digits, the most a field takes, in a currency with three decimals. */
+private const val MAX_AMOUNT_MINOR = 1_000_000_000_000_000L
 
 private fun requireKnownCurrency(code: String) {
     Currency.getInstance(code)

@@ -397,6 +397,22 @@ class QuickEntryViewModelTest {
     }
 
     @Test
+    fun `another account's currency rescales the amount instead of saving another`() = runTest {
+        val yen = checking.copy(id = 9L, name = "Yen", currency = Currency.getInstance("JPY"))
+        val viewModel = viewModel(accounts = listOf(checking, yen))
+        viewModel.uiState.test {
+            expectMostRecentItem()
+            viewModel.onAmountChanged("12,50")
+            viewModel.onAccountSelected(yen.id)
+            assertEquals("13", expectMostRecentItem().amountInput)
+            viewModel.onAccountSelected(checking.id)
+            viewModel.onAmountChanged("0,40")
+            viewModel.onAccountSelected(yen.id)
+            assertFalse(expectMostRecentItem().canSave)
+        }
+    }
+
+    @Test
     fun `saving carries the parsed description and date`() = runTest {
         val viewModel = viewModel()
         viewModel.uiState.test { expectMostRecentItem() }

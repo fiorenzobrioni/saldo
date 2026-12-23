@@ -32,7 +32,6 @@ import com.callbackdev.saldo.core.domain.model.LoanProgress
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private const val PERCENT = 100
 
 /**
  * Loan-only extras rendered under an account row (the credit card's twin,
@@ -79,7 +78,6 @@ private fun RepaymentBar(
     currency: java.util.Currency,
     modifier: Modifier = Modifier,
 ) {
-    val percent = (progress.fraction * PERCENT).toInt()
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -89,7 +87,7 @@ private fun RepaymentBar(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = stringResource(R.string.account_loan_percent, percent),
+                text = stringResource(R.string.account_loan_percent, progress.percent),
                 style = MaterialTheme.typography.labelMedium.tabularNumbers(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

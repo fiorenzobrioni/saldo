@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.common.coroutines.suspendRunCatching
 import com.callbackdev.saldo.core.common.money.MoneyInput
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
+import com.callbackdev.saldo.core.designsystem.component.FormDraft
 import com.callbackdev.saldo.core.domain.budget.BudgetPeriodCalculator
 import com.callbackdev.saldo.core.domain.model.Budget
 import com.callbackdev.saldo.core.domain.model.BudgetPeriod
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import java.time.Clock
 import java.time.LocalDate
 import java.util.Currency
@@ -128,6 +130,14 @@ class BudgetEditorViewModel @AssistedInject constructor(
     val hasUnsavedChanges: StateFlow<Boolean> = combine(_uiState, baseline) { state, base ->
         base != null && base != state.snapshot()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
+
+    /** The unsaved edits, kept across the death of the process. */
+    val draft = FormDraft.of(
+        serializer = BudgetDraft.serializer(),
+        current = { _uiState.value.toDraft() },
+        isEdited = { _uiState.value.snapshot() != baseline.value },
+        read = ::applyDraft,
+    )
 
     /** The persisted budget being edited; null in create mode. */
     private var existing: Budget? = null
@@ -299,6 +309,37 @@ class BudgetEditorViewModel @AssistedInject constructor(
     /** Records the current form as the baseline to detect later edits against. */
     private fun captureBaseline() {
         baseline.value = _uiState.value.snapshot()
+        draft.onFormReady()
+    }
+
+    /** The editable fields as a draft holds them: the scope by its category, null for the overall budget. */
+    @Serializable
+    private data class BudgetDraft(
+        val categoryId: Long?,
+        val amountInput: String,
+        val periodType: BudgetPeriodType,
+        val periodAnchor: Int,
+        val carryOver: Boolean,
+    )
+
+    private fun BudgetEditorUiState.toDraft() = BudgetDraft(
+        categoryId = (scope as? BudgetScope.ForCategory)?.category?.id,
+        amountInput = amountInput,
+        periodType = periodRule.type,
+        periodAnchor = periodRule.anchor,
+        carryOver = carryOver,
+    )
+
+    private fun applyDraft(edits: BudgetDraft) = _uiState.update { state ->
+        state.copy(
+            // A scope that got its budget meanwhile is not offered anymore.
+            scope = state.scopeOptions.firstOrNull { option ->
+                (option as? BudgetScope.ForCategory)?.category?.id == edits.categoryId
+            } ?: state.scope,
+            amountInput = edits.amountInput,
+            periodRule = BudgetPeriodRule(edits.periodType, edits.periodAnchor),
+            carryOver = edits.carryOver,
+        )
     }
 
     /** The user-editable fields whose change counts as an unsaved edit. */

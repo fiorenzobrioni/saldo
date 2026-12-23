@@ -23,6 +23,7 @@ import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.repository.RecurringRuleRepository
 import com.callbackdev.saldo.core.domain.usecase.DetectRecurrenceSuggestionsUseCase
+import com.callbackdev.saldo.core.domain.usecase.DetectRecurrenceSuggestionsUseCase.Companion.MAX_SUGGESTIONS
 import com.callbackdev.saldo.core.domain.usecase.SetRecurringRulePausedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -231,6 +232,7 @@ class RecurrencesViewModel @Inject constructor(
             .filter { it.rule.currency == savingsCurrency }
             .fold(BigDecimal.ZERO) { acc, item -> acc.add(item.monthlyEquivalent) }
 
+        val worthShowing = visibleSuggestions(snapshot, dismissedKeys, rules, accountById, categoryById)
         return RecurrencesUiState(
             isLoading = false,
             expenses = sectionFor(TransactionType.EXPENSE),
@@ -240,12 +242,12 @@ class RecurrencesViewModel @Inject constructor(
             savingsCurrency = savingsCurrency,
             sort = sortOrder,
             today = today,
-            suggestions = visibleSuggestions(snapshot, dismissedKeys, rules, accountById, categoryById),
+            suggestions = worthShowing.take(MAX_SUGGESTIONS),
             scan = RecurrenceScanUi(
                 isScanning = scanning,
                 lastScan = snapshot?.scannedOn,
                 foundNothing = snapshot != null && snapshot.result.suggestions.isEmpty(),
-                truncated = snapshot?.result?.truncated == true,
+                truncated = snapshot?.result?.truncated == true || worthShowing.size > MAX_SUGGESTIONS,
             ),
         )
     }

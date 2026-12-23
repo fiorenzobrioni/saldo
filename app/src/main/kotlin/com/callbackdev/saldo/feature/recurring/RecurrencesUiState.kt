@@ -93,6 +93,7 @@ fun RecurrenceSuggestionItem.toEditorRoute(): RecurringRuleEditorRoute = Recurri
     initialVariableAmount = suggestion.isVariableAmount,
     initialFrequencyName = suggestion.frequency.name,
     initialStartDateEpochDay = suggestion.nextOccurrence.toEpochDay(),
+    initialDayOfReference = suggestion.dayOfReference,
     initialAccountId = suggestion.accountId,
     initialCategoryId = suggestion.categoryId,
 )

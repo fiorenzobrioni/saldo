@@ -152,8 +152,10 @@ data class DashboardUiState(
     val totalBalanceRateDay: LocalDate? = null,
     /** Estimated countervalue per foreign account id, for the breakdown rows. */
     val accountCountervalues: Map<Long, CurrencyConverter.Estimate> = emptyMap(),
-    /** True when the Today/Month figures include converted foreign movements. */
-    val periodTotalsEstimated: Boolean = false,
+    /** True when the Today figure includes converted foreign movements. */
+    val isTodayEstimated: Boolean = false,
+    /** True when the Month figure does. */
+    val isMonthEstimated: Boolean = false,
     /**
      * Balance as of today (movements dated up to today), i.e. the sparkline's
      * today point. Non-null only when it differs from [totalBalance], which
@@ -385,7 +387,7 @@ class DashboardViewModel @Inject constructor(
                     conversion = conversion,
                     today = today,
                     sources = collapsed,
-                    balanceHistory = balanceHistory,
+                    walkedHistory = balanceHistory,
                     comparisonHistory = comparisonHistory,
                     recapTeaserMonth = recapTeaserMonth,
                     budgets = bundle.budgets,
@@ -513,7 +515,7 @@ class DashboardViewModel @Inject constructor(
         conversion: ConversionState,
         today: LocalDate,
         sources: Sources,
-        balanceHistory: List<DailyBalance>,
+        walkedHistory: List<DailyBalance>,
         comparisonHistory: List<DailyBalance>,
         recapTeaserMonth: YearMonth?,
         budgets: List<BudgetProgress>,
@@ -530,11 +532,20 @@ class DashboardViewModel @Inject constructor(
         val balance = ConvertedAggregates.convertTotalBalance(accounts, primary, rates)
         val totalBalance = balance.total
 
-        // The sparkline's today point is the balance dated up to today; it lags
-        // [totalBalance] when future-dated confirmed movements are already
-        // booked. Surface it only on that divergence, so the card stays quiet
-        // when the headline already is the today figure.
-        val todayBalance = balanceHistory.lastOrNull()?.balance ?: totalBalance
+        // The balance dated up to today lags [totalBalance] when future-dated
+        // confirmed movements are already booked. Surface it only on that
+        // divergence, so the card stays quiet when the headline already is the
+        // today figure. Summed account by account like the headline, and not read
+        // off the end of the walk, which converts each currency in one go: the
+        // two roundings can part by a cent, which is no divergence.
+        val todayBalance = ConvertedAggregates.convertTotalBalance(
+            accounts.map { it.copy(balance = it.balanceAsOfToday ?: it.balance) },
+            primary,
+            rates,
+        ).total
+        // The line ends on that same figure.
+        val balanceHistory = walkedHistory.dropLast(1) +
+            listOfNotNull(walkedHistory.lastOrNull()?.copy(balance = todayBalance))
         val balanceAsOfToday = todayBalance.takeIf { it.compareTo(totalBalance) != 0 }
 
         val totals = sources.totals.value
@@ -555,7 +566,8 @@ class DashboardViewModel @Inject constructor(
             totalBalanceEstimated = balance.convertedCount > 0,
             totalBalanceRateDay = balance.rateDay,
             accountCountervalues = balance.countervalues,
-            periodTotalsEstimated = sources.totals.includesEstimates,
+            isTodayEstimated = sources.totals.value.isTodayEstimated,
+            isMonthEstimated = sources.totals.value.isMonthEstimated,
             balanceAsOfToday = balanceAsOfToday,
             // Same order as the Accounts screen (type declaration order, then
             // name) so the total-balance breakdown and the full list agree.
