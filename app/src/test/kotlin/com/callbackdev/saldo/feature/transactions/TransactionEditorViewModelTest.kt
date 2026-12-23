@@ -23,6 +23,7 @@ import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.core.domain.undo.UndoDeleteCoordinator
 import com.callbackdev.saldo.core.domain.undo.UndoableDelete
 import com.callbackdev.saldo.navigation.TransactionEditorRoute
+import com.callbackdev.saldo.testing.CountingTransactionRunner
 import com.callbackdev.saldo.testing.MainDispatcherExtension
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import java.io.IOException
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.Instant
@@ -64,6 +66,7 @@ class TransactionEditorViewModelTest {
         ZoneId.of("Europe/Rome"),
     )
 
+    private val transactionRunner = CountingTransactionRunner()
     private val transactionRepository = mockk<TransactionRepository>(relaxUnitFun = true)
     private val accountRepository = mockk<AccountRepository>()
     private val categoryRepository = mockk<CategoryRepository>()
@@ -140,9 +143,29 @@ class TransactionEditorViewModelTest {
             recurringRuleRepository = recurringRuleRepository,
             userPreferences = userPreferences,
             undoCoordinator = undoCoordinator,
+            transactionRunner = transactionRunner,
             observeConversionState = observeConversionState,
             clock = clock,
         )
+    }
+
+    /** The movement is written: a preference that fails must not ask to save it again. */
+    @Test
+    fun `a failed preference write does not fail the save`() = runTest {
+        val viewModel = viewModel(lastUsedAccountId = 1L)
+        collectState(viewModel)
+        coEvery { transactionRepository.upsert(any()) } returns SAVED_ID
+        coEvery { userPreferences.setLastUsedAccountId(any()) } throws IOException("disk full")
+
+        viewModel.onAmountChanged("12.5")
+        viewModel.onCategorySelected(groceries.id)
+        viewModel.save()
+
+        viewModel.events.test {
+            assertEquals(TransactionEditorEvent.Saved, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, transactionRunner.runs)
     }
 
     /** Keeps [TransactionEditorViewModel.uiState] hot for the whole test. */
@@ -256,6 +279,9 @@ class TransactionEditorViewModelTest {
         viewModel.onDescriptionChanged("  Weekly shop  ")
         viewModel.onTagToggled(Tag("work", id = 5L))
         viewModel.save()
+        // A second tap while the editor is closing.
+        viewModel.save()
+        coVerify(exactly = 1) { transactionRepository.upsert(any()) }
 
         val transaction = saved.captured
         assertEquals(TransactionType.EXPENSE, transaction.type)
@@ -782,24 +808,24 @@ class TransactionEditorViewModelTest {
 
     @Test
     fun `a typed note is saved and a blank one persists as no note`() = runTest {
-        val saved = slot<Transaction>()
-        val viewModel = viewModel(lastUsedAccountId = 1L)
-        collectState(viewModel)
-        // After viewModel(): its own upsert stub would otherwise replace this one.
-        coEvery { transactionRepository.upsert(capture(saved)) } returns SAVED_ID
+        // An editor each: one that has saved is closing and saves no more.
+        fun savedNote(typed: String): String? {
+            val saved = slot<Transaction>()
+            val viewModel = viewModel(lastUsedAccountId = 1L)
+            collectState(viewModel)
+            // After viewModel(): its own upsert stub would otherwise replace this one.
+            coEvery { transactionRepository.upsert(capture(saved)) } returns SAVED_ID
+            viewModel.onAmountChanged("10")
+            viewModel.onCategorySelected(groceries.id)
+            viewModel.onNoteChanged(typed)
+            viewModel.save()
+            return saved.captured.note
+        }
 
-        viewModel.onAmountChanged("10")
-        viewModel.onCategorySelected(groceries.id)
-        viewModel.onNoteChanged("  Diviso con Luca, mi deve 5  ")
-        viewModel.save()
-
-        assertEquals("Diviso con Luca, mi deve 5", saved.captured.note)
-
+        assertEquals("Diviso con Luca, mi deve 5", savedNote("  Diviso con Luca, mi deve 5  "))
         // Whitespace only is not a note: it must not persist as an empty string,
         // or the ledger search would carry a row with a blank note forever.
-        viewModel.onNoteChanged("   ")
-        viewModel.save()
-        assertNull(saved.captured.note)
+        assertNull(savedNote("   "))
     }
 
     @Test
@@ -852,8 +878,9 @@ class TransactionEditorViewModelTest {
         collectState(viewModel)
 
         viewModel.delete()
+        viewModel.delete()
 
-        coVerify { transactionRepository.delete(existing) }
+        coVerify(exactly = 1) { transactionRepository.delete(existing) }
         undoCoordinator.events.test {
             val event = awaitItem() as UndoableDelete.Movement
             assertEquals(existing, event.transaction)

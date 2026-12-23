@@ -131,6 +131,13 @@ class QuickEntryViewModel @AssistedInject constructor(
     /** Who chose the current category: the parser only ever outranks a guess. */
     private enum class CategorySource { BASELINE, TEXT, USER }
 
+    /**
+     * Who wrote the amount. One typed before any text is the amount, whatever
+     * the text says next; one typed over what the text said corrects it, and
+     * goes when the text does.
+     */
+    private enum class AmountSource { TEXT, CORRECTION, KEYPAD }
+
     private data class Form(
         val amountInput: String = "",
         val categoryId: Long? = null,
@@ -143,8 +150,7 @@ class QuickEntryViewModel @AssistedInject constructor(
         /** The category to fall back to when a text suggestion goes away. */
         val baselineCategoryId: Long? = null,
         val categorySource: CategorySource = CategorySource.BASELINE,
-        /** Keypad edits win over the parser until the text is cleared. */
-        val amountEdited: Boolean = false,
+        val amountSource: AmountSource = AmountSource.TEXT,
     )
 
     private val form = MutableStateFlow(
@@ -209,10 +215,17 @@ class QuickEntryViewModel @AssistedInject constructor(
     }
 
     fun onAmountChanged(value: String) {
-        // A keypad edit while quick text is present detaches the amount from
-        // the parser: the figure the user just corrected must not be clobbered
-        // by the next keystroke of text.
-        form.update { it.copy(amountInput = value, amountEdited = it.quickText.isNotBlank()) }
+        // A keypad edit detaches the amount from the parser: the figure the user
+        // typed must not be clobbered by the next keystroke of text. Emptied,
+        // the amount is the text's to propose again.
+        form.update {
+            val source = when {
+                value.isEmpty() -> AmountSource.TEXT
+                it.quickText.isBlank() || it.amountSource == AmountSource.KEYPAD -> AmountSource.KEYPAD
+                else -> AmountSource.CORRECTION
+            }
+            it.copy(amountInput = value, amountSource = source)
+        }
     }
 
     fun onCategorySelected(categoryId: Long) {
@@ -236,10 +249,16 @@ class QuickEntryViewModel @AssistedInject constructor(
                 .orEmpty(),
             vocabulary = vocabularyProvider.vocabulary,
             today = LocalDate.now(clock),
+            // Typed first on the keypad, the amount is settled: "2 caffè" is two coffees.
+            readAmount = form.value.amountSource != AmountSource.KEYPAD,
         )
         val byName = CategorySuggester.byName(parsed.searchWords.map { it.folded }, state.categories)
         form.update { current ->
-            val keepEdited = current.amountEdited && value.isNotBlank()
+            val keepEdited = when (current.amountSource) {
+                AmountSource.KEYPAD -> true
+                AmountSource.CORRECTION -> value.isNotBlank()
+                AmountSource.TEXT -> false
+            }
             current.copy(
                 quickText = value,
                 amountInput = if (keepEdited) {
@@ -249,7 +268,7 @@ class QuickEntryViewModel @AssistedInject constructor(
                         ?.let { MoneyInput.sanitize(it, fractionDigits, allowNegative = false) }
                         .orEmpty()
                 },
-                amountEdited = keepEdited,
+                amountSource = if (keepEdited) current.amountSource else AmountSource.TEXT,
                 description = consumeNameWord(parsed.description, byName),
                 date = parsed.date,
             )

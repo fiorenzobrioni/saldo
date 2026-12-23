@@ -58,6 +58,7 @@ Non serve che il file sia identico a quello esportato da Saldo. L'importazione a
 - **Colonne per nome**: le colonne sono riconosciute dal nome dell'intestazione, non dalla posizione, quindi possono essere in qualsiasi ordine. Sono accettati sia i nomi italiani sia quelli inglesi (per esempio "Data"/"Date", "Importo"/"Amount", "Conto"/"Account"), oltre ad alcune varianti comuni. Le colonne che non servono vengono ignorate.
 - **Colonne minime**: bastano una colonna data e una colonna importo. Le altre sono facoltative.
 - **Intestazione non riconosciuta**: se data e importo non si trovano per nome, l'importazione non si ferma: si apre la mappatura manuale delle colonne (sezione seguente).
+- **Lettere accentate**: sono lette correttamente sia nei file UTF-8 sia in quelli salvati da Excel e da molte banche (Windows-1252).
 - **Date**: sono riconosciuti i formati più comuni (`2026-07-08`, `08/07/2026`, `08-07-2026` e simili); un eventuale orario dopo la data viene ignorato.
 
 ### Mappatura manuale delle colonne
@@ -87,7 +88,9 @@ I conti, le categorie e i tag citati nel file sono cercati per nome tra quelli e
 - **Crea le categorie mancanti** (attiva di default): le categorie nuove vengono create. Se la disattivi, la categoria sconosciuta viene semplicemente lasciata vuota sul movimento.
 - **Crea i tag mancanti** (attiva di default): i tag nuovi vengono creati. Se la disattivi, i tag sconosciuti vengono ignorati.
 
-Una riga senza conto, con un importo o una data illeggibili, o un trasferimento senza conto di destinazione, viene scartata e conteggiata tra gli errori.
+Un file che non dice il conto, come l'estratto di una banca, si importa in un conto solo: nell'anteprima compare **Importa nel conto**, già impostato su quello predefinito, e puoi cambiarlo. Vale per tutte le righe senza conto.
+
+Una riga con un importo o una data illeggibili, o un trasferimento senza conto di destinazione, viene scartata e conteggiata tra gli errori.
 
 ### Controparte, esclusione dalle statistiche e rimborso
 

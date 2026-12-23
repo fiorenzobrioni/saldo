@@ -127,6 +127,9 @@ class RecurringRuleEditorViewModelTest {
         viewModel.onAmountChanged("12,99")
         viewModel.onStartDateSelected(LocalDate.of(2026, 5, 7))
         viewModel.save()
+        // A second tap while the editor is closing.
+        viewModel.save()
+        coVerify(exactly = 1) { recurringRuleRepository.upsert(any()) }
 
         viewModel.events.test {
             assertEquals(RecurringRuleEditorEvent.Saved, awaitItem())

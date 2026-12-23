@@ -161,6 +161,21 @@ class TransactionCsvAnalyzerTest {
         assertEquals(1, analysis.duplicateCount)
     }
 
+    /** A bank's statement: one account, never named. */
+    @Test
+    fun `rows that name no account go to the one chosen for the file`() {
+        val rows = listOf(row(account = ""), row(account = "Savings"), row(account = "", currency = "USD"))
+        val without = analyze(rows)
+        assertEquals(2, without.rowsWithoutAccount)
+        assertEquals(listOf("Savings"), without.importable.map { it.movement.accountName })
+
+        val analysis = analyze(rows, options = CsvImportOptions(targetAccountId = checking.id))
+        assertEquals(listOf("Checking", "Savings"), analysis.importable.map { it.movement.accountName })
+        assertEquals(2, analysis.rowsWithoutAccount)
+        // The third says it is in another currency than the account.
+        assertEquals(1, analysis.invalidCount)
+    }
+
     @Test
     fun `two equal rows of a file are two movements`() {
         val analysis = analyze(listOf(row(description = ""), row(description = ""), row(description = "Pizza"), row(description = "Pizza")))

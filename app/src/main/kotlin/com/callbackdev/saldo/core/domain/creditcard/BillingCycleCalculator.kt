@@ -40,6 +40,12 @@ object BillingCycleCalculator {
         return if (!date.isBefore(thisMonth)) thisMonth else previousClosing(thisMonth, closingDay)
     }
 
+    /** The closing date of the cycle [date] falls in: the first one on or after it. */
+    fun closingOnOrAfter(date: LocalDate, closingDay: Int): LocalDate {
+        val thisMonth = clampedDayInMonthOf(date, closingDay)
+        return if (!date.isAfter(thisMonth)) thisMonth else clampedDayInMonthOf(date.plusMonths(1), closingDay)
+    }
+
     /** The closing date one month before [closing]. */
     private fun previousClosing(closing: LocalDate, closingDay: Int): LocalDate =
         clampedDayInMonthOf(closing.minusMonths(1), closingDay)

@@ -2,6 +2,7 @@ package com.callbackdev.saldo.core.common.applock
 
 import com.callbackdev.saldo.core.common.di.ApplicationScope
 import com.callbackdev.saldo.core.common.di.DefaultDispatcher
+import com.callbackdev.saldo.core.common.time.BootClock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,7 +12,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -55,13 +55,14 @@ sealed interface PinResult {
  * [AppLockLifecycleObserver]: configuration changes never pass through them,
  * and process death locks by construction (this state is in-memory only).
  * The failed-attempt cooldown is persisted instead, so killing the process
- * does not reset it.
+ * does not reset it. Both are measured on [BootClock]: whoever holds the phone
+ * can set its clock, and must not get past either by doing so.
  */
 @Singleton
 class AppLockManager @Inject constructor(
     private val repository: AppLockRepository,
     private val pinHasher: PinHasher,
-    private val clock: Clock,
+    private val clock: BootClock,
     @ApplicationScope scope: CoroutineScope,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
@@ -135,7 +136,7 @@ class AppLockManager @Inject constructor(
             val cooldown = cooldownMillisFor(attempts)
             repository.recordFailedAttempt(
                 attempts = attempts,
-                lockoutUntilEpochMilli = cooldown?.let { clock.millis() + it },
+                lockout = cooldown?.let { Lockout(clock.elapsedMillis() + it, it, clock.bootCount()) },
             )
             PinResult.Rejected(cooldown ?: 0L)
         }
@@ -147,20 +148,25 @@ class AppLockManager @Inject constructor(
         _state.value = AppLockState.UNLOCKED
     }
 
-    /** How long PIN entry stays refused, in millis; 0 when no cooldown is running. */
+    /**
+     * How long PIN entry stays refused, in millis; 0 when no cooldown is
+     * running. A restart of the phone starts the count over: what passed while
+     * it was off cannot be known without its clock.
+     */
     suspend fun lockoutRemainingMillis(): Long {
-        val until = repository.lockoutUntilEpochMilli.first() ?: return 0L
-        return (until - clock.millis()).coerceAtLeast(0L)
+        val lockout = repository.lockout.first() ?: return 0L
+        val end = if (lockout.bootCount == clock.bootCount()) lockout.untilElapsedMillis else lockout.durationMillis
+        return (end - clock.elapsedMillis()).coerceIn(0L, lockout.durationMillis)
     }
 
     /** The whole app (any activity) left the foreground; starts the re-lock timer. */
     fun onAppBackgrounded() {
-        backgroundedAtMillis = clock.millis()
+        backgroundedAtMillis = clock.elapsedMillis()
     }
 
     /** The app came back to the foreground; re-locks when the timeout has elapsed. */
     fun onAppForegrounded() {
-        val awayMillis = backgroundedAtMillis?.let { clock.millis() - it } ?: return
+        val awayMillis = backgroundedAtMillis?.let { clock.elapsedMillis() - it } ?: return
         if (lockEnabled && _state.value == AppLockState.UNLOCKED && awayMillis >= timeoutMillis) {
             _state.value = AppLockState.LOCKED
         }

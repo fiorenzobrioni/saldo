@@ -32,11 +32,17 @@ object CsvSeparatorSniffer {
     private fun countOutsideQuotes(line: String): Map<Char, Int> {
         val counts = mutableMapOf<Char, Int>()
         var inQuotes = false
+        // As in [CsvReader], a quote opens a field only at its start.
+        var atFieldStart = true
         for (char in line) {
-            if (char == '"') {
-                inQuotes = !inQuotes
-            } else if (!inQuotes && char in CANDIDATES) {
-                counts[char] = (counts[char] ?: 0) + 1
+            when {
+                inQuotes -> if (char == '"') inQuotes = false
+                char == '"' && atFieldStart -> inQuotes = true
+                char in CANDIDATES -> {
+                    counts[char] = (counts[char] ?: 0) + 1
+                    atFieldStart = true
+                }
+                !char.isWhitespace() -> atFieldStart = false
             }
         }
         return counts

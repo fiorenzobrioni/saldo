@@ -52,7 +52,10 @@ object CsvReader {
                     else -> field.append(char)
                 }
 
-                char == QUOTE -> inQuotes = true
+                // Only at the start of a field: a quote further in is part of
+                // the text ("Monitor 27" LG"), and opening there would swallow
+                // the rows after it.
+                char == QUOTE && field.isBlank() -> inQuotes = true
                 char == separator -> endField()
                 char == '\n' -> endRecord()
                 char == '\r' -> {

@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
@@ -58,13 +60,14 @@ fun ColorSwatchPicker(
                         selected = isSelected,
                         role = Role.RadioButton,
                         onClick = { onColorSelected(color) },
-                    ),
+                    )
+                    .semantics { contentDescription = label },
                 contentAlignment = Alignment.Center,
             ) {
                 if (isSelected) {
                     Icon(
                         imageVector = Icons.Outlined.Check,
-                        contentDescription = label,
+                        contentDescription = null,
                         tint = contentColorOn(resolveColor(color)),
                     )
                 }

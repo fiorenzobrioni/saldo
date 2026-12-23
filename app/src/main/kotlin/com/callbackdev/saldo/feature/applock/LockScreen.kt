@@ -1,5 +1,8 @@
 package com.callbackdev.saldo.feature.applock
 
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -22,10 +25,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +59,10 @@ import java.util.Locale
 fun AppLockGate(modifier: Modifier = Modifier) {
     val viewModel: LockViewModel = hiltViewModel()
     val lockState by viewModel.lockState.collectAsStateWithLifecycle()
+    if (lockState != AppLockState.UNLOCKED) {
+        val activity = LocalActivity.current
+        InterceptBack(activity?.onBackInvokedDispatcher) { activity?.moveTaskToBack(true) }
+    }
     when (lockState) {
         AppLockState.EVALUATING -> Box(
             modifier = modifier
@@ -63,6 +72,23 @@ fun AppLockGate(modifier: Modifier = Modifier) {
         )
         AppLockState.LOCKED -> LockScreen(viewModel = viewModel, modifier = modifier)
         AppLockState.UNLOCKED -> Unit
+    }
+}
+
+/**
+ * Takes the back gesture for the gate, or it would act on the screen under it:
+ * pop it, or ask whether to discard what is being typed there. A Compose
+ * `BackHandler` would not do, being one more in the list the covered content
+ * adds to as it composes, where the last one wins: this is the window's own
+ * callback, above all of those.
+ */
+@Composable
+internal fun InterceptBack(dispatcher: OnBackInvokedDispatcher?, onBack: () -> Unit) {
+    val currentOnBack by rememberUpdatedState(onBack)
+    DisposableEffect(dispatcher) {
+        val callback = OnBackInvokedCallback { currentOnBack() }
+        dispatcher?.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
+        onDispose { dispatcher?.unregisterOnBackInvokedCallback(callback) }
     }
 }
 

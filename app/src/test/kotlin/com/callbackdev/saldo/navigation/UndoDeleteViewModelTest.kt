@@ -14,6 +14,7 @@ import com.callbackdev.saldo.core.domain.repository.TagRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.core.domain.undo.UndoDeleteCoordinator
 import com.callbackdev.saldo.core.domain.undo.UndoableDelete
+import com.callbackdev.saldo.testing.CountingTransactionRunner
 import com.callbackdev.saldo.testing.MainDispatcherExtension
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -56,6 +57,7 @@ class UndoDeleteViewModelTest {
         tagRepository = tagRepository,
         budgetRepository = budgetRepository,
         savingsGoalRepository = savingsGoalRepository,
+        transactionRunner = CountingTransactionRunner(),
     )
 
     @Test

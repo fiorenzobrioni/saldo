@@ -7,6 +7,7 @@ import com.callbackdev.saldo.core.common.date.offsetAt
 import com.callbackdev.saldo.core.common.money.MoneyInput
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
 import com.callbackdev.saldo.core.domain.rates.CurrencyConverter
+import com.callbackdev.saldo.core.domain.repository.TransactionRunner
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.model.Account
@@ -72,6 +73,7 @@ class TransactionEditorViewModel @AssistedInject constructor(
     private val recurringRuleRepository: RecurringRuleRepository,
     private val userPreferences: UserPreferencesRepository,
     private val undoCoordinator: UndoDeleteCoordinator,
+    private val transactionRunner: TransactionRunner,
     observeConversionState: ObserveConversionStateUseCase,
     private val clock: Clock,
 ) : ViewModel() {
@@ -416,11 +418,19 @@ class TransactionEditorViewModel @AssistedInject constructor(
         isSaving = true
         viewModelScope.launch {
             val result = suspendRunCatching {
-                val id = transactionRepository.upsert(transaction)
-                tagRepository.setTagsForTransaction(id, form.value.selectedTagIds.toList())
-                userPreferences.setLastUsedAccountId(transaction.accountId)
+                transactionRunner.inTransaction {
+                    val id = transactionRepository.upsert(transaction)
+                    tagRepository.setTagsForTransaction(id, form.value.selectedTagIds.toList())
+                }
             }
-            isSaving = false
+            // A convenience, not part of the save: failing it must not ask the
+            // user to save again a movement that is already written.
+            if (result.isSuccess) {
+                suspendRunCatching { userPreferences.setLastUsedAccountId(transaction.accountId) }
+            }
+            // After a success it stays: the editor is closing, and a second tap
+            // on its way out must not write again.
+            if (result.isFailure) isSaving = false
             _events.send(
                 if (result.isSuccess) TransactionEditorEvent.Saved else TransactionEditorEvent.WriteFailed,
             )
@@ -434,6 +444,8 @@ class TransactionEditorViewModel @AssistedInject constructor(
      */
     fun delete() {
         val transaction = existing ?: return
+        if (isSaving) return
+        isSaving = true
         viewModelScope.launch {
             suspendRunCatching {
                 val tagIds = tagRepository.observeTagsForTransaction(transaction.id).first()
@@ -445,7 +457,10 @@ class TransactionEditorViewModel @AssistedInject constructor(
                     undoCoordinator.publish(UndoableDelete.Movement(transaction, tagIds))
                     _events.send(TransactionEditorEvent.Deleted)
                 }
-                .onFailure { _events.send(TransactionEditorEvent.WriteFailed) }
+                .onFailure {
+                    isSaving = false
+                    _events.send(TransactionEditorEvent.WriteFailed)
+                }
         }
     }
 

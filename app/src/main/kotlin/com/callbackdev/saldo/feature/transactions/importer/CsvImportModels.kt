@@ -1,5 +1,6 @@
 package com.callbackdev.saldo.feature.transactions.importer
 
+import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import java.math.BigDecimal
@@ -16,6 +17,11 @@ data class CsvImportOptions(
     val createMissingCategories: Boolean = true,
     /** Create tags named in the file that do not exist yet. */
     val createMissingTags: Boolean = true,
+    /**
+     * The account of the rows that name none: a bank's statement is about one
+     * account and has no column for it. Null until one is known.
+     */
+    val targetAccountId: Long? = null,
 )
 
 /** Why a whole file cannot be imported (as opposed to a single row failing). */
@@ -137,6 +143,8 @@ data class CsvImportAnalysis(
     val newAccounts: List<PendingAccount>,
     val newCategories: List<PendingCategory>,
     val newTags: List<String>,
+    /** Rows naming no account: they need [CsvImportOptions.targetAccountId]. */
+    val rowsWithoutAccount: Int = 0,
 ) {
     val importable: List<RowOutcome.Importable> = rows.filterIsInstance<RowOutcome.Importable>()
     val importableCount: Int get() = importable.size
@@ -148,6 +156,14 @@ data class CsvImportAnalysis(
     /** True when there is nothing to write (nothing importable). */
     val isEmpty: Boolean get() = importableCount == 0
 }
+
+/** An analysis with what the preview needs to tune it: the options it ran with and the accounts to choose from. */
+data class CsvDryRun(
+    val analysis: CsvImportAnalysis,
+    val options: CsvImportOptions,
+    /** The accounts in use, for the rows that name none. */
+    val accounts: List<Account>,
+)
 
 /**
  * The detailed account of a committed import, shown when it finishes. Mirrors
@@ -204,6 +220,8 @@ sealed interface CsvImportStage {
         val options: CsvImportOptions,
         val isBusy: Boolean = false,
         val mappingName: String? = null,
+        /** The accounts in use, to choose where the rows that name none go. */
+        val accounts: List<Account> = emptyList(),
     ) : CsvImportStage
 
     /** The import finished; [report] details what was written. */

@@ -22,6 +22,7 @@ import com.callbackdev.saldo.feature.transactions.export.TransactionsCsvExporter
 import com.callbackdev.saldo.feature.transactions.importer.TransactionsCsvImporter
 import com.callbackdev.saldo.feature.transactions.filter.DatePreset
 import com.callbackdev.saldo.feature.transactions.filter.TransactionFilters
+import com.callbackdev.saldo.testing.CountingTransactionRunner
 import com.callbackdev.saldo.testing.MainDispatcherExtension
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -70,6 +71,7 @@ class TransactionsViewModelTest {
         every { primaryCurrencyOverride } returns flowOf(null)
     }
     private val observeConversionState = mockk<ObserveConversionStateUseCase>()
+    private val transactionRunner = CountingTransactionRunner()
     private val csvExporter = mockk<TransactionsCsvExporter>()
     private val csvImporter = mockk<TransactionsCsvImporter>()
 
@@ -142,10 +144,34 @@ class TransactionsViewModelTest {
                 transactionRepository = transactionRepository,
                 clock = clock,
             ),
+            transactionRunner = transactionRunner,
             observeConversionState = observeConversionState,
             clock = clock,
             defaultDispatcher = UnconfinedTestDispatcher(),
         )
+    }
+
+    /** Interrupted halfway, an undo would leave wrong balances and nothing to undo again. */
+    @Test
+    fun `the undo of a bulk delete is one transaction`() = runTest {
+        val writes = mutableListOf<Boolean>()
+        coEvery { transactionRepository.deleteByIds(any()) } answers { writes += transactionRunner.isInside }
+        coEvery { transactionRepository.upsert(any()) } answers {
+            writes += transactionRunner.isInside
+            99L
+        }
+        coEvery { tagRepository.setTagsForTransaction(any(), any()) } answers { writes += transactionRunner.isInside }
+
+        viewModel().undoFilteredDelete(
+            TransactionsEvent.FilteredDeleted(
+                restorable = listOf(transaction(1L) to listOf(5L), transaction(2L) to emptyList()),
+                carryOverIds = listOf(50L),
+                count = 2,
+            ),
+        )
+
+        assertEquals(List(4) { true }, writes)
+        assertEquals(1, transactionRunner.runs)
     }
 
     @Test

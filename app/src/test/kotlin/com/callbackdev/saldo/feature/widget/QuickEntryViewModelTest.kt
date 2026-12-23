@@ -378,6 +378,25 @@ class QuickEntryViewModelTest {
     }
 
     @Test
+    fun `an amount typed before the text is the amount, and numbers in the text are words`() = runTest {
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            expectMostRecentItem()
+            viewModel.onAmountChanged("12,50")
+            viewModel.onQuickTextChanged("2 pizza")
+            val state = expectMostRecentItem()
+            assertEquals("12,50", state.amountInput)
+            assertEquals("2 pizza", state.description)
+            viewModel.onQuickTextChanged("")
+            assertEquals("12,50", expectMostRecentItem().amountInput)
+            // Emptied, it is the text's to propose again.
+            viewModel.onAmountChanged("")
+            viewModel.onQuickTextChanged("7 pizza")
+            assertEquals("7", expectMostRecentItem().amountInput)
+        }
+    }
+
+    @Test
     fun `saving carries the parsed description and date`() = runTest {
         val viewModel = viewModel()
         viewModel.uiState.test { expectMostRecentItem() }

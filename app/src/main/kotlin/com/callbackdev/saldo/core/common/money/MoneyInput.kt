@@ -74,9 +74,11 @@ object MoneyInput {
      * display only: `1234,5` reads `1.234,5` while the caller keeps the raw
      * text. Whatever the user typed after the decimal separator is left
      * untouched, trailing separator included, so the string never changes shape
-     * under the caret while typing.
+     * under the caret while typing. A decimal separator that is not the
+     * reader's (a figure read from text or rescaled carries a point) is shown
+     * as [decimalSeparator] when given.
      */
-    fun grouped(text: String, groupingSeparator: Char): String {
+    fun grouped(text: String, groupingSeparator: Char, decimalSeparator: Char? = null): String {
         val negative = text.startsWith("-")
         val body = if (negative) text.drop(1) else text
         val separatorIndex = body.indexOfFirst { it == '.' || it == ',' }
@@ -92,7 +94,10 @@ object MoneyInput {
         return buildString {
             if (negative) append('-')
             append(builder)
-            append(decimalPart)
+            if (decimalPart.isNotEmpty()) {
+                append(decimalSeparator ?: decimalPart.first())
+                append(decimalPart, 1, decimalPart.length)
+            }
         }
     }
 

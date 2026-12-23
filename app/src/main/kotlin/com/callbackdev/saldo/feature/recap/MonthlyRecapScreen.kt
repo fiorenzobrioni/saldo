@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -226,31 +227,13 @@ private fun RecapContent(
                     onShare = { scope.launch { onShare(shareLayer.toImageBitmap()) } },
                     onClose = onNavigateBack,
                 )
-                Box(Modifier.weight(1f)) {
-                    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
-                        RecapPageReveal(
-                            visible = !motionEnabled || pagerState.settledPage == index,
-                            motionEnabled = motionEnabled,
-                        ) {
-                            pages[index](uiState)
-                        }
+                RecapPager(state = pagerState, modifier = Modifier.weight(1f)) { index ->
+                    RecapPageReveal(
+                        visible = !motionEnabled || pagerState.settledPage == index,
+                        motionEnabled = motionEnabled,
+                    ) {
+                        pages[index](uiState)
                     }
-                    RecapTapZones(
-                        onPrevious = {
-                            scope.launch {
-                                if (pagerState.currentPage > 0) {
-                                    pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                                }
-                            }
-                        },
-                        onNext = {
-                            scope.launch {
-                                if (pagerState.currentPage < pages.size - 1) {
-                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                }
-                            }
-                        },
-                    )
                 }
                 AnimatedVisibility(visible = pagerState.settledPage == pages.size - 1) {
                     FilledTonalButton(
@@ -356,6 +339,37 @@ private fun RecapTopBar(
                     contentDescription = stringResource(R.string.recap_close),
                 )
             }
+        }
+    }
+}
+
+/**
+ * The pages, by swipe or by tap. The tap zones are inside each page and not
+ * over the pager: a sibling above it would take every touch, and the swipe
+ * would never reach it.
+ */
+@Composable
+internal fun RecapPager(
+    state: PagerState,
+    modifier: Modifier = Modifier,
+    page: @Composable (index: Int) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    HorizontalPager(state = state, modifier = modifier.fillMaxSize()) { index ->
+        Box(Modifier.fillMaxSize()) {
+            page(index)
+            RecapTapZones(
+                onPrevious = {
+                    scope.launch {
+                        if (state.currentPage > 0) state.animateScrollToPage(state.currentPage - 1)
+                    }
+                },
+                onNext = {
+                    scope.launch {
+                        if (state.currentPage < state.pageCount - 1) state.animateScrollToPage(state.currentPage + 1)
+                    }
+                },
+            )
         }
     }
 }

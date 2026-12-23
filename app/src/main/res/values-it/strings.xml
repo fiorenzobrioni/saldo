@@ -16,6 +16,7 @@
     <string name="action_undo">Annulla</string>
     <string name="action_toggle_sign">Cambia segno</string>
     <string name="action_paste">Incolla</string>
+    <string name="editor_paste_not_an_amount">Nel testo copiato non c\'è un importo chiaro: scrivilo a mano.</string>
 
     <!-- Dashboard (Fase 5) -->
     <string name="dashboard_balance_total">Saldo totale</string>
@@ -926,6 +927,9 @@
     <string name="csv_import_options_title">Opzioni</string>
     <string name="csv_import_option_skip_duplicates">Salta i duplicati</string>
     <string name="csv_import_option_skip_duplicates_hint">Non reimporta i movimenti già presenti.</string>
+    <string name="csv_import_target_account">Importa nel conto</string>
+    <string name="csv_import_target_account_hint">Il file non dice a quale conto appartengono i movimenti.</string>
+    <string name="csv_import_target_account_none">Il file non dice a quale conto appartengono i movimenti: crea prima un conto, poi importalo.</string>
     <string name="csv_import_option_create_accounts">Crea i conti mancanti</string>
     <string name="csv_import_option_create_accounts_hint">Aggiunge i conti citati nel file e non ancora presenti.</string>
     <string name="csv_import_option_create_categories">Crea le categorie mancanti</string>

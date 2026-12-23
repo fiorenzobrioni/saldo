@@ -59,6 +59,8 @@ class MoneyInputTest {
     @Test
     fun `grouped leaves the typed decimals alone`() {
         assertEquals("1.234,5", MoneyInput.grouped("1234,5", groupingSeparator = '.'))
+        // Read from text or rescaled, the figure carries a point: shown as the reader writes it.
+        assertEquals("1.234,5", MoneyInput.grouped("1234.5", groupingSeparator = '.', decimalSeparator = ','))
         // A trailing separator must survive: the user is still typing.
         assertEquals("1.234,", MoneyInput.grouped("1234,", groupingSeparator = '.'))
         assertEquals("0,50", MoneyInput.grouped("0,50", groupingSeparator = '.'))

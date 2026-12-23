@@ -165,6 +165,7 @@ class TransactionCsvAnalyzer @Inject constructor() {
          */
         private val unmatched = context.existingSignatures.toMutableMap()
         private val outcomes = mutableListOf<RowOutcome>()
+        private var rowsWithoutAccount = 0
         private val newAccounts = linkedMapOf<String, PendingAccount>()
         private val newCategories = linkedMapOf<String, PendingCategory>()
         private val newTags = linkedMapOf<String, String>()
@@ -211,7 +212,7 @@ class TransactionCsvAnalyzer @Inject constructor() {
             if (amount == null || date == null) return null
             val rowCurrency = currencyField(row, errors)
             val (type, inferred) = resolveType(row, amount, adjustments)
-            val source = resolveAccount(accountField(row), rowCurrency, errors, adjustments) ?: return null
+            val source = resolveSource(accountField(row), rowCurrency, errors, adjustments) ?: return null
             val transfer = if (type == TransactionType.TRANSFER) {
                 resolveTransfer(row, source.currency, amount, errors, adjustments) ?: return null
             } else {
@@ -325,6 +326,31 @@ class TransactionCsvAnalyzer @Inject constructor() {
             return inferredType to true
         }
 
+        /** The row's own account; the one chosen for the whole file when the row names none. */
+        private fun resolveSource(
+            rawName: String,
+            rowCurrency: Currency?,
+            errors: MutableList<RowErrorCode>,
+            adjustments: MutableList<RowAdjustmentCode>,
+        ): ResolvedAccount? {
+            if (rawName.isNotEmpty()) return resolveAccount(rawName, rowCurrency, errors, adjustments)
+            rowsWithoutAccount++
+            val target = context.accounts.firstOrNull { it.id == options.targetAccountId }
+            return when {
+                target == null -> {
+                    errors += RowErrorCode.MISSING_ACCOUNT
+                    null
+                }
+
+                rowCurrency != null && rowCurrency != target.currency -> {
+                    errors += RowErrorCode.ACCOUNT_CURRENCY_MISMATCH
+                    null
+                }
+
+                else -> ResolvedAccount(target.name, target.currency, isNew = false)
+            }
+        }
+
         @Suppress("LongParameterList") // Resolution needs the row, the intended currency and both sinks.
         private fun resolveAccount(
             rawName: String,
@@ -332,10 +358,6 @@ class TransactionCsvAnalyzer @Inject constructor() {
             errors: MutableList<RowErrorCode>,
             adjustments: MutableList<RowAdjustmentCode>,
         ): ResolvedAccount? {
-            if (rawName.isEmpty()) {
-                errors += RowErrorCode.MISSING_ACCOUNT
-                return null
-            }
             // An account an earlier row asked to create already has its currency
             // too, and holds that one alone like an existing account does.
             val name = normalizeName(rawName)
@@ -475,6 +497,7 @@ class TransactionCsvAnalyzer @Inject constructor() {
             newAccounts = newAccounts.values.toList(),
             newCategories = newCategories.values.toList(),
             newTags = newTags.values.toList(),
+            rowsWithoutAccount = rowsWithoutAccount,
         )
     }
 

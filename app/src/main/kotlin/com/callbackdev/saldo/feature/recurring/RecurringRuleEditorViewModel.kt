@@ -407,7 +407,9 @@ class RecurringRuleEditorViewModel @AssistedInject constructor(
         isSaving = true
         viewModelScope.launch {
             val result = suspendRunCatching { recurringRuleRepository.upsert(rule) }
-            isSaving = false
+            // After a success it stays: the editor is closing, and a second tap
+            // on its way out must not write again.
+            if (result.isFailure) isSaving = false
             if (result.isSuccess) {
                 // Materialize any occurrence already owed by the rule (e.g. one
                 // due today) right away, instead of waiting for the next app

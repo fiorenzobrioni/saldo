@@ -7,6 +7,7 @@ import com.callbackdev.saldo.core.common.di.IoDispatcher
 import com.callbackdev.saldo.core.common.prefs.CsvColumnMappingStore
 import com.callbackdev.saldo.core.common.prefs.SavedCsvMapping
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
+import com.callbackdev.saldo.core.domain.account.DefaultAccountResolver
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.model.Category
@@ -126,11 +127,26 @@ class TransactionsCsvImporter @Inject constructor(
         }
     }
 
-    /** Runs the pure analysis of [parsed] against the current data and [options]. */
-    suspend fun analyze(parsed: ParsedCsv, options: CsvImportOptions): CsvImportAnalysis =
+    /**
+     * Runs the pure analysis of [parsed] against the current data and
+     * [options]. With no target account chosen yet, the one a new movement
+     * would open on is proposed.
+     */
+    suspend fun analyze(parsed: ParsedCsv, options: CsvImportOptions): CsvDryRun =
         withContext(ioDispatcher) {
-            analyzer.analyze(parsed.dataRows, parsed.mapping, buildContext(), options, parsed.decimalMark)
+            val importContext = buildContext()
+            val inUse = importContext.accounts.filter { !it.isArchived }
+            val resolved = options.copy(targetAccountId = options.targetAccountId ?: proposedTarget(inUse))
+            val analysis =
+                analyzer.analyze(parsed.dataRows, parsed.mapping, importContext, resolved, parsed.decimalMark)
+            CsvDryRun(analysis, resolved, inUse)
         }
+
+    private suspend fun proposedTarget(inUse: List<Account>): Long? = DefaultAccountResolver.resolve(
+        accounts = inUse,
+        defaultAccountId = userPreferences.defaultAccountId.first(),
+        lastUsedAccountId = userPreferences.lastUsedAccountId.first(),
+    )?.id
 
     /** Saves [parsed]'s column mapping under [name], for the next file with the same header (Fase 39, F5). */
     suspend fun saveMapping(name: String, parsed: ParsedCsv) {
@@ -333,7 +349,7 @@ class TransactionsCsvImporter @Inject constructor(
     private suspend fun readText(uri: Uri): String {
         val stream = context.contentResolver.openInputStream(uri)
             ?: throw IOException("Cannot open $uri for reading")
-        return stream.bufferedReader().use { it.readText() }
+        return CsvTextDecoder.decode(stream.use { it.readBytes() })
     }
 
     private fun columnLabels(): Map<CsvField, String> = mapOf(

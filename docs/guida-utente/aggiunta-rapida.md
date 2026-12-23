@@ -39,7 +39,7 @@ Il principio è uno solo, e vale sopra ogni comodità: **il testo precompila e n
 
 - Se l'importo è ambiguo, non ne mette nessuno e lascia il tastierino aperto sul campo importo.
 - Se la categoria non è chiara (per esempio due categorie corrispondono alla stessa parola), non ne preseleziona nessuna: resta quella più usata, come sarebbe stato senza testo.
-- Una scelta fatta a mano, col tastierino o dai selettori, non viene mai scavalcata da quello che scrivi dopo.
+- Una scelta fatta a mano, col tastierino o dai selettori, non viene mai scavalcata da quello che scrivi dopo. Se hai già digitato l'importo, un numero nel testo fa parte della descrizione.
 
 Il salvataggio è sempre un tuo tocco, e prima di toccarlo vedi esattamente cosa verrà salvato.
 

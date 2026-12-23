@@ -63,6 +63,19 @@ class MainViewModelTest {
         assertEquals(LaunchGate.APP, viewModel(onboardingCompleted = true).awaitDecision())
     }
 
+    /** The activity keeps the onboarding's view model: each run needs its own, or it reopens on the last page. */
+    @Test
+    fun `erasing everything opens a new onboarding, not the one already done`() = runTest {
+        val viewModel = viewModel(onboardingCompleted = true)
+        assertEquals(LaunchGate.APP, viewModel.awaitDecision())
+        val first = viewModel.onboardingRun
+
+        resetCoordinator.publish()
+
+        assertEquals(LaunchGate.ONBOARDING, viewModel.gate.value)
+        assertEquals(first + 1, viewModel.onboardingRun)
+    }
+
     @Test
     fun `missing flag with existing accounts opens the app and writes the flag silently`() = runTest {
         val viewModel = viewModel(onboardingCompleted = null, accounts = listOf(someAccount))

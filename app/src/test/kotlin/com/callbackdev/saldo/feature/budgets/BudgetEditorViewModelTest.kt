@@ -121,6 +121,9 @@ class BudgetEditorViewModelTest {
         viewModel.onScopeSelected(BudgetScope.ForCategory(groceries))
         viewModel.onAmountChanged("150")
         viewModel.save()
+        // A second tap while the editor is closing.
+        viewModel.save()
+        coVerify(exactly = 1) { saveBudget(any(), any(), any(), any(), any()) }
 
         coVerify { saveBudget(groceries.id, BigDecimal("150"), eur, BudgetPeriodRule(), carryOver = false) }
         viewModel.events.test {

@@ -1,5 +1,6 @@
 package com.callbackdev.saldo.core.domain.quickentry
 
+import com.callbackdev.saldo.core.common.money.WrittenAmount
 import com.callbackdev.saldo.core.domain.search.SearchText
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -74,19 +75,24 @@ object QuickEntryParser {
     private val WHITESPACE = Regex("\\s+")
     private val NUMBER_SHAPE = Regex("[0-9.,]+")
     private val SHORT_DATE = Regex("([0-9]{1,2})/([0-9]{1,2})")
-    private const val GROUP_SIZE = 3
 
+    /** With [readAmount] off the amount is known already, and a number in [text] is part of the description. */
     fun parse(
         text: String,
         fractionDigits: Int,
         currencyMarkers: Set<String>,
         vocabulary: QuickEntryVocabulary,
         today: LocalDate,
+        readAmount: Boolean = true,
     ): QuickEntryParse {
         val tokens = text.trim().split(WHITESPACE).filter { it.isNotEmpty() }
         val consumed = BooleanArray(tokens.size)
 
-        val amount = consumeAmount(tokens, consumed, fractionDigits, currencyMarkers, vocabulary)
+        val amount = if (readAmount) {
+            consumeAmount(tokens, consumed, fractionDigits, currencyMarkers, vocabulary)
+        } else {
+            null
+        }
         val date = consumeDate(tokens, consumed, vocabulary, today)
 
         val rest = tokens.filterIndexed { index, _ -> !consumed[index] }
@@ -128,7 +134,7 @@ object QuickEntryParser {
         }
         if (index < 0) return null
         val bare = stripMarkers(tokens[index], currencyMarkers)
-        val amount = readNumber(bare, fractionDigits, vocabulary) ?: return null
+        val amount = WrittenAmount.read(bare, fractionDigits, vocabulary.groupingSeparator) ?: return null
         // "1 234,56" in locales that group thousands with a space arrives as
         // two numeric tokens: reading "1" as the amount would be a wrong
         // figure, so a bare integer followed by another number carrying a
@@ -171,82 +177,6 @@ object QuickEntryParser {
             }
         }
         return value
-    }
-
-    /**
-     * Interprets one numeric token, or null when it is ambiguous. Both `.` and
-     * `,` are accepted as decimal separator (the app's money fields do the
-     * same, ADR 31); the locale decides only the contested cases, and a case
-     * the rules cannot settle honestly is no amount at all.
-     */
-    private fun readNumber(
-        token: String,
-        fractionDigits: Int,
-        vocabulary: QuickEntryVocabulary,
-    ): String? {
-        // A trailing separator is someone mid-typing ("12,"): read the digits
-        // typed so far instead of blanking the amount for a keystroke.
-        val value = if (token.last() == '.' || token.last() == ',') token.dropLast(1) else token
-        if (value.isEmpty() || value.first() == '.' || value.first() == ',') return null
-        if (value.last() == '.' || value.last() == ',') return null
-        val dots = value.count { it == '.' }
-        val commas = value.count { it == ',' }
-        return when {
-            dots == 0 && commas == 0 -> value
-            dots > 0 && commas > 0 -> mixedSeparators(value)
-            else -> singleSeparator(value, fractionDigits, vocabulary)
-        }
-    }
-
-    /** Both separators present: the last one is the decimal, the other groups. */
-    private fun mixedSeparators(token: String): String? {
-        val lastDot = token.lastIndexOf('.')
-        val lastComma = token.lastIndexOf(',')
-        val decimal = if (lastDot > lastComma) '.' else ','
-        val grouping = if (decimal == '.') ',' else '.'
-        if (token.count { it == decimal } > 1) return null
-        val parts = token.split(decimal)
-        val integer = parts[0]
-        if (!validGrouping(integer, grouping)) return null
-        return integer.replace(grouping.toString(), "") + "." + parts[1]
-    }
-
-    private fun singleSeparator(
-        token: String,
-        fractionDigits: Int,
-        vocabulary: QuickEntryVocabulary,
-    ): String? {
-        val separator = if (token.contains('.')) '.' else ','
-        val occurrences = token.count { it == separator }
-        if (occurrences > 1) {
-            return if (validGrouping(token, separator)) token.replace(separator.toString(), "") else null
-        }
-        val parts = token.split(separator)
-        val decimals = parts[1]
-        val looksGrouped = decimals.length == GROUP_SIZE
-        val fitsDecimals = fractionDigits > 0 && decimals.length <= fractionDigits
-        return when {
-            // "12,50" with two decimals, or "1.2" with one: a plain decimal,
-            // whatever the locale calls that separator.
-            fitsDecimals && !looksGrouped -> parts[0] + "." + decimals
-            // Three digits after the separator can be thousands or (rarely)
-            // too many decimals: the locale settles it. "1.234" is thousands
-            // in Italian and ambiguous in English, where the point means
-            // decimals the currency cannot hold. "0.500" and "1234.567" are
-            // thousands in no locale.
-            separator == vocabulary.groupingSeparator && validGrouping(token, separator) ->
-                parts[0] + decimals
-            looksGrouped && fitsDecimals -> parts[0] + "." + decimals
-            else -> null
-        }
-    }
-
-    private fun validGrouping(integerWithSeparators: String, separator: Char): Boolean {
-        val groups = integerWithSeparators.split(separator)
-        if (groups.any { it.isEmpty() }) return false
-        if (groups[0].length > GROUP_SIZE) return false
-        if (groups.size > 1 && groups[0].startsWith('0')) return false
-        return groups.drop(1).all { it.length == GROUP_SIZE }
     }
 
     /** Consumes at most one date token: "ieri"-like words, a weekday, or d/M. */
