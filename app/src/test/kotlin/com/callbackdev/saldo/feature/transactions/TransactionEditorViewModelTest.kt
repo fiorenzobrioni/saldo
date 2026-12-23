@@ -149,6 +149,42 @@ class TransactionEditorViewModelTest {
         )
     }
 
+    /** The app was closed by Android with a movement half written. */
+    @Test
+    fun `a new editor takes up the draft of the one that died, still unsaved`() = runTest {
+        val died = viewModel(lastUsedAccountId = 1L)
+        collectState(died)
+        died.onTypeChanged(TransactionType.INCOME)
+        died.onAmountChanged("12.5")
+        died.onAccountSelected(cash)
+        died.onDescriptionChanged("Half a sentence")
+        died.onDateSelected(LocalDate.of(2026, 7, 1))
+        val draft = checkNotNull(died.draft.save())
+
+        val editor = viewModel(lastUsedAccountId = 1L)
+        collectState(editor)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { editor.hasUnsavedChanges.collect {} }
+        editor.draft.restore(draft)
+
+        with(editor.uiState.value) {
+            assertEquals(TransactionType.INCOME, type)
+            assertEquals("12.5", amountInput)
+            assertEquals(cash, account)
+            assertEquals("Half a sentence", description)
+            assertEquals(LocalDate.of(2026, 7, 1), date)
+        }
+        assertTrue(editor.hasUnsavedChanges.value)
+    }
+
+    @Test
+    fun `an untouched editor leaves no draft, and an unreadable one is ignored`() = runTest {
+        val editor = viewModel(lastUsedAccountId = 1L)
+        collectState(editor)
+        editor.draft.restore("{")
+        assertEquals("", editor.uiState.value.amountInput)
+        assertNull(editor.draft.save())
+    }
+
     /** The movement is written: a preference that fails must not ask to save it again. */
     @Test
     fun `a failed preference write does not fail the save`() = runTest {

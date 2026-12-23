@@ -89,7 +89,9 @@ class StatsViewModelTest {
         otherCurrencies: List<CurrencyMovementCount> =
             if (otherCurrencyCount > 0) listOf(CurrencyMovementCount("USD", otherCurrencyCount)) else emptyList(),
         conversion: ConversionState = ConversionState.INACTIVE,
+        hasStatistics: Boolean = categoryTotals.isNotEmpty() || accountTotals.isNotEmpty() || monthlyTotals.isNotEmpty(),
     ): StatsViewModel {
+        every { transactionRepository.observeHasStatistics(any()) } returns flowOf(hasStatistics)
         every {
             transactionRepository.observeOtherCurrencyCounts(any(), any(), expectedCurrency)
         } returns flowOf(otherCurrencies)
@@ -262,6 +264,19 @@ class StatsViewModelTest {
             viewModel.selectYearMode()
             state = awaitItem()
             assertEquals(StatsPeriod.Year(2026), state.period)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** An old ledger, just imported: the period selector is the only way to it. */
+    @Test
+    fun `movements older than the trend and the period are data all the same`() = runTest {
+        val viewModel = viewModel(hasStatistics = true)
+
+        viewModel.uiState.test {
+            val state = loaded()
+            assertFalse(state.isEmpty)
+            assertTrue(state.isTrendEmpty)
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -19,6 +19,7 @@ import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.core.domain.usecase.DeleteFilteredTransactionsUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.feature.transactions.export.TransactionsCsvExporter
+import com.callbackdev.saldo.feature.transactions.importer.CsvImportStage
 import com.callbackdev.saldo.feature.transactions.importer.TransactionsCsvImporter
 import com.callbackdev.saldo.feature.transactions.filter.DatePreset
 import com.callbackdev.saldo.feature.transactions.filter.TransactionFilters
@@ -29,6 +30,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +39,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -149,6 +152,20 @@ class TransactionsViewModelTest {
             clock = clock,
             defaultDispatcher = UnconfinedTestDispatcher(),
         )
+    }
+
+    @Test
+    fun `closing the import while the file is read does not open it again`() = runTest {
+        val file = CompletableDeferred<TransactionsCsvImporter.ReadResult>()
+        coEvery { csvImporter.read(any()) } coAnswers { file.await() }
+        val viewModel = viewModel()
+        viewModel.importCsv(mockk())
+        assertEquals(CsvImportStage.Reading, viewModel.importStage.value)
+
+        viewModel.dismissImport()
+        file.complete(TransactionsCsvImporter.ReadResult.NeedsMapping(listOf("a"), listOf(listOf("1")), emptyMap()))
+
+        assertNull(viewModel.importStage.value)
     }
 
     /** Interrupted halfway, an undo would leave wrong balances and nothing to undo again. */

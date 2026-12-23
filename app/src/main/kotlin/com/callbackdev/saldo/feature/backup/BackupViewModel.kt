@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.BuildConfig
 import com.callbackdev.saldo.core.common.coroutines.suspendRunCatching
+import com.callbackdev.saldo.core.common.di.ApplicationScope
 import com.callbackdev.saldo.core.common.di.DefaultDispatcher
 import com.callbackdev.saldo.core.common.di.IoDispatcher
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
@@ -20,6 +21,7 @@ import com.callbackdev.saldo.core.domain.usecase.ImportBackupUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -121,6 +123,7 @@ class BackupViewModel @Inject constructor(
     private val clock: Clock,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
+    @ApplicationScope private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
     private val working = MutableStateFlow(false)
@@ -216,13 +219,15 @@ class BackupViewModel @Inject constructor(
         exportPassphrase = null
         if (encrypted && passphrase == null) {
             viewModelScope.launch {
-                deleteDocument(uri)
+                deleteIfEmpty(uri)
                 working.value = false
                 _events.send(BackupEvent.ExportPassphraseLost)
             }
             return
         }
-        viewModelScope.launch {
+        // Not the screen's scope: leaving it halfway would leave an empty file
+        // where the user believes a backup is.
+        applicationScope.launch {
             val result = suspendRunCatching {
                 val export = withContext(defaultDispatcher) {
                     exportBackup(appVersion = BuildConfig.VERSION_NAME, passphrase = passphrase)
@@ -232,6 +237,7 @@ class BackupViewModel @Inject constructor(
                 export.summary
             }
             passphrase?.fill(NUL)
+            if (result.isFailure) deleteIfEmpty(uri)
             working.value = false
             result
                 .onSuccess { summary -> _events.send(BackupEvent.ExportCompleted(summary)) }
@@ -366,10 +372,17 @@ class BackupViewModel @Inject constructor(
         }
     }
 
-    /** Takes away the empty document the picker created; best effort, not every provider can. */
-    private suspend fun deleteDocument(uri: Uri) {
+    /**
+     * Takes away the empty document the picker created. Only if it is empty: the
+     * user may have picked an older backup to write over, and with nothing
+     * written that one is still whole. Best effort, not every provider can.
+     */
+    private suspend fun deleteIfEmpty(uri: Uri) {
         withContext(ioDispatcher) {
-            runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+            runCatching {
+                val isEmpty = context.contentResolver.openInputStream(uri)?.use { it.read() == END_OF_FILE }
+                if (isEmpty == true) DocumentsContract.deleteDocument(context.contentResolver, uri)
+            }
         }
     }
 
@@ -382,6 +395,7 @@ class BackupViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
+        const val END_OF_FILE = -1
 
         /** What a wiped passphrase character looks like. */
         const val NUL = '\u0000'

@@ -1,6 +1,7 @@
 package com.callbackdev.saldo.feature.transactions.export
 
 import com.callbackdev.saldo.core.common.csv.CsvFormulaGuard
+import com.callbackdev.saldo.core.common.csv.CsvTagList
 import com.callbackdev.saldo.core.common.prefs.CsvSeparator
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.model.isRecurring
@@ -47,7 +48,6 @@ object TransactionCsvBuilder {
 
     private const val BOM = "\uFEFF"
     private const val LINE_SEPARATOR = "\r\n"
-    private const val TAG_SEPARATOR = ", "
 
     fun build(
         items: List<TransactionListItem>,
@@ -78,7 +78,7 @@ object TransactionCsvBuilder {
                 transaction.currency.currencyCode,
                 transaction.transferAmount?.let { formatAmount(it, separator) }.orEmpty(),
                 transaction.transferCurrency?.currencyCode.orEmpty(),
-                CsvFormulaGuard.guard(tagNames[transaction.id].orEmpty().joinToString(TAG_SEPARATOR)),
+                CsvFormulaGuard.guard(CsvTagList.join(tagNames[transaction.id].orEmpty())),
                 CsvFormulaGuard.guard(transaction.note.orEmpty()),
                 CsvFormulaGuard.guard(transaction.counterparty.orEmpty()),
                 // Written even where it is implied by the counterparty (a loan is

@@ -30,9 +30,9 @@ Nella schermata Conti, sotto la riga del conto, compare una scheda con:
 - la **barra di avanzamento** di quanto hai già rimborsato rispetto al debito dichiarato, con la percentuale;
 - il **debito residuo**, cioè il saldo attuale del conto letto in positivo;
 - la **prossima rata**, con importo e data, presa dalla regola ricorrente;
-- una **stima delle rate mancanti**: il residuo diviso per la rata, arrotondato per eccesso. È marcata come stima perché l'app non conosce il piano della banca: conosce il residuo e il ritmo delle tue rate.
+- una **stima delle rate mancanti**: quanti addebiti della regola servono ad azzerare il residuo, con la loro cadenza vera (una rata bimestrale conta una, non due). È marcata come stima perché l'app non conosce il piano della banca: conosce il residuo e il ritmo delle tue rate.
 
-La scheda compare solo se esiste una regola ricorrente che versa sul conto: senza una rata registrata non c'è nulla da stimare. Se più regole versano sullo stesso prestito, la stima somma i loro equivalenti mensili; le regole in un'altra valuta non entrano nella stima, perché il loro importo effettivo si conosce solo alla conferma.
+La scheda compare solo se esiste una regola ricorrente che versa sul conto: senza una rata registrata non c'è nulla da stimare. Se più regole versano sullo stesso prestito, la stima conta gli addebiti di tutte, nell'ordine in cui cadranno; se le regole finiscono prima del debito, conta le rate che restano; le regole in un'altra valuta non entrano nella stima, perché il loro importo effettivo si conosce solo alla conferma.
 
 ## Quando il debito arriva a zero
 

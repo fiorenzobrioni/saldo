@@ -60,6 +60,7 @@ import com.callbackdev.saldo.core.designsystem.component.EditorBottomBar
 import com.callbackdev.saldo.core.designsystem.component.EditorSaveButton
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
 import com.callbackdev.saldo.core.designsystem.component.HeroAmountField
+import com.callbackdev.saldo.core.designsystem.component.KeepDraft
 import com.callbackdev.saldo.core.designsystem.component.LoadingState
 import com.callbackdev.saldo.core.designsystem.component.SaldoDatePickerDialog
 import com.callbackdev.saldo.core.designsystem.component.rememberUnsavedChangesGuard
@@ -113,6 +114,7 @@ fun SavingsGoalEditorScreen(
     }
 
     DiscardChangesDialog(guard)
+    KeepDraft(viewModel.draft)
 
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     // The name comes first on this form, so the keypad waits to be asked for.

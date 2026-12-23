@@ -136,7 +136,45 @@ class ObserveLoanProgressUseCaseTest {
     }
 
     @Test
-    fun `multiple linked rules sum their monthly equivalents`() = runTest {
+    fun `an installment every two months is one, not two halves`() = runTest {
+        val progress = single(
+            accounts = listOf(AccountWithBalance(loanAccount(), BigDecimal("-1000.00"))),
+            rules = listOf(
+                installmentRule(
+                    BigDecimal("200"),
+                    frequency = RecurrenceFrequency.BIMONTHLY,
+                    startDate = LocalDate.of(2026, 6, 5),
+                ),
+            ),
+        )
+
+        assertEquals(5L, progress.remainingInstallments)
+        assertEquals(LocalDate.of(2027, 4, 5), progress.projectedPayoffDate)
+    }
+
+    @Test
+    fun `rules that end before the debt count the installments they have left`() = runTest {
+        val progress = single(
+            accounts = listOf(AccountWithBalance(loanAccount(), BigDecimal("-1000.00"))),
+            rules = listOf(installmentRule(BigDecimal("300")).copy(endDate = LocalDate.of(2026, 9, 30))),
+        )
+
+        assertEquals(2L, progress.remainingInstallments)
+        assertNull(progress.projectedPayoffDate)
+    }
+
+    /** Float arithmetic said 0 at one percent exactly, and rounding would say 100 with a debt left. */
+    @Test
+    fun `the percent is exact and never rounded up`() = runTest {
+        suspend fun percentAt(balance: String): Int =
+            single(accounts = listOf(AccountWithBalance(loanAccount(), BigDecimal(balance)))).percent
+        for (percent in 0..100) assertEquals(percent, percentAt("-${12_000 - 120 * percent}.00"))
+        assertEquals(99, percentAt("-0.01"))
+        assertEquals(0, percentAt("-13000.00"))
+    }
+
+    @Test
+    fun `multiple linked rules are counted charge by charge`() = runTest {
         val progress = single(
             accounts = listOf(AccountWithBalance(loanAccount(), BigDecimal("-8400.00"))),
             rules = listOf(
@@ -151,8 +189,9 @@ class ObserveLoanProgressUseCaseTest {
         )
 
         assertEquals(BigDecimal("500.00"), progress.plannedMonthly)
-        // ceil(8400 / 500) = 17.
-        assertEquals(17L, progress.remainingInstallments)
+        // Five quarters of 1500 in four charges, then 600 and one of 300.
+        assertEquals(22L, progress.remainingInstallments)
+        assertEquals(LocalDate.of(2027, 11, 5), progress.projectedPayoffDate)
         // The next charge is the earliest among the linked rules: the quarterly
         // one lands on July 20, before the monthly one's August 5.
         assertEquals(LocalDate.of(2026, 7, 20), progress.nextInstallmentDate)

@@ -5,6 +5,8 @@ import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.view.View
+import android.view.ViewGroup
 import androidx.test.core.app.ApplicationProvider
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.prefs.ThemePreferences
@@ -17,6 +19,7 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,6 +46,43 @@ class WidgetNarrowTest {
                 WidgetRendering.inflate(context, kind, width, height, case.data, case.config)
             }
         }
+    }
+
+    /** Charges switched off are not charges that do not exist. */
+    @Test
+    fun `with the amounts hidden and the charges off the words do not deny them`() {
+        val case = WidgetRendering.cases(SaldoWidgetKind.WORDS).first { it.name == "charges off locked" }
+        val view = WidgetRendering.inflate(context, SaldoWidgetKind.WORDS, 340f, 189f, case.data, case.config)
+        val words = WidgetRendering.texts(view).map { it.text.toString() }
+        val none = context.getString(R.string.widget_words_none)
+        assertTrue(words.toString(), words.none { it.equals(none, ignoreCase = true) } && words.isNotEmpty())
+    }
+
+    /** The ring is at the end of the line: on the left, in Arabic. */
+    @Test
+    @Config(qualifiers = "ar-rEG-ldrtl-w411dp-h891dp-xhdpi")
+    fun `beside the ring the words keep clear of its side`() {
+        val beside = WidgetRendering.Grants.mapNotNull { (width, height) ->
+            val view = WidgetRendering.inflate(context, SaldoWidgetKind.BUDGET, width, height)
+            // A launcher's views take the phone's direction from their window; these have none.
+            view.layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layAgain(view)
+            WidgetRendering.layout(view, width, height)
+            val words = view.findViewById<View>(R.id.widget_ring_words)
+            words?.takeIf { it.paddingLeft + it.paddingRight > 0 }?.let { it to view.findViewById<View>(R.id.widget_ring) }
+        }
+        assertTrue("No size puts the words beside the ring", beside.isNotEmpty())
+        beside.forEach { (words, ring) ->
+            assertEquals("The ring is on the left", 0, ring.left)
+            assertTrue("Padding ${words.paddingLeft} for a ring of ${ring.width}", words.paddingLeft >= ring.width)
+            assertEquals(0, words.paddingRight)
+        }
+    }
+
+    /** Already laid out left to right, no view under [view] would move by itself. */
+    private fun layAgain(view: View) {
+        view.forceLayout()
+        if (view is ViewGroup) (0 until view.childCount).forEach { layAgain(view.getChildAt(it)) }
     }
 
     @Test

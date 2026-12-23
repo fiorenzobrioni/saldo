@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.Clock
 import java.time.LocalDate
+import java.util.Currency
 import javax.inject.Inject
 
 /**
@@ -67,21 +68,19 @@ class ObserveLoanProgressUseCase @Inject constructor(
                 RecurrenceCalculator.nextCharge(rule, today)?.let { date -> date to rule }
             }
             .minByOrNull { (date, _) -> date }
-        val remaining = if (!isPaidOff && plannedMinor > 0) ceilDiv(residualMinor, plannedMinor) else null
+        val payoff = if (isPaidOff) null else payoffOf(residualMinor, linked, currency, today)
 
         return LoanProgress(
             account = account,
             residual = MoneyMapper.toAmount(residualMinor, currency),
             fraction = repaidFraction(initialMinor, residualMinor, isPaidOff),
+            percent = repaidPercent(initialMinor, residualMinor, isPaidOff),
             isPaidOff = isPaidOff,
             plannedMonthly = if (linked.isEmpty()) null else MoneyMapper.toAmount(plannedMinor, currency),
             nextInstallmentAmount = next?.second?.amount,
             nextInstallmentDate = next?.first,
-            remainingInstallments = remaining,
-            // Anchored on the next installment, not on today: the last of the
-            // remaining charges lands remaining - 1 months after the next one,
-            // and counting from today could name a month too late.
-            projectedPayoffDate = remaining?.let { (next?.first ?: today).plusMonths(it - 1) },
+            remainingInstallments = payoff?.installments,
+            projectedPayoffDate = payoff?.date,
         )
     }
 
@@ -97,6 +96,55 @@ class ObserveLoanProgressUseCase @Inject constructor(
         else -> (1f - residualMinor.toFloat() / initialMinor.toFloat()).coerceIn(0f, 1f)
     }
 
-    /** Integer ceiling of [value] / [divisor], both non-negative, [divisor] > 0. */
-    private fun ceilDiv(value: Long, divisor: Long): Long = (value + divisor - 1) / divisor
+    /** The same share in whole percent, never rounded up: 100 is a loan paid off. */
+    private fun repaidPercent(initialMinor: Long, residualMinor: Long, isPaidOff: Boolean): Int = when {
+        isPaidOff -> WHOLE
+        initialMinor <= 0L || residualMinor >= initialMinor -> 0
+        else -> ((initialMinor - residualMinor) * WHOLE / initialMinor).toInt()
+    }
+
+    /** How many installments are left, and the day of the last; no day when the rules end before the debt does. */
+    private data class Payoff(val installments: Long, val date: LocalDate?)
+
+    /**
+     * Takes the installments off the residual one by one, in the order the
+     * linked [rules] will charge them: one every two months, or two rules
+     * together, count for what they are and not as so much a month. Null when
+     * nothing is linked, or past [MAX_INSTALLMENTS], where it says nothing useful.
+     */
+    private fun payoffOf(
+        residualMinor: Long,
+        rules: List<RecurringRule>,
+        currency: Currency,
+        today: LocalDate,
+    ): Payoff? {
+        class Upcoming(val amountMinor: Long, val dates: Iterator<LocalDate>) {
+            var next: LocalDate? = advance()
+            fun advance(): LocalDate? = if (dates.hasNext()) dates.next() else null
+        }
+        val upcoming = rules.mapNotNull { rule ->
+            val minor = MoneyMapper.toMinorUnits(rule.amount ?: return@mapNotNull null, currency)
+            if (minor <= 0) null else Upcoming(minor, RecurrenceCalculator.chargesAhead(rule, today).iterator())
+        }
+        var left = residualMinor
+        var count = 0L
+        var date: LocalDate? = null
+        while (left > 0) {
+            val charge = upcoming.filter { it.next != null }.minByOrNull { checkNotNull(it.next) }
+                ?: return if (count > 0) Payoff(count, date = null) else null
+            if (count == MAX_INSTALLMENTS) return null
+            date = charge.next
+            left -= charge.amountMinor
+            count++
+            charge.next = charge.advance()
+        }
+        return Payoff(count, date)
+    }
+
+    private companion object {
+        const val WHOLE = 100
+
+        /** A daily installment for some fourteen years. */
+        const val MAX_INSTALLMENTS = 5_000L
+    }
 }

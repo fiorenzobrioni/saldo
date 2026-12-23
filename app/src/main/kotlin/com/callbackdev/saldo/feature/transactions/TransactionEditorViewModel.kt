@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.common.coroutines.suspendRunCatching
 import com.callbackdev.saldo.core.common.date.offsetAt
 import com.callbackdev.saldo.core.common.money.MoneyInput
+import com.callbackdev.saldo.core.designsystem.component.FormDraft
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
 import com.callbackdev.saldo.core.domain.rates.CurrencyConverter
 import com.callbackdev.saldo.core.domain.repository.TransactionRunner
@@ -83,50 +84,6 @@ class TransactionEditorViewModel @AssistedInject constructor(
         fun create(route: TransactionEditorRoute): TransactionEditorViewModel
     }
 
-    /** Raw form fields; resolved against repository flows in [uiState]. */
-    private data class Form(
-        val isLoading: Boolean,
-        val isNew: Boolean,
-        val type: TransactionType,
-        val date: LocalDate,
-        val time: LocalTime,
-        val isTypeLocked: Boolean = false,
-        /** True when the type was chosen upfront (a quick action), so it is not offered as a choice. */
-        val isTypePreset: Boolean = false,
-        val amountInput: String = "",
-        val toAmountInput: String = "",
-        val accountId: Long? = null,
-        val toAccountId: Long? = null,
-        val categoryId: Long? = null,
-        val description: String = "",
-        /** The long free-text note; blank means "no note" and persists as null. */
-        val note: String = "",
-        val selectedTagIds: Set<Long> = emptySet(),
-        val isExcludedFromStats: Boolean = false,
-        /**
-         * The exclusion flag the user had chosen before marking the movement as
-         * a loan, restored when the mark is removed: forcing the flag on must
-         * not silently rewrite a choice the user made by hand.
-         */
-        val excludedBeforeCounterparty: Boolean = false,
-        val isCounterparty: Boolean = false,
-        val counterparty: String = "",
-        val isRefund: Boolean = false,
-        /** Whether to be reminded before a future-dated movement falls due (ADR 36). */
-        val hasReminder: Boolean = false,
-        /**
-         * The movement date already reminded about, carried through untouched
-         * unless the date changes: it is a watermark, not a user choice, and
-         * rewriting it here would either re-notify or silence a real reminder.
-         */
-        val lastReminderDate: LocalDate? = null,
-        /** Read-only metadata: kept out of [snapshot] so it never marks the form dirty. */
-        val isRecurring: Boolean = false,
-        val recurringRuleName: String? = null,
-        val duplicateAccountReplaced: Boolean = false,
-        val showValidation: Boolean = false,
-    )
-
     /**
      * The moment the form's date and time were read from: now for a new movement or a
      * copy, the stored instant at its own offset for an edit. Saving a date and time
@@ -137,10 +94,10 @@ class TransactionEditorViewModel @AssistedInject constructor(
      */
     private var anchor: OffsetDateTime = OffsetDateTime.now(clock)
 
-    private val form: MutableStateFlow<Form> = run {
+    private val form: MutableStateFlow<TransactionForm> = run {
         val now = anchor.toLocalDateTime()
         MutableStateFlow(
-            Form(
+            TransactionForm(
                 isLoading = route.transactionId != null,
                 isNew = route.transactionId == null,
                 type = route.initialType(),
@@ -213,7 +170,7 @@ class TransactionEditorViewModel @AssistedInject constructor(
     val events: Flow<TransactionEditorEvent> = _events.receiveAsFlow()
 
     /** Snapshot of the editable fields captured when the form became ready. */
-    private val baseline = MutableStateFlow<FormSnapshot?>(null)
+    private val baseline = MutableStateFlow<TransactionFormSnapshot?>(null)
 
     /** True once the user changed a field away from its initial value. */
     val hasUnsavedChanges: StateFlow<Boolean> = combine(form, baseline) { current, base ->
@@ -222,6 +179,14 @@ class TransactionEditorViewModel @AssistedInject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
         initialValue = false,
+    )
+
+    /** The unsaved edits, kept across the death of the process. */
+    val draft = FormDraft.of(
+        serializer = TransactionFormSnapshot.serializer(),
+        current = { form.value.snapshot() },
+        isEdited = { form.value.snapshot() != baseline.value },
+        read = { edits -> form.update { it.withEdits(edits) } },
     )
 
     /** The persisted transaction being edited; null in create mode. */
@@ -465,7 +430,7 @@ class TransactionEditorViewModel @AssistedInject constructor(
     }
 
     private fun buildUiState(
-        current: Form,
+        current: TransactionForm,
         accounts: List<AccountWithBalance>,
         categories: List<Category>,
         tags: List<Tag>,
@@ -705,7 +670,7 @@ class TransactionEditorViewModel @AssistedInject constructor(
      * one suggestion, in its most recent spelling), minus the exact match, which
      * would only repeat what is already in the field.
      */
-    private fun counterpartySuggestions(names: List<String>, current: Form): List<String> {
+    private fun counterpartySuggestions(names: List<String>, current: TransactionForm): List<String> {
         if (!current.isCounterparty) return emptyList()
         val typed = CounterpartyNames.key(current.counterparty)
         val seen = mutableSetOf<String>()
@@ -732,7 +697,7 @@ class TransactionEditorViewModel @AssistedInject constructor(
 
     private fun buildTransaction(
         state: TransactionEditorUiState,
-        current: Form,
+        current: TransactionForm,
     ): Transaction? {
         val account = state.account
         val parsed = account?.let {
@@ -798,7 +763,7 @@ class TransactionEditorViewModel @AssistedInject constructor(
     /** The positive effect on the destination account of a transfer. */
     private fun transferAmountFor(
         state: TransactionEditorUiState,
-        current: Form,
+        current: TransactionForm,
         magnitude: BigDecimal,
         toAccount: Account,
     ): BigDecimal? {
@@ -822,49 +787,11 @@ class TransactionEditorViewModel @AssistedInject constructor(
     private fun plainInput(amount: BigDecimal): String =
         amount.stripTrailingZeros().toPlainString()
 
-    /** Records the current form as the baseline to detect later edits against. */
+    /** Records the current form as the baseline to detect later edits against, then puts back a saved draft. */
     private fun captureBaseline() {
         baseline.value = form.value.snapshot()
+        draft.onFormReady()
     }
-
-    /** The user-editable fields whose change counts as an unsaved edit. */
-    private data class FormSnapshot(
-        val type: TransactionType,
-        val date: LocalDate,
-        val time: LocalTime,
-        val amountInput: String,
-        val toAmountInput: String,
-        val accountId: Long?,
-        val toAccountId: Long?,
-        val categoryId: Long?,
-        val description: String,
-        val note: String,
-        val selectedTagIds: Set<Long>,
-        val isExcludedFromStats: Boolean,
-        val isRefund: Boolean,
-        val isCounterparty: Boolean,
-        val counterparty: String,
-        val hasReminder: Boolean,
-    )
-
-    private fun Form.snapshot() = FormSnapshot(
-        type = type,
-        date = date,
-        time = time,
-        amountInput = amountInput,
-        toAmountInput = toAmountInput,
-        accountId = accountId,
-        toAccountId = toAccountId,
-        categoryId = categoryId,
-        description = description,
-        note = note,
-        selectedTagIds = selectedTagIds,
-        isExcludedFromStats = isExcludedFromStats,
-        isRefund = isRefund,
-        isCounterparty = isCounterparty,
-        counterparty = counterparty,
-        hasReminder = hasReminder,
-    )
 
     /**
      * The type a freshly created movement starts with. Only EXPENSE, INCOME and

@@ -1,6 +1,7 @@
 package com.callbackdev.saldo.core.common.money
 
 import java.math.BigDecimal
+import java.math.RoundingMode
 
 /**
  * Handling of free-form monetary text typed by the user.
@@ -67,6 +68,16 @@ object MoneyInput {
             body = integerPart.substring(0, MAX_INTEGER_DIGITS) + decimals
         }
         return if (negative) "-$body" else body
+    }
+
+    /**
+     * [text] for a currency with [fractionDigits] decimals: a figure with more
+     * is rounded, where [sanitize] would drop the separator and multiply it.
+     */
+    fun rescale(text: String, fractionDigits: Int): String {
+        val amount = parse(text) ?: return sanitize(text, fractionDigits)
+        if (amount.scale() <= fractionDigits) return text
+        return amount.setScale(fractionDigits, RoundingMode.HALF_UP).toPlainString()
     }
 
     /**

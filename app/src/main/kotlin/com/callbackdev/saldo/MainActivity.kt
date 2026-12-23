@@ -107,9 +107,12 @@ class MainActivity : ComponentActivity() {
             // the cycles that came due while the app was closed. Idempotent, so
             // overlapping with the periodic worker is harmless.
             applicationScope.launch { runCatching { processDueStatements() } }
-            pendingQuickAction.value = quickActionFrom(intent)
-            pendingOpenBackup.value = intent?.action == ACTION_OPEN_BACKUP
-            pendingOpenBudgets.value = intent?.action == ACTION_OPEN_BUDGETS
+            // Reopened from the recents the task brings back the intent it was
+            // first started with: that request was answered then.
+            val request = intent?.takeUnless { it.isFromRecents }
+            pendingQuickAction.value = quickActionFrom(request)
+            pendingOpenBackup.value = request?.action == ACTION_OPEN_BACKUP
+            pendingOpenBudgets.value = request?.action == ACTION_OPEN_BUDGETS
         }
         setContent {
             val themePreferences by userPreferences.themePreferences
@@ -204,3 +207,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_BUDGETS = "com.callbackdev.saldo.action.OPEN_BUDGETS"
     }
 }
+
+/** Whether the system started the activity again from the recents, with an old intent. */
+internal val Intent.isFromRecents: Boolean
+    get() = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0

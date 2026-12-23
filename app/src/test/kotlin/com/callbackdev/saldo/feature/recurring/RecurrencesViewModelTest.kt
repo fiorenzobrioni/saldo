@@ -506,6 +506,24 @@ class RecurrencesViewModelTest {
     }
 
     @Test
+    fun `a dismissed suggestion gives its place to the next, past the cap`() = runTest {
+        val all = (1..7).map { suggestion(key = "s$it", amountMinor = it * 1000L, name = "Series $it") }
+        storedScan(*all.toTypedArray())
+        val viewModel = viewModel(rules = emptyList(), accounts = listOf(account(1L, AccountType.CHECKING)))
+
+        viewModel.uiState.test {
+            val state = awaitLoaded()
+            assertEquals((1..5).map { "s$it" }, state.suggestions.map { it.suggestion.key })
+            assertTrue(state.scan.truncated)
+            viewModel.onSuggestionDismissed(state.suggestions.first())
+            var next = awaitItem()
+            while (next.suggestions.first().suggestion.key == "s1") next = awaitItem()
+            assertEquals((2..6).map { "s$it" }, next.suggestions.map { it.suggestion.key })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `a dismissed suggestion stays hidden`() = runTest {
         storedScan(suggestion())
         val viewModel = viewModel(listOf(spotify), accounts = listOf(account(1L, AccountType.CHECKING)))

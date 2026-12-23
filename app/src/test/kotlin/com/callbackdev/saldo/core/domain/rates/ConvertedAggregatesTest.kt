@@ -60,6 +60,28 @@ class ConvertedAggregatesTest {
         assertEquals(BigDecimal("90.00"), merged.value.monthToDateNonRecurringSpend)
         assertEquals(BigDecimal("110.00"), merged.value.previousMonthToDateSpend)
         assertTrue(merged.includesEstimates)
+        assertTrue(merged.value.isTodayEstimated)
+        assertTrue(merged.value.isMonthEstimated)
+    }
+
+    @Test
+    fun `each figure is an estimate only for what is in it`() {
+        val lastMonth = ForeignDashboardDayFlows(
+            currency = usd,
+            day = day,
+            today = PeriodTotals(),
+            month = PeriodTotals(),
+            monthToDateSpend = BigDecimal.ZERO,
+            monthToDateNonRecurringSpend = BigDecimal.ZERO,
+            previousToDateSpend = BigDecimal("40.00"),
+        )
+        val earlier = lastMonth.copy(month = PeriodTotals(spend = BigDecimal("-20.00")))
+
+        val compared = ConvertedAggregates.mergeDashboardTotals(DashboardTotals(), listOf(lastMonth), eur, table).value
+        assertFalse(compared.isTodayEstimated || compared.isMonthEstimated)
+        val month = ConvertedAggregates.mergeDashboardTotals(DashboardTotals(), listOf(lastMonth, earlier), eur, table).value
+        assertFalse(month.isTodayEstimated)
+        assertTrue(month.isMonthEstimated)
     }
 
     @Test

@@ -63,6 +63,7 @@ import com.callbackdev.saldo.core.designsystem.component.DiscardChangesDialog
 import com.callbackdev.saldo.core.designsystem.component.EditorBottomBar
 import com.callbackdev.saldo.core.designsystem.component.EditorSaveButton
 import com.callbackdev.saldo.core.designsystem.component.HeroAmountField
+import com.callbackdev.saldo.core.designsystem.component.KeepDraft
 import com.callbackdev.saldo.core.designsystem.component.LoadingState
 import com.callbackdev.saldo.core.designsystem.component.SaldoAlertDialog
 import com.callbackdev.saldo.core.designsystem.component.SaldoDatePickerDialog
@@ -114,6 +115,7 @@ fun RecurringRuleEditorScreen(
     }
 
     DiscardChangesDialog(guard)
+    KeepDraft(viewModel.draft)
 
     var showStartPicker by rememberSaveable { mutableStateOf(false) }
     var showEndPicker by rememberSaveable { mutableStateOf(false) }

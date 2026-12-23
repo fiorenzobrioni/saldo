@@ -63,6 +63,19 @@ class LockViewModelTest {
     }
 
     @Test
+    fun `a fingerprint added while the app is alive is offered at the next lock`() = runTest {
+        every { appLockRepository.biometricUnlockEnabled } returns flowOf(true)
+        val viewModel = viewModel()
+        assertFalse(viewModel.uiState.value.biometricsOffered)
+
+        lockStateFlow.value = AppLockState.UNLOCKED
+        every { biometricAvailability.canUseBiometrics() } returns true
+        lockStateFlow.value = AppLockState.LOCKED
+
+        assertTrue(viewModel.uiState.value.biometricsOffered)
+    }
+
+    @Test
     fun `backspace drops the last digit`() = runTest {
         val viewModel = viewModel()
 

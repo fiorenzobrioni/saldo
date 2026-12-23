@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -79,6 +80,32 @@ class AccountEditorViewModelTest {
             ),
             balance = BigDecimal.ZERO,
         )
+
+    @Test
+    fun `picking the currency already set keeps the card's linked account`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onTypeChanged(AccountType.CREDIT_CARD)
+        viewModel.onLinkedAccountChanged(2L)
+
+        viewModel.onCurrencyChanged(viewModel.uiState.value.currency)
+        assertEquals(2L, viewModel.uiState.value.linkedAccountId)
+    }
+
+    @Test
+    fun `a new editor takes up the draft of the one that died`() = runTest {
+        val died = viewModel()
+        died.onNameChanged("Card")
+        died.onTypeChanged(AccountType.CREDIT_CARD)
+        died.onCurrencyChanged(Currency.getInstance("USD"))
+        died.onLinkedAccountChanged(2L)
+        died.onCreditLimitChanged("1500")
+        val written = died.uiState.value
+
+        val editor = viewModel()
+        editor.draft.restore(checkNotNull(died.draft.save()))
+        assertEquals(written, editor.uiState.value)
+        assertNull(viewModel().draft.save())
+    }
 
     @Test
     fun `saving a new account persists the parsed form`() = runTest {

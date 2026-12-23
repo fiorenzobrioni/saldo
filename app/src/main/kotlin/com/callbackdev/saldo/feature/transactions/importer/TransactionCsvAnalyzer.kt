@@ -1,6 +1,7 @@
 package com.callbackdev.saldo.feature.transactions.importer
 
 import com.callbackdev.saldo.core.common.csv.CsvFormulaGuard
+import com.callbackdev.saldo.core.common.csv.CsvTagList
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategoryType
@@ -441,7 +442,7 @@ class TransactionCsvAnalyzer @Inject constructor() {
         ): TagResolution {
             val raw = textValue(row, CsvField.TAGS).orEmpty()
             if (raw.isEmpty()) return TagResolution(emptyList(), emptyList())
-            val names = raw.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            val names = CsvTagList.split(raw).distinct()
             val kept = mutableListOf<String>()
             val created = mutableListOf<String>()
             var dropped = false

@@ -73,6 +73,8 @@ import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.domain.backup.BackupSummary
 import com.callbackdev.saldo.core.domain.usecase.ImportBackupUseCase
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -118,6 +120,7 @@ fun BackupScreen(
     ) { uri -> uri?.let(viewModel::onRestoreFilePicked) }
 
     LaunchedEffect(viewModel, resources) {
+        var snackbar: Job? = null
         viewModel.events.collect { event ->
             val message = when (event) {
                 is BackupEvent.LaunchExportPicker -> {
@@ -157,7 +160,10 @@ fun BackupScreen(
                     },
                 )
             }
-            snackbarHostState.showSnackbar(message)
+            // On its own, in the place of the one before: waiting for it to go
+            // would hold back the next event, the file picker among them.
+            snackbar?.cancel()
+            snackbar = launch { snackbarHostState.showSnackbar(message) }
         }
     }
 

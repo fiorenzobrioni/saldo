@@ -11,6 +11,8 @@ data class PeriodTotals(
     val income: BigDecimal = BigDecimal.ZERO,
 ) {
     val net: BigDecimal get() = spend.add(income)
+
+    val isEmpty: Boolean get() = spend.signum() == 0 && income.signum() == 0
 }
 
 /**
@@ -31,6 +33,10 @@ data class DashboardTotals(
     val monthToDateNonRecurringSpend: BigDecimal = BigDecimal.ZERO,
     /** Positive magnitude spent by this same day last month. */
     val previousMonthToDateSpend: BigDecimal = BigDecimal.ZERO,
+    /** Whether [today] holds amounts converted from another currency (ADR 40). */
+    val isTodayEstimated: Boolean = false,
+    /** Whether [month] does. */
+    val isMonthEstimated: Boolean = false,
 )
 
 /**

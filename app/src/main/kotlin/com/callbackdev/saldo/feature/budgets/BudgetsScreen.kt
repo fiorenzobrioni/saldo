@@ -54,6 +54,7 @@ import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
 import com.callbackdev.saldo.core.designsystem.visuals.indicatorColor
 import com.callbackdev.saldo.core.designsystem.visuals.overallTitleRes
+import com.callbackdev.saldo.core.domain.model.Budget
 import com.callbackdev.saldo.core.domain.model.BudgetLevel
 import com.callbackdev.saldo.core.domain.model.BudgetProgress
 import java.time.LocalDate
@@ -115,6 +116,7 @@ fun BudgetsScreen(
                 uiState = uiState,
                 onEdit = { onNavigateToEditor(it.budget.id) },
                 onCreate = { onNavigateToEditor(null) },
+                onOpenForeignOverall = { onNavigateToEditor(it.id) },
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
             )
         }
@@ -126,6 +128,7 @@ private fun BudgetsContent(
     uiState: BudgetsUiState,
     onEdit: (BudgetProgress) -> Unit,
     onCreate: () -> Unit,
+    onOpenForeignOverall: (Budget) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -133,16 +136,33 @@ private fun BudgetsContent(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(SaldoDimens.cardSpacing),
     ) {
-        item(key = "overall") {
-            val overall = uiState.overall
-            if (overall != null) {
+        val overall = uiState.overall
+        val foreignOverall = uiState.foreignOverall
+        when {
+            overall != null -> item(key = "overall") {
                 OverallBudgetCard(
                     progress = overall,
                     today = uiState.today,
                     onClick = { onEdit(overall) },
                 )
-            } else {
-                SetOverallBudgetCard(onClick = onCreate)
+            }
+
+            foreignOverall == null -> item(key = "overall") {
+                OverallCallToAction(
+                    title = stringResource(R.string.budgets_overall_cta_title),
+                    body = stringResource(R.string.budgets_overall_cta_body),
+                    onClick = onCreate,
+                )
+            }
+
+            // Not listed below, so this is the only way to it.
+            uiState.otherOverall.isEmpty() -> item(key = "overall") {
+                val code = foreignOverall.currency.currencyCode
+                OverallCallToAction(
+                    title = stringResource(R.string.budgets_overall_foreign_title, code),
+                    body = stringResource(R.string.budgets_overall_foreign_body, code),
+                    onClick = { onOpenForeignOverall(foreignOverall) },
+                )
             }
         }
         // Overall budgets in other currencies (ADR 40): visible with
@@ -271,7 +291,12 @@ private fun OverallBudgetCard(
 
 /** Hero-slot call to action shown while no overall budget exists. */
 @Composable
-private fun SetOverallBudgetCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun OverallCallToAction(
+    title: String,
+    body: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     SaldoCard(
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
@@ -284,12 +309,12 @@ private fun SetOverallBudgetCard(onClick: () -> Unit, modifier: Modifier = Modif
             ),
         ) {
             Text(
-                text = stringResource(R.string.budgets_overall_cta_title),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.budgets_overall_cta_body),
+                text = body,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

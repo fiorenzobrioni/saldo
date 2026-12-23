@@ -489,13 +489,33 @@ internal class CardWords(
         sentences = listOfNotNull(usualNote()?.capital()),
     )
 
-    /** No budget and no amounts: the next charge is all there is to say. */
+    /**
+     * No budget and no amounts: the next charge is all there is to say. With the
+     * charges switched off not even that, and "none" would be untrue: the card
+     * says how the month goes, as «At a glance» does under the same lock.
+     */
     private fun hiddenCharges(): WordsCard {
-        val next = data.charges.firstOrNull().takeIf { config.showCharges }
+        if (!config.showCharges) return hiddenMonth()
+        val next = data.charges.firstOrNull()
         return card(
             eyebrows = listOf(string(R.string.widget_words_next_charge)),
             figure = next?.let { day(it.date).capital() } ?: string(R.string.widget_words_none),
             sentences = listOfNotNull(next?.name),
+        )
+    }
+
+    private fun hiddenMonth(): WordsCard {
+        val day = string(R.string.widget_day_of_month, data.today.dayOfMonth, data.today.lengthOfMonth()).capital()
+        val pace = when (data.month.pace) {
+            null -> null
+            Pace.BELOW -> string(R.string.widget_below_usual)
+            Pace.USUAL -> string(R.string.widget_like_usual)
+            Pace.ABOVE -> string(R.string.widget_above_usual)
+        }
+        return card(
+            eyebrows = listOf(monthName.capital()),
+            figure = pace ?: day,
+            sentences = listOfNotNull(day.takeIf { pace != null }),
         )
     }
 

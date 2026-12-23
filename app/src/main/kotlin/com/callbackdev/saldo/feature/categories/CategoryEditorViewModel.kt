@@ -3,6 +3,7 @@ package com.callbackdev.saldo.feature.categories
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.common.coroutines.suspendRunCatching
+import com.callbackdev.saldo.core.designsystem.component.FormDraft
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategoryType
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 
 /** Immutable UI state of the category editor form. */
 data class CategoryEditorUiState(
@@ -120,6 +122,14 @@ class CategoryEditorViewModel @AssistedInject constructor(
     val hasUnsavedChanges: StateFlow<Boolean> = combine(_uiState, baseline) { state, base ->
         base != null && base != state.snapshot()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
+
+    /** The unsaved edits, kept across the death of the process. */
+    val draft = FormDraft.of(
+        serializer = FormSnapshot.serializer(),
+        current = { _uiState.value.snapshot() },
+        isEdited = { _uiState.value.snapshot() != baseline.value },
+        read = ::applyDraft,
+    )
 
     /** Guards against a double-tap on save creating two categories; reset on failure. */
     private var isSaving = false
@@ -331,9 +341,15 @@ class CategoryEditorViewModel @AssistedInject constructor(
     /** Records the current form as the baseline to detect later edits against. */
     private fun captureBaseline() {
         baseline.value = _uiState.value.snapshot()
+        draft.onFormReady()
     }
 
-    /** The user-editable fields whose change counts as an unsaved edit. */
+    private fun applyDraft(edits: FormSnapshot) = _uiState.update {
+        it.copy(name = edits.name, type = edits.type, color = edits.color, icon = edits.icon)
+    }
+
+    /** The user-editable fields: a change to any is an unsaved edit, and all of them are the draft. */
+    @Serializable
     private data class FormSnapshot(
         val name: String,
         val type: CategoryType,

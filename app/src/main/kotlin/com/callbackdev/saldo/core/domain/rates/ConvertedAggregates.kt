@@ -66,6 +66,10 @@ object ConvertedAggregates {
                     .add(convert(bucket.monthToDateNonRecurringSpend) ?: BigDecimal.ZERO),
                 previousMonthToDateSpend = merged.previousMonthToDateSpend
                     .add(convert(bucket.previousToDateSpend) ?: BigDecimal.ZERO),
+                // Each figure answers for itself: a foreign expense of last
+                // month is in the comparison and in neither of these.
+                isTodayEstimated = merged.isTodayEstimated || !bucket.today.isEmpty,
+                isMonthEstimated = merged.isMonthEstimated || !bucket.month.isEmpty,
             )
         }
         return Merged(merged, converted, unconverted)

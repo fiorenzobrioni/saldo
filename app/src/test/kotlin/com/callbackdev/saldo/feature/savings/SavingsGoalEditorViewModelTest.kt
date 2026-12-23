@@ -123,6 +123,19 @@ class SavingsGoalEditorViewModelTest {
     }
 
     @Test
+    fun `a new editor takes up the draft of the one that died`() = runTest {
+        val died = viewModel()
+        died.onNameChanged("Holidays")
+        died.onTargetChanged("2000,50")
+        died.onTargetDateSelected(LocalDate.of(2026, 12, 31))
+        val written = died.uiState.value
+
+        val editor = viewModel()
+        editor.draft.restore(checkNotNull(died.draft.save()))
+        assertEquals(written, editor.uiState.value)
+    }
+
+    @Test
     fun `saving persists the parsed goal linked to the account`() = runTest {
         val saved = slot<SavingsGoal>()
         coEvery { savingsGoalRepository.upsert(capture(saved)) } returns 1L

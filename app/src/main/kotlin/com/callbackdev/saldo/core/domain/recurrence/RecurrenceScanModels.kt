@@ -30,9 +30,9 @@ data class RecurrenceDescriptionGroup(
 )
 
 /**
- * The outcome of one explicit scan. [truncated] is the declared-cap promise
- * of the phase: true whenever a cap cut candidates or suggestions, so the UI
- * can say the pass was partial instead of pretending it was exhaustive.
+ * The outcome of one explicit scan: every series found, best first. [truncated]
+ * is the declared-cap promise of the phase: true when a cap cut the candidates,
+ * so the UI can say the pass was partial instead of pretending it was exhaustive.
  */
 data class RecurrenceScanResult(
     val suggestions: List<RecurrenceSuggestion>,

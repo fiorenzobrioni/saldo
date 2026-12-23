@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.common.coroutines.suspendRunCatching
 import com.callbackdev.saldo.core.common.money.MoneyInput
+import com.callbackdev.saldo.core.designsystem.component.DaySerializer
+import com.callbackdev.saldo.core.designsystem.component.FormDraft
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -118,6 +121,14 @@ class SavingsGoalEditorViewModel @AssistedInject constructor(
     val hasUnsavedChanges: StateFlow<Boolean> = combine(_uiState, baseline) { state, base ->
         base != null && base != state.snapshot()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
+
+    /** The unsaved edits, kept across the death of the process. */
+    val draft = FormDraft.of(
+        serializer = FormSnapshot.serializer(),
+        current = { _uiState.value.snapshot() },
+        isEdited = { _uiState.value.snapshot() != baseline.value },
+        read = ::applyDraft,
+    )
 
     /** The persisted goal being edited; null in create mode. */
     private var existing: SavingsGoal? = null
@@ -324,13 +335,31 @@ class SavingsGoalEditorViewModel @AssistedInject constructor(
     /** Records the current form as the baseline to detect later edits against. */
     private fun captureBaseline() {
         baseline.value = _uiState.value.snapshot()
+        draft.onFormReady()
     }
 
-    /** The user-editable fields whose change counts as an unsaved edit. */
+    private fun applyDraft(edits: FormSnapshot) {
+        // First the account, which brings its currency; one taken meanwhile is not offered.
+        val account = _uiState.value.availableAccounts.firstOrNull { it.id == edits.accountId }
+        if (account != null) onAccountSelected(account.id)
+        _uiState.update {
+            it.copy(
+                name = edits.name,
+                targetInput = edits.targetInput,
+                targetDate = edits.targetDate,
+                color = edits.color,
+                icon = edits.icon,
+            )
+        }
+    }
+
+    /** The user-editable fields: a change to any is an unsaved edit, and all of them are the draft. */
+    @Serializable
     private data class FormSnapshot(
         val accountId: Long?,
         val name: String,
         val targetInput: String,
+        @Serializable(with = DaySerializer::class)
         val targetDate: LocalDate?,
         val color: Int,
         val icon: String,

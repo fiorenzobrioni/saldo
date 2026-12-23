@@ -280,6 +280,22 @@ class BackupCodecTest {
         }
     }
 
+    /** SQLite's sums are 64 bits wide: two such movements would stop the app at every start. */
+    @Test
+    fun `an amount no field could have held is rejected at decode time`() {
+        val file = fullyPopulatedBackupFile()
+        fun decodeWith(amountMinor: Long) {
+            val first = file.data.transactions.first().copy(amountMinor = amountMinor)
+            BackupCodec.decode(
+                BackupCodec.encode(file.copy(data = file.data.copy(transactions = listOf(first) + file.data.transactions.drop(1)))),
+            )
+        }
+        decodeWith(-1_000_000_000_000_000L)
+        listOf(1_000_000_000_000_001L, Long.MAX_VALUE, Long.MIN_VALUE).forEach { amount ->
+            assertThrows(BackupDecodeException.Corrupted::class.java) { decodeWith(amount) }
+        }
+    }
+
     @Test
     fun `an old movement is data, not damage`() {
         val file = fullyPopulatedBackupFile()

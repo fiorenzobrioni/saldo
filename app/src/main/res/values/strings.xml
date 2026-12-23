@@ -1010,6 +1010,8 @@
     <string name="budgets_overall_title_year">Yearly budget</string>
     <string name="budgets_overall_cta_title">Set an overall budget</string>
     <string name="budgets_overall_cta_body">One cap for all your spending, by the week, month or year. It also unlocks the Safe to spend figure on the Dashboard.</string>
+    <string name="budgets_overall_foreign_title">Your overall budget is in %1$s</string>
+    <string name="budgets_overall_foreign_body">There can be only one, and it counts while %1$s is your main currency. Open it to change or delete it.</string>
     <string name="budgets_remaining">%1$s left</string>
     <string name="budgets_overspent_by">Over by %1$s</string>
     <string name="budgets_spent_of">Spent %1$s of %2$s</string>

@@ -282,7 +282,17 @@ class QuickEntryViewModel @AssistedInject constructor(
     }
 
     fun onAccountSelected(accountId: Long) {
-        form.update { it.copy(accountId = accountId) }
+        val currency = uiState.value.accounts.firstOrNull { it.account.id == accountId }?.account?.currency
+        form.update { current ->
+            current.copy(
+                accountId = accountId,
+                amountInput = if (currency == null) {
+                    current.amountInput
+                } else {
+                    MoneyInput.rescale(current.amountInput, MoneyMapper.fractionDigits(currency))
+                },
+            )
+        }
     }
 
     /**
@@ -438,7 +448,16 @@ class QuickEntryViewModel @AssistedInject constructor(
             if (default != null) {
                 form.update {
                     // Whatever was picked by hand in the meantime stays.
-                    if (it.accountId == null) it.copy(accountId = default.id) else it
+                    if (it.accountId == null) {
+                        it.copy(
+                            accountId = default.id,
+                            // Typed before the account, hence the currency, was known.
+                            amountInput =
+                            MoneyInput.rescale(it.amountInput, MoneyMapper.fractionDigits(default.currency)),
+                        )
+                    } else {
+                        it
+                    }
                 }
             }
         }

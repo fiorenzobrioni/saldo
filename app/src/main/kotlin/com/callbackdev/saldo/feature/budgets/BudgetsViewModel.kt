@@ -5,11 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.common.time.midnightTicker
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
+import com.callbackdev.saldo.core.domain.model.Budget
 import com.callbackdev.saldo.core.domain.model.BudgetProgress
 import com.callbackdev.saldo.core.domain.model.fallbackCurrency
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
 import com.callbackdev.saldo.core.domain.rates.ConversionState
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
+import com.callbackdev.saldo.core.domain.repository.BudgetRepository
 import com.callbackdev.saldo.core.domain.usecase.ObserveBudgetProgressUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,12 +40,18 @@ data class BudgetsUiState(
      * ordinary single-currency case.
      */
     val otherOverall: List<BudgetProgress> = emptyList(),
+    /**
+     * The one overall budget, when it is in another currency than [currency]:
+     * there can be no second one, so this is the one to open instead of
+     * offering to set it, whether or not conversion lets it be listed.
+     */
+    val foreignOverall: Budget? = null,
     /** Category budgets, closest to their cap first. */
     val categoryBudgets: List<BudgetProgress> = emptyList(),
     /** Whether conversion is on with at least one usable rate (ADR 40). */
     val conversionActive: Boolean = false,
 ) {
-    val isEmpty: Boolean get() = overall == null && otherOverall.isEmpty() && categoryBudgets.isEmpty()
+    val isEmpty: Boolean get() = overall == null && foreignOverall == null && categoryBudgets.isEmpty()
 }
 
 /**
@@ -58,6 +66,7 @@ data class BudgetsUiState(
 class BudgetsViewModel @Inject constructor(
     accountRepository: AccountRepository,
     userPreferences: UserPreferencesRepository,
+    budgetRepository: BudgetRepository,
     observeBudgetProgress: ObserveBudgetProgressUseCase,
     observeConversionState: ObserveConversionStateUseCase,
     clock: Clock,
@@ -76,7 +85,10 @@ class BudgetsViewModel @Inject constructor(
         .flatMapLatest { inputs ->
             val conversion = inputs.conversion
             val primary = primaryCurrency(inputs.accounts, inputs.currencyOverride)
-            observeBudgetProgress(primary, conversion).map { progresses ->
+            combine(
+                observeBudgetProgress(primary, conversion),
+                budgetRepository.observeBudgets(),
+            ) { progresses, budgets ->
                 val overall = progresses.filter { it.budget.isOverall }
                 BudgetsUiState(
                     isLoading = false,
@@ -84,6 +96,7 @@ class BudgetsViewModel @Inject constructor(
                     today = inputs.today,
                     overall = overall.firstOrNull { it.budget.currency == primary },
                     otherOverall = overall.filterNot { it.budget.currency == primary },
+                    foreignOverall = budgets.firstOrNull { it.isOverall && it.currency != primary },
                     categoryBudgets = progresses.filterNot { it.budget.isOverall },
                     conversionActive = conversion.active,
                 )

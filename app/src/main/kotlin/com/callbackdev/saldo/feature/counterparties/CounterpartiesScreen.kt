@@ -159,7 +159,7 @@ private fun CounterpartiesContent(
         verticalArrangement = Arrangement.spacedBy(SaldoDimens.cardSpacing),
     ) {
         item(key = "summary") { CounterpartiesSummaryCard(ledger = ledger) }
-        items(ledger.entries, key = { it.name }) { entry ->
+        items(ledger.entries, key = { "person-${it.name}" }) { entry ->
             CounterpartyCard(
                 entry = entry,
                 currency = ledger.currency,

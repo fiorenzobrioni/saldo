@@ -162,7 +162,8 @@ class StatsViewModel @Inject constructor(
             combine(
                 sources,
                 transactionRepository.observeOtherCurrencyCounts(periodStart, periodEnd, currency),
-            ) { collapsed, otherCurrencyCounts ->
+                transactionRepository.observeHasStatistics(currency.takeUnless { conversion.active }),
+            ) { collapsed, otherCurrencyCounts, hasStatistics ->
                 buildState(
                     accounts = inputs.accounts,
                     activePeriod = inputs.period,
@@ -172,6 +173,7 @@ class StatsViewModel @Inject constructor(
                     months = months,
                     sources = collapsed,
                     otherCurrencyCounts = otherCurrencyCounts,
+                    hasStatistics = hasStatistics,
                 )
             }
         }
@@ -228,6 +230,7 @@ class StatsViewModel @Inject constructor(
         months: List<YearMonth>,
         sources: Sources,
         otherCurrencyCounts: List<CurrencyMovementCount>,
+        hasStatistics: Boolean,
     ): StatsUiState {
         val slices = categorySlices(sources.categoryTotals.value, sources.categories)
         // What the charts still leave out: every foreign movement when
@@ -253,9 +256,9 @@ class StatsViewModel @Inject constructor(
             accountSpends = accountSpends(sources.accountTotals.value, accounts),
             monthlyTotals = monthlyPoints(months, sources.monthlyTotals.value),
             balanceHistory = sources.balances,
-            hasData = sources.monthlyTotals.value.isNotEmpty() ||
-                sources.categoryTotals.value.isNotEmpty() ||
-                sources.accountTotals.value.isNotEmpty(),
+            // Of the whole ledger, not of what is on screen: with only old
+            // movements the period selector is the way to reach them.
+            hasData = hasStatistics,
         )
     }
 

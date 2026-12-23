@@ -93,6 +93,18 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE isPending = 0 ORDER BY timestampEpochMilli DESC, id DESC")
     fun observeAll(): Flow<List<TransactionEntity>>
 
+    /** Whether the statistics have anything to count, at any time; null [currency] means in any. */
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM transactions
+            WHERE isPending = 0 AND isExcludedFromStats = 0 AND type IN ('EXPENSE', 'INCOME')
+                AND (:currency IS NULL OR currency = :currency)
+        )
+        """,
+    )
+    fun observeHasStatistics(currency: String?): Flow<Boolean>
+
     /**
      * Movements awaiting confirmation (confirm mode / variable amount), oldest
      * first. One that touches an archived account waits with it, out of sight

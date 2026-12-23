@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.common.coroutines.suspendRunCatching
 import com.callbackdev.saldo.core.common.di.ApplicationScope
 import com.callbackdev.saldo.core.common.money.MoneyInput
+import com.callbackdev.saldo.core.designsystem.component.DaySerializer
+import com.callbackdev.saldo.core.designsystem.component.FormDraft
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.Category
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Clock
@@ -181,6 +184,14 @@ class RecurringRuleEditorViewModel @AssistedInject constructor(
     val hasUnsavedChanges: StateFlow<Boolean> = combine(_uiState, baseline) { state, base ->
         base != null && base != state.snapshot()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
+
+    /** The unsaved edits, kept across the death of the process. */
+    val draft = FormDraft.of(
+        serializer = FormSnapshot.serializer(),
+        current = { _uiState.value.snapshot() },
+        isEdited = { _uiState.value.snapshot() != baseline.value },
+        read = ::applyDraft,
+    )
 
     /** The persisted rule being edited; null in create mode. Preserves untouched fields. */
     private var existing: RecurringRule? = null
@@ -454,7 +465,7 @@ class RecurringRuleEditorViewModel @AssistedInject constructor(
             amount = amount,
             // Transfers are not categorized.
             categoryId = if (state.isTransfer) null else state.categoryId,
-            dayOfReference = state.startDate.dayOfMonth,
+            dayOfReference = referenceDayFor(state.startDate, base),
             endDate = state.endDate,
             mode = state.effectiveMode(),
             isVariableAmount = state.isVariableAmount,
@@ -493,6 +504,20 @@ class RecurringRuleEditorViewModel @AssistedInject constructor(
         } else {
             base.lastGeneratedDate
         }
+    }
+
+    /**
+     * The day of the month the rule charges on. It is the start date's, unless
+     * that date was given with its own: a rule for the 31st that starts, or is
+     * opened again, on 28 February still means the 31st.
+     */
+    private fun referenceDayFor(startDate: LocalDate, base: RecurringRule?): Int {
+        val given = if (base != null) {
+            base.dayOfReference.takeIf { base.startDate == startDate }
+        } else {
+            route.initialDayOfReference.takeIf { route.initialStartDateEpochDay == startDate.toEpochDay() }
+        }
+        return given ?: startDate.dayOfMonth
     }
 
     /** The destination leg of the rule being built; all null for a non-transfer. */
@@ -534,9 +559,33 @@ class RecurringRuleEditorViewModel @AssistedInject constructor(
     /** Records the current form as the baseline to detect later edits against. */
     private fun captureBaseline() {
         baseline.value = _uiState.value.snapshot()
+        draft.onFormReady()
     }
 
-    /** The user-editable fields whose change counts as an unsaved edit. */
+    private fun applyDraft(edits: FormSnapshot) {
+        userPickedIcon = true
+        _uiState.update {
+            it.copy(
+                type = edits.type,
+                name = edits.name,
+                amountInput = edits.amountInput,
+                accountId = edits.accountId,
+                transferAccountId = edits.transferAccountId,
+                categoryId = edits.categoryId,
+                frequency = edits.frequency,
+                startDate = edits.startDate,
+                endDate = edits.endDate,
+                mode = edits.mode,
+                isVariableAmount = edits.isVariableAmount,
+                isPaused = edits.isPaused,
+                color = edits.color,
+                icon = edits.icon,
+            )
+        }
+    }
+
+    /** The user-editable fields: a change to any is an unsaved edit, and all of them are the draft. */
+    @Serializable
     private data class FormSnapshot(
         val type: TransactionType,
         val name: String,
@@ -545,7 +594,9 @@ class RecurringRuleEditorViewModel @AssistedInject constructor(
         val transferAccountId: Long?,
         val categoryId: Long?,
         val frequency: RecurrenceFrequency,
+        @Serializable(with = DaySerializer::class)
         val startDate: LocalDate,
+        @Serializable(with = DaySerializer::class)
         val endDate: LocalDate?,
         val mode: RecurrenceMode,
         val isVariableAmount: Boolean,

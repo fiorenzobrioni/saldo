@@ -18,7 +18,7 @@
 - **Rilasciata**: 2.4.0 (9 dicembre 2026, `v2.4.0`, tag su `main` al merge della PR #103), dopo la 2.3.0 (1 ottobre 2026), la 2.0.0 (5 agosto 2026) e la 1.0.0 (28 luglio 2026). Le note di ogni versione sono in `docs/release-notes/`.
 - **Archiviate** (archivio 01, 1 dicembre 2026, [`docs/planning/01-fasi-0-48.md`](./docs/planning/01-fasi-0-48.md)): le roadmap v1.0 e v2.0 intere, dalla Fase 0 alla Fase 23 con le fasi anticipate 10.x e 11.x, e le fasi della v3.0 chiuse fino a quel giorno (dalla 36 alla 40, la 42, dalla 46 alla 48).
 - **Archiviate** (archivio 02, 9 dicembre 2026, alla release 2.4.0, [`docs/planning/02-fasi-41-49.md`](./docs/planning/02-fasi-41-49.md)): le fasi della v3.0 chiuse con la verifica su device confermata quel giorno (la 41, dalla 43 alla 45, la 49).
-- **Roadmap attiva**: la v3.0. Implementate, in attesa della verifica su device: la Fase 24 (21 dicembre 2026), le Fasi 50, 51 e 52 (22 dicembre 2026) e le Fasi 53 e 54 (23 dicembre 2026). Non iniziate: le Fasi 25, 26, 34 e 35.
+- **Roadmap attiva**: la v3.0. Implementate, in attesa della verifica su device: la Fase 24 (21 dicembre 2026), le Fasi 50, 51 e 52 (22 dicembre 2026) e le Fasi 53, 54 e 55 (23 dicembre 2026). Non iniziate: le Fasi 25, 26, 34 e 35.
 - **Play Store**: non percorso. La procedura da rileggere alla prima release che lo adotta è nell'archivio 01, Fase 23, «Strada B».
 - **Fuori dalle roadmap**: le fasi da valutare, le note e i bug conosciuti, in fondo a questo file.
 
@@ -242,6 +242,22 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] **TalkBack**: i campi importo a etichetta aprono il tastierino, ogni colore ha il suo nome
 - [ ] Verifica su device: Indietro sulla schermata del PIN, il tastierino con TalkBack, lo swipe nel riepilogo, l'import di un estratto conto vero senza colonna conto
 
+## Fase 55 - I bug minori dalla review completa (23 dicembre 2026)
+
+> Chiude l'elenco della review completa del 23 dicembre 2026, dopo le Fasi 53 e 54. Nessuna migration.
+
+- [x] **Editor**: se Android chiude l'app a metà, ciò che era scritto torna quando si riapre (`FormDraft`). La review lo segnalava per i movimenti; vale per tutti e sei gli editor
+- [x] **Ricorrenze**: una regola nata da un suggerimento, o riaperta, conserva il suo giorno del mese (il 31 resta il 31); scartare un suggerimento lascia il posto al successivo, e uno scartato non torna finché la serie può esistere ancora
+- [x] **Conti e prestiti**: riscegliere la stessa valuta non scollega più il conto di addebito della carta; le rate mancanti si contano una per una sulle regole vere, bimestrali e miste comprese; le percentuali di prestiti e obiettivi sono esatte e mai arrotondate a 100
+- [x] **Dashboard e statistiche**: niente saldo «ad oggi» per un centesimo di arrotondamento; «≈» solo sulla cifra che contiene importi convertiti; le statistiche si raggiungono anche con soli movimenti vecchi
+- [x] **Budget**: se il budget complessivo è in un'altra valuta, la schermata apre quello invece di proporne un secondo
+- [x] **Inserimento rapido**: cambiando conto l'importo si adatta ai decimali della valuta; le parole seguono la lingua del telefono
+- [x] **Backup**: un nuovo export non aspetta lo snackbar e finisce anche se si lascia la schermata; un file già esistente non viene mai eliminato per un export non riuscito; importi fuori scala rifiutati al ripristino
+- [x] **CSV**: vale l'ultima mappatura salvata per la stessa intestazione; chiudere il pannello ferma la lettura; i tag con virgole tornano interi (`CsvTagList`)
+- [x] **Widget**: «In parole» non dice più che non ci sono addebiti quando sono solo spenti, e non scende sotto i 57 dp; «Budget» tiene le parole fuori dall'anello anche da destra a sinistra
+- [x] **Altro**: un riordino interrotto si salva com'è a schermo; la sincronizzazione dei cambi riparte dopo una correzione dell'orologio; l'impronta aggiunta ad app aperta si propone al blocco successivo; una persona chiamata «summary» non chiude più la schermata; le scorciatoie della build di debug aprono la build di debug; riaprire dalle recenti non ripete la scorciatoia
+- [ ] Verifica su device: la bozza di un movimento con «Non conservare attività» attivo, la riapertura dalle recenti dopo una scorciatoia
+
 ---
 
 # Fasi da valutare
@@ -415,25 +431,4 @@ Funziona offline, stringhe IT + EN, stati empty/loading/error gestiti, accessibi
 
 > Bug noti **da risolvere**. I bug risolti si rimuovono da qui: la loro storia sta nel devlog e nel messaggio del commit che li chiude, non in questo elenco.
 
-Dalla review completa del 23 dicembre 2026 (i gravi sono nella Fase 53, quelli di priorità media nella Fase 54): restano i minori. Trovati leggendo il codice, dove non è detto altro; ogni correzione porta il suo test.
-
-- [ ] Editor dei movimenti: se Android chiude il processo, i dati digitati si perdono senza avviso (`TransactionEditorViewModel`).
-- [ ] Una regola creata da un suggerimento perde il giorno di riferimento: una serie al 31 trovata a febbraio diventa il 28 di ogni mese (`RecurrenceSuggestionItem.toEditorRoute`).
-- [ ] Suggerimenti di ricorrenza: il limite di 5 si applica prima di togliere quelli ignorati, quindi il sesto non compare mai; e un suggerimento ignorato può ricomparire (`DetectRecurrenceSuggestionsUseCase`, `RecurrenceScanStore`).
-- [ ] Editor del conto: scegliere di nuovo la stessa valuta scollega il conto di addebito della carta (`AccountEditorViewModel.onCurrencyChanged`).
-- [ ] Prestiti: le rate mancanti sono in realtà mesi, sbagliate se la rata non è mensile (`ObserveLoanProgressUseCase`); la percentuale rimborsata può risultare più bassa di un punto (`LoanRowExtras`, e gli obiettivi in `AccountDetailScreen`).
-- [ ] Dashboard: con due conti nella stessa valuta estera può comparire un saldo «ad oggi» diverso di un centesimo, per l'arrotondamento fatto in due modi; e «≈» compare anche su cifre senza importi convertiti (`DashboardViewModel`, `ConvertedAggregates`).
-- [ ] Statistiche: se tutti i movimenti hanno più di 12 mesi compare la schermata vuota senza il selettore del periodo (`StatsViewModel.hasData`).
-- [ ] Budget: la card «Imposta un budget complessivo» può aprire un editor che non permette di crearlo, se ne esiste uno in un'altra valuta (`BudgetEditorViewModel.loadCreateMode`).
-- [ ] Inserimento rapido: cambiando conto l'importo non si adatta ai decimali della nuova valuta (`QuickEntryViewModel.onAccountSelected`); dopo un cambio di lingua restano le parole di quella precedente (`QuickEntryVocabularyProvider`).
-- [ ] Cambi: dopo una correzione all'indietro dell'orologio la sincronizzazione resta ferma (`RateSyncManager.syncIfNeeded`).
-- [ ] Backup: un nuovo export aspetta che sparisca lo snackbar; uscire durante l'export lascia un file vuoto; importi fuori scala in un file modificato a mano superano la validazione (`BackupScreen`, `BackupViewModel`, `BackupValidation`).
-- [ ] Widget «In parole»: con gli importi nascosti e gli addebiti spenti dice «Prossimo addebito: Nessuno» (`CardWords.hiddenCharges`).
-- [ ] Widget «In parole» largo 40 dp: la cifra si rimpicciolisce fino a non leggersi; da 57 dp in su è leggibile (`WordsFit`). Visto disegnando la card.
-- [ ] Widget «Budget» in una lingua da destra a sinistra: le parole accanto all'anello gli finiscono sopra (`CardRenderer.ringTall`). Non disegnato.
-- [ ] Riordino: un trascinamento interrotto dal sistema lascia a schermo un ordine non salvato (`ReorderableListState.onDragCancel`).
-- [ ] CSV: una mappatura corretta e salvata con un altro nome non viene mai scelta, vince la più vecchia (`CsvColumnMappingStore.findForHeader`); chiudere il pannello non ferma la lettura, che lo riapre (`TransactionsViewModel.importCsv`); un tag con una virgola nel nome diventa due tag (`TransactionCsvBuilder`).
-- [ ] Crediti e debiti: una persona chiamata esattamente «summary» chiude la schermata, per due chiavi uguali nella lista (`CounterpartiesScreen`).
-- [ ] Blocco app: un'impronta registrata con Saldo aperto non viene proposta finché l'app non riparte (`LockViewModel`).
-- [ ] Build di debug: le scorciatoie del launcher puntano all'app di release (`res/xml/shortcuts.xml`).
-- [ ] Da confermare su device: riaprendo l'app dalle recenti dopo averla avviata da una scorciatoia o da una notifica, l'azione potrebbe ripetersi (`MainActivity`).
+Nessun bug noto al momento.

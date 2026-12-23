@@ -19,13 +19,21 @@ import javax.inject.Singleton
  * Builds the parser vocabulary from platform locale data, never from word
  * lists hardcoded for one language (ADR 42): "ieri" and "lun" come from CLDR
  * (via ICU) and java.time, so the quick text entry understands whatever
- * language the device speaks. Built once per process; the parser itself stays
+ * language the device speaks. Built once per language; the parser itself stays
  * pure and JVM-testable, tests hand it a vocabulary of their own.
  */
 @Singleton
 class QuickEntryVocabularyProvider @Inject constructor() {
 
-    val vocabulary: QuickEntryVocabulary by lazy { build(Locale.getDefault()) }
+    private var built: Pair<Locale, QuickEntryVocabulary>? = null
+
+    /** In the phone's language of now: it can change while the process lives. */
+    val vocabulary: QuickEntryVocabulary
+        @Synchronized get() {
+            val locale = Locale.getDefault()
+            built?.let { (language, vocabulary) -> if (language == locale) return vocabulary }
+            return build(locale).also { built = locale to it }
+        }
 
     /** The markers that flag an amount token: the currency's symbol and ISO code. */
     fun currencyMarkers(currency: Currency): Set<String> = buildSet {

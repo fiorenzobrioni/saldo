@@ -114,6 +114,20 @@ class BudgetEditorViewModelTest {
     }
 
     @Test
+    fun `a new editor takes up the draft of the one that died`() = runTest {
+        val died = viewModel()
+        died.onScopeSelected(BudgetScope.ForCategory(groceries))
+        died.onAmountChanged("150")
+        died.onPeriodAnchorSelected(27)
+        died.onCarryOverChanged(true)
+        val written = died.uiState.value
+
+        val editor = viewModel()
+        editor.draft.restore(checkNotNull(died.draft.save()))
+        assertEquals(written, editor.uiState.value)
+    }
+
+    @Test
     fun `saving a category budget names its category`() = runTest {
         val viewModel = viewModel()
         collectState(viewModel)

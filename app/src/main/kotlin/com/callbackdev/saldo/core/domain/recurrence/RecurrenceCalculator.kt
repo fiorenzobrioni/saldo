@@ -82,6 +82,14 @@ object RecurrenceCalculator {
         return nextOccurrence(rule, if (afterGenerated != null && afterGenerated > today) afterGenerated else today)
     }
 
+    /** The charges of [rule] still to come as of [today], from [nextCharge] on; endless without an end date. */
+    fun chargesAhead(rule: RecurringRule, today: LocalDate): Sequence<LocalDate> {
+        val first = nextCharge(rule, today) ?: return emptySequence()
+        return generateSequence(firstIndexOnOrAfter(rule, first)) { it + 1 }
+            .map { occurrence(rule, it) }
+            .takeWhile { rule.endDate == null || it <= rule.endDate }
+    }
+
     /**
      * The latest occurrence strictly before [date], within the rule's active span;
      * null when none exists. Used to seed `lastGeneratedDate` so a freshly created

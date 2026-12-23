@@ -232,8 +232,10 @@ private class CardBuilder(
             setInt(R.id.widget_ring_last, "setMaxLines", plan.detailLines.coerceAtLeast(1))
             // Beside the ring the words start at the card's top, level with it.
             setInt(R.id.widget_ring_words, "setGravity", if (beside) Gravity.TOP else Gravity.BOTTOM)
+            // The ring stands at the end of the line, which is the left in a right-to-left language.
             val end = if (beside) context.px(plan.circle + RingFit.CircleGap) else 0
-            setViewPadding(R.id.widget_ring_words, 0, 0, end, 0)
+            val isRtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            setViewPadding(R.id.widget_ring_words, if (isRtl) end else 0, 0, if (isRtl) 0 else end, 0)
             slots(card, plan, tap)
         }
 
