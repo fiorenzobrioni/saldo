@@ -122,9 +122,9 @@ private const val RATE_MAX_DECIMALS = 4
 
 /**
  * Human day label: "Today", "Yesterday", then a localized weekday + date
- * (with the year only when it differs from the current one). Casing is
- * normalized per locale: lowercase in Italian even on OEM ICU builds that
- * titlecase standalone names, capitalized in English.
+ * (with the year only when it differs from the current one). It heads a group,
+ * so it starts with a capital; the rest follows the locale (a lowercase month
+ * in Italian, even on OEM ICU builds that titlecase standalone names).
  */
 @Composable
 fun dayLabel(date: LocalDate, today: LocalDate): String = when (date) {
@@ -136,5 +136,6 @@ fun dayLabel(date: LocalDate, today: LocalDate): String = when (date) {
         val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
         date.format(DateTimeFormatter.ofPattern(pattern, locale))
             .withLocaleDateCasing(locale)
+            .replaceFirstChar { it.titlecase(locale) }
     }
 }

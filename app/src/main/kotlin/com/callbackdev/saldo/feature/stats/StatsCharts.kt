@@ -4,18 +4,16 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,29 +21,38 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.rememberMotionEnabled
+import com.callbackdev.saldo.core.designsystem.theme.MoneyColors
+import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.Scroll
-import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
+import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisGuidelineComponent
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLineComponent
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
@@ -59,12 +66,15 @@ import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibil
 import com.patrykandpatrick.vico.compose.cartesian.marker.ColumnCartesianLayerMarkerTarget
 import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.LineCartesianLayerMarkerTarget
-import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
 import com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesianMarker
+import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.Insets
 import com.patrykandpatrick.vico.compose.common.ProvideVicoTheme
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
+import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.m3.common.rememberM3VicoTheme
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -103,29 +113,27 @@ internal fun MonthlyBarsChart(
             }
         }
     }
+    val scale = remember(series) { amountScale(series.flatMap { it.valuesMinor }, currency) }
     ProvideVicoTheme(rememberM3VicoTheme()) {
         MonthsChartHost(
             chart = rememberCartesianChart(
                 rememberColumnCartesianLayer(
                     columnProvider = ColumnCartesianLayer.ColumnProvider.series(
                         series.map { barSeries ->
-                            // Pill columns: fully rounded caps read softer than
-                            // the near-square corners of the default shape.
                             rememberLineComponent(
                                 fill = Fill(barSeries.color),
                                 thickness = COLUMN_THICKNESS,
-                                shape = CircleShape,
+                                shape = ColumnShape,
                             )
                         },
                     ),
+                    groupSpacing = COLUMN_GROUP_GAP,
+                    stackKeyProvider = ColumnCartesianLayer.StackKeyProvider.Grouped,
+                    stackSpacing = COLUMN_GAP,
+                    rangeProvider = remember(scale, monthLabels.size) { monthsRange(scale, monthLabels.size) },
                 ),
-                startAxis = VerticalAxis.rememberStart(
-                    valueFormatter = compactMoneyAxisFormatter(currency),
-                ),
-                bottomAxis = HorizontalAxis.rememberBottom(
-                    valueFormatter = indexLabelFormatter(monthLabels),
-                    guideline = null,
-                ),
+                startAxis = amountAxis(scale, currency),
+                bottomAxis = monthsAxis(monthLabels),
                 marker = moneyMarker(currency),
                 markerVisibilityListener = onSelectedIndexChange?.let { callback ->
                     remember(callback) { markerIndexListener(callback) }
@@ -140,6 +148,56 @@ internal fun MonthlyBarsChart(
         )
     }
 }
+
+/**
+ * The color of the expense columns. Expenses are neutral in this app ([MoneyColors.expense]), but
+ * the ink of a figure is too heavy for a filled column: a lighter grey, far enough from the income
+ * green to be told apart with any color vision.
+ */
+@Composable
+internal fun expenseBarColor(): Color =
+    lerp(MaterialTheme.colorScheme.outline, MaterialTheme.saldoSurfaces.card, EXPENSE_BAR_FADE)
+
+/** The x axis of every month is shown, whatever the series covers, on [scale]'s whole steps. */
+private fun monthsRange(scale: AmountScale, months: Int): CartesianLayerRangeProvider =
+    CartesianLayerRangeProvider.fixed(
+        minX = 0.0,
+        maxX = (months - 1).coerceAtLeast(0).toDouble(),
+        minY = scale.min.toDouble(),
+        maxY = scale.max.toDouble(),
+    )
+
+/** Amounts on a few whole steps, on hairlines that stay behind the data; no axis line. */
+@Composable
+private fun amountAxis(scale: AmountScale, currency: Currency) = VerticalAxis.rememberStart(
+    line = null,
+    label = axisLabel(),
+    valueFormatter = compactMoneyAxisFormatter(currency),
+    tick = null,
+    guideline = rememberAxisGuidelineComponent(
+        fill = Fill(MaterialTheme.colorScheme.outlineVariant.copy(alpha = GUIDELINE_ALPHA)),
+        shape = RectangleShape,
+    ),
+    itemPlacer = remember(scale) { VerticalAxis.ItemPlacer.step({ scale.step.toDouble() }) },
+)
+
+@Composable
+private fun monthsAxis(labels: List<String>) = HorizontalAxis.rememberBottom(
+    line = rememberAxisLineComponent(fill = Fill(MaterialTheme.colorScheme.outlineVariant)),
+    // No side padding: with a large text it made the axis skip every other month.
+    label = axisLabel(padding = Insets(vertical = 2.dp)),
+    valueFormatter = indexLabelFormatter(labels),
+    tick = null,
+    guideline = null,
+)
+
+/** Axis text in the app's own face: Vico's default is the phone's. */
+@Composable
+private fun axisLabel(padding: Insets = Insets(horizontal = 4.dp, vertical = 2.dp)) = rememberAxisLabelComponent(
+    style = MaterialTheme.typography.labelSmall.tabularNumbers()
+        .copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+    padding = padding,
+)
 
 /**
  * Adapts marker visibility events to a plain "selected x index" callback.
@@ -163,7 +221,10 @@ private fun markerIndexListener(
     }
 }
 
-/** The end-of-month balance as a line with a soft area fill; can go below zero. */
+/**
+ * The end-of-month balance as a line with a soft area fill; can go below zero. [valuesMinor] are
+ * the last months of [monthLabels]: a ledger younger than the axis starts where it starts.
+ */
 @Composable
 internal fun BalanceLineChart(
     valuesMinor: List<Long>,
@@ -173,11 +234,14 @@ internal fun BalanceLineChart(
     modifier: Modifier = Modifier,
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
-    LaunchedEffect(valuesMinor) {
+    LaunchedEffect(valuesMinor, monthLabels) {
         modelProducer.runTransaction {
-            lineModel { series(valuesMinor) }
+            lineModel {
+                series(x = valuesMinor.indices.map { monthLabels.size - valuesMinor.size + it }, y = valuesMinor)
+            }
         }
     }
+    val scale = remember(valuesMinor) { amountScale(valuesMinor, currency) }
     val lineColor = MaterialTheme.colorScheme.primary
     ProvideVicoTheme(rememberM3VicoTheme()) {
         MonthsChartHost(
@@ -198,16 +262,20 @@ internal fun BalanceLineChart(
                                     ),
                                 ),
                             ),
+                            // One month alone has no line to draw: it gets a point.
+                            pointProvider = if (valuesMinor.size == 1) {
+                                LineCartesianLayer.PointProvider.single(
+                                    LineCartesianLayer.Point(rememberShapeComponent(Fill(lineColor), CircleShape)),
+                                )
+                            } else {
+                                null
+                            },
                         ),
                     ),
+                    rangeProvider = remember(scale, monthLabels.size) { monthsRange(scale, monthLabels.size) },
                 ),
-                startAxis = VerticalAxis.rememberStart(
-                    valueFormatter = compactMoneyAxisFormatter(currency),
-                ),
-                bottomAxis = HorizontalAxis.rememberBottom(
-                    valueFormatter = indexLabelFormatter(monthLabels),
-                    guideline = null,
-                ),
+                startAxis = amountAxis(scale, currency),
+                bottomAxis = monthsAxis(monthLabels),
                 marker = moneyMarker(currency),
             ),
             modelProducer = modelProducer,
@@ -221,8 +289,9 @@ internal fun BalanceLineChart(
 }
 
 /**
- * The host the two month charts share. It opens on the last month, and it skips the
- * reveal animation, not the chart, when the reader has turned animations off.
+ * The host the two month charts share. Every month fits the width, with nothing to scroll or zoom:
+ * a chart of twelve months that showed eight said nothing of the other four. It skips the reveal
+ * animation, not the chart, when the reader has turned animations off.
  */
 @Composable
 private fun MonthsChartHost(
@@ -230,14 +299,20 @@ private fun MonthsChartHost(
     modelProducer: CartesianChartModelProducer,
     modifier: Modifier = Modifier,
 ) {
-    // The series ends on the current month: open there, not 12 months back.
-    val scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End)
+    val scrollState = rememberVicoScrollState(scrollEnabled = false)
+    val zoomState = rememberVicoZoomState(
+        zoomEnabled = false,
+        initialZoom = Zoom.Content,
+        minZoom = Zoom.Content,
+        maxZoom = Zoom.Content,
+    )
     if (rememberMotionEnabled()) {
         CartesianChartHost(
             chart = chart,
             modelProducer = modelProducer,
             modifier = modifier,
             scrollState = scrollState,
+            zoomState = zoomState,
         )
     } else {
         CartesianChartHost(
@@ -245,13 +320,14 @@ private fun MonthsChartHost(
             modelProducer = modelProducer,
             modifier = modifier,
             scrollState = scrollState,
+            zoomState = zoomState,
             initialAnimationSpec = null,
         )
     }
 }
 
 /**
- * Category donut drawn with a plain Canvas (ADR 29): rounded slices separated
+ * Category donut drawn with a plain Canvas (ADR 29): slices with straight ends, separated
  * by small gaps, a clockwise sweep-in on entry, the period total as a Compose
  * overlay in the hole, and slice taps that open the same drill-down as the
  * share rows below. Replaces the experimental Vico 3.x pie API; the geometry
@@ -333,18 +409,30 @@ internal fun CategoryDonut(
                         useCenter = false,
                         topLeft = topLeft,
                         size = arcSize,
-                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                        // Straight ends: a round one adds half the ring's thickness to each
+                        // side, which quadrupled a 1% slice and hid the gaps.
+                        style = Stroke(width = stroke, cap = StrokeCap.Butt),
                     )
                 }
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // Kept inside the hole at any text size.
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.width(DONUT_CENTER_WIDTH),
+        ) {
             Text(
                 text = centerAmount,
                 style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = DONUT_AMOUNT_MIN,
+                    maxFontSize = MaterialTheme.typography.titleLarge.fontSize,
+                ),
             )
             Text(
                 text = centerLabel,
+                textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -421,10 +509,19 @@ private val CHART_HEIGHT = 220.dp
 private val DONUT_HEIGHT = 240.dp
 private val DONUT_STROKE = 24.dp
 private val DONUT_TOUCH_SLACK = 8.dp
-private const val DONUT_GAP_DEGREES = 3f
+private val DONUT_CENTER_WIDTH = 152.dp
+private val DONUT_AMOUNT_MIN = 12.sp
+private const val DONUT_GAP_DEGREES = 1.5f
 private const val DONUT_REVEAL_MILLIS = 700
 private const val FULL_TURN_DEGREES = 360f
-private val COLUMN_THICKNESS = 16.dp
+
+// Sizes of the columns relative to each other: the zoom that fits the twelve months scales them all.
+private val COLUMN_THICKNESS = 10.dp
+private val COLUMN_GAP = 2.dp
+private val COLUMN_GROUP_GAP = 10.dp
+private val ColumnShape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+private const val EXPENSE_BAR_FADE = 0.15f
+private const val GUIDELINE_ALPHA = 0.7f
 private const val AREA_ALPHA = 0.30f
 private const val KILO_FRACTION_DIGITS = 1
 private const val KILO = 1000L

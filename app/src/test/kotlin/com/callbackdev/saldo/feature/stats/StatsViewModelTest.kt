@@ -230,7 +230,7 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun `account bars scale against the top spender`() = runTest {
+    fun `accounts are shares of what was spent, like the categories`() = runTest {
         val savings = checking.copy(id = 2L, name = "Savings")
         val viewModel = viewModel(
             accountTotals = listOf(
@@ -243,8 +243,8 @@ class StatsViewModelTest {
         viewModel.uiState.test {
             val state = loaded()
             assertEquals(listOf("Checking", "Savings"), state.accountSpends.map { it.account.name })
-            assertEquals(1f, state.accountSpends[0].fraction)
-            assertEquals(0.25f, state.accountSpends[1].fraction)
+            assertEquals(listOf(0.8f, 0.2f), state.accountSpends.map { it.fraction })
+            assertEquals(listOf(80, 20), state.accountSpends.map { it.percent })
             cancelAndIgnoreRemainingEvents()
         }
     }

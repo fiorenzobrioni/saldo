@@ -14,6 +14,21 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-24 - Movimenti e Statistiche riviste (2.4.23)
+
+**Fatto:** Fase 57, ADR 63. La review della Dashboard estesa alle altre due schermate principali. L'elenco è nella fase.
+
+- La ricerca guarda tutto il registro e non solo il mese in corso; chiudendola torna il periodo di prima.
+- I grafici dicono i numeri che hanno accanto: anello con le proporzioni vere, 12 mesi su 12, conti in quota sul totale, saldo dal primo mese registrato. Tolto il grafico delle sole spese, che era un doppione.
+
+**Decisioni:** l'asse degli importi si calcola in `amountScale` (passi di 1, 2 o 5 per una potenza di dieci) invece di lasciarlo a Vico, che con 12 mesi in vista metteva sei linee. Il grigio delle colonne delle spese è scelto con un verificatore dei contrasti: turchese e grigio medio accanto al verde delle entrate erano sotto la soglia. Con un solo mese registrato il saldo è un punto, perché una linea non c'è.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1354 test di cui 5 saltati. Aspetto guardato in Robolectric: chiaro e scuro, 360 e 393 dp, testo al 150%, ricerca aperta, saldo con un solo mese e sotto zero. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi 56 e 57; decidere se allineare le schermate secondarie.
+
+---
+
 ## 2026-12-24 - La Dashboard rivista (2.4.22)
 
 **Fatto:** Fase 56, ADR 62. Review della schermata principale e rifinitura: l'impianto non cambia, cambiano ordine, ripetizioni e allineamenti. L'elenco è nella fase.

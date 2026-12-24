@@ -342,8 +342,7 @@ I filtri attivi sono visibili come chip rimovibili. Il risultato mostra sempre i
 Grafici realizzati con **Vico** (Compose-native):
 
 - **spese per categoria**: grafico a torta/anello + lista ordinata con percentuali, per mese/anno/periodo custom
-- **trend mensile**: barre delle spese degli ultimi 12 mesi
-- **entrate vs uscite**: barre affiancate o cascata mensile
+- **entrate e spese**: barre affiancate, mese per mese, degli ultimi 12 mesi
 - **andamento saldo**: linea del saldo totale nel tempo (ricostruito dai movimenti)
 - **spese per account**
 - tap su una fetta/barra → drill-down alla lista dei movimenti corrispondenti (riusa il sistema di filtri)

@@ -73,6 +73,7 @@ import com.callbackdev.saldo.core.designsystem.component.SpeedDialFab
 import com.callbackdev.saldo.core.designsystem.component.SpeedDialScrim
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
+import com.callbackdev.saldo.core.designsystem.theme.saldoTopAppBarColors
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.feature.transactions.export.CsvExportSheet
@@ -133,9 +134,10 @@ fun TransactionsScreen(
     }
 
     val closeSearch = {
-        viewModel.setQuery("")
+        viewModel.closeSearch()
         isSearching = false
     }
+    LaunchedEffect(isSearching) { if (isSearching) viewModel.openSearch() }
     BackHandler(enabled = isSearching, onBack = closeSearch)
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -162,6 +164,7 @@ fun TransactionsScreen(
                 } else {
                     TopAppBar(
                         scrollBehavior = scrollBehavior,
+                        colors = saldoTopAppBarColors(),
                         title = { Text(stringResource(R.string.nav_transactions)) },
                         actions = {
                             if (uiState.hasAnyTransactions) {
@@ -553,7 +556,7 @@ private fun TransactionDayCard(
     onItemDuplicate: (TransactionListItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SaldoCard(modifier = modifier.fillMaxWidth()) {
+    SaldoCard(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
         SwipeableTransactionRows(
             items = items,
             onClick = onItemClick,

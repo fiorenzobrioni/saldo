@@ -314,7 +314,11 @@ private fun TransactionAvatar(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            // With a description the row never writes its category: the icon says
+            // it to who sees it, this to who listens.
+            contentDescription = item.category?.name?.takeIf {
+                isCategorized && item.transaction.description != null
+            },
             tint = tint,
             modifier = Modifier.size(22.dp),
         )

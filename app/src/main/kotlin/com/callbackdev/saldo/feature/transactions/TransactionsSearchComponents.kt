@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
+import com.callbackdev.saldo.core.designsystem.theme.saldoTopAppBarColors
 
 /** The ledger's app bar in search mode: a flat text field with back and clear. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,6 +39,7 @@ internal fun SearchTopBar(
     val focusRequester = remember { FocusRequester() }
     TopAppBar(
         modifier = modifier,
+        colors = saldoTopAppBarColors(),
         navigationIcon = {
             IconButton(onClick = onClose) {
                 Icon(

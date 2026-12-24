@@ -1,18 +1,21 @@
 package com.callbackdev.saldo.core.domain.usecase
 
 import com.callbackdev.saldo.core.domain.model.MonthlyNet
+import com.callbackdev.saldo.core.domain.rates.ExchangeRate
+import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Currency
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 
 class ObserveBalanceHistoryUseCaseTest {
 
@@ -99,6 +102,43 @@ class ObserveBalanceHistoryUseCaseTest {
         val history = useCase(eur, months("2025-08", 12)).first()
 
         assertEquals(expectedTotal, history.last().balance)
+    }
+
+    @Test
+    fun `the series starts with the first month recorded, not with the opening balance`() = runTest {
+        stub(
+            initial = "900.00",
+            changes = listOf(MonthlyNet(YearMonth.parse("2026-06"), BigDecimal("-100.00"))),
+        )
+
+        val history = useCase(eur, months("2025-08", 12)).first()
+
+        assertEquals(listOf("2026-06", "2026-07"), history.map { it.month.toString() })
+        assertEquals(listOf("800.00", "800.00"), history.map { it.balance.toPlainString() })
+    }
+
+    @Test
+    fun `without a movement there is no history`() = runTest {
+        stub(initial = "900.00", changes = emptyList())
+
+        assertEquals(emptyList<Any>(), useCase(eur, months("2025-08", 12)).first())
+    }
+
+    @Test
+    fun `a movement on a convertible foreign account starts the series too`() = runTest {
+        val usd = Currency.getInstance("USD")
+        stub(initial = "10.00", changes = listOf(MonthlyNet(YearMonth.parse("2026-07"), BigDecimal("1.00"))))
+        every { accountRepository.observeInitialBalanceTotal(usd) } returns flowOf(BigDecimal("4.00"))
+        every { transactionRepository.observeMonthlyNetChanges(usd) } returns
+            flowOf(listOf(MonthlyNet(YearMonth.parse("2026-05"), BigDecimal("2.00"))))
+        val rates = RateTable.of(listOf(ExchangeRate("USD", LocalDate.of(2026, 1, 2), BigDecimal("2"))))
+
+        val converted = useCase(eur, months("2026-01", 7), listOf(usd), rates).first()
+        assertEquals(listOf("13.00", "13.00", "14.00"), converted.map { it.balance.toPlainString() })
+
+        // Without a rate the account counts for nothing, its first month included.
+        val left = useCase(eur, months("2026-01", 7), listOf(usd)).first()
+        assertEquals(listOf("11.00"), left.map { it.balance.toPlainString() })
     }
 
     @Test
