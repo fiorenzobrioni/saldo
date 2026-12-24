@@ -3,9 +3,7 @@
 package com.callbackdev.saldo.feature.savings
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,7 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -48,17 +45,16 @@ import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.date.withLocaleDateCasing
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
 import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
 import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.ThresholdProgressBar
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
-import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
 import com.callbackdev.saldo.core.domain.model.SavingsGoalProgress
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -330,21 +326,12 @@ private fun GoalStatusLine(progress: SavingsGoalProgress, modifier: Modifier = M
 
 @Composable
 private fun GoalAvatar(colorKey: Int?, icon: String?, modifier: Modifier = Modifier) {
-    val color = CategoryVisuals.color(colorKey)
-    Box(
-        modifier = modifier
-            .size(40.dp)
-            .clip(AvatarShape)
-            .background(color),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = CategoryVisuals.icon(icon),
-            contentDescription = null,
-            tint = contentColorOn(color),
-            modifier = Modifier.size(20.dp),
-        )
-    }
+    EntityAvatar(
+        icon = CategoryVisuals.icon(icon),
+        color = CategoryVisuals.color(colorKey),
+        size = 40.dp,
+        modifier = modifier,
+    )
 }
 
 @Composable

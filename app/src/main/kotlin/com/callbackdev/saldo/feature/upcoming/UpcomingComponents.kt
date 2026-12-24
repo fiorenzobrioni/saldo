@@ -2,9 +2,7 @@
 
 package com.callbackdev.saldo.feature.upcoming
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,11 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,9 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,9 +40,10 @@ import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.common.money.MoneyInput
 import com.callbackdev.saldo.core.designsystem.component.AmountKeypadHost
 import com.callbackdev.saldo.core.designsystem.component.AmountTarget
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
 import com.callbackdev.saldo.core.designsystem.component.HeroAmountField
+import com.callbackdev.saldo.core.designsystem.component.NeutralAvatar
 import com.callbackdev.saldo.core.designsystem.component.SaldoBottomSheet
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
@@ -58,6 +52,7 @@ import com.callbackdev.saldo.core.domain.model.UpcomingOrigin
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.callbackdev.saldo.feature.transactions.dayLabel
 import com.callbackdev.saldo.feature.transactions.shortDayLabel
+import com.callbackdev.saldo.feature.transactions.uncategorizedIcon
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -138,27 +133,14 @@ private fun UpcomingAvatar(item: UpcomingItem, modifier: Modifier = Modifier) {
     val categoryColor = item.category?.color ?: item.rule?.color
     val hasVisual = (type == TransactionType.EXPENSE || type == TransactionType.INCOME) &&
         (item.category != null || item.rule != null)
-    val background: Color
-    val tint: Color
-    val icon: ImageVector
     if (hasVisual) {
-        tint = CategoryVisuals.color(categoryColor)
-        background = tint.copy(alpha = 0.16f)
-        icon = CategoryVisuals.icon(item.category?.icon ?: item.rule?.icon)
+        EntityAvatar(
+            icon = CategoryVisuals.icon(item.category?.icon ?: item.rule?.icon),
+            color = CategoryVisuals.color(categoryColor),
+            modifier = modifier,
+        )
     } else {
-        background = MaterialTheme.colorScheme.surfaceContainerHighest
-        tint = MaterialTheme.colorScheme.onSurfaceVariant
-        icon = when (type) {
-            TransactionType.TRANSFER -> Icons.Outlined.SwapHoriz
-            TransactionType.ADJUSTMENT -> Icons.Outlined.Tune
-            else -> Icons.Outlined.Category
-        }
-    }
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier.size(44.dp).clip(AvatarShape).background(background),
-    ) {
-        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        NeutralAvatar(icon = uncategorizedIcon(type), modifier = modifier)
     }
 }
 

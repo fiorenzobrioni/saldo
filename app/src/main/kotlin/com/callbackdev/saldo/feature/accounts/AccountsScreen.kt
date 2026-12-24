@@ -1,7 +1,6 @@
 package com.callbackdev.saldo.feature.accounts
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,6 +66,7 @@ import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.AsOfTodayAmount
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
 import com.callbackdev.saldo.core.designsystem.component.InfoBanner
 import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
 import com.callbackdev.saldo.core.designsystem.component.ReorderableListState
@@ -75,13 +75,11 @@ import com.callbackdev.saldo.core.designsystem.component.SaldoCardDefaults
 import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.rememberReorderableListState
 import com.callbackdev.saldo.core.designsystem.component.reorderableHandle
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.AccountVisuals
-import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
 import com.callbackdev.saldo.core.designsystem.visuals.labelRes
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
@@ -683,21 +681,11 @@ internal fun AccountAvatar(
     account: Account,
     modifier: Modifier = Modifier,
 ) {
-    val avatarColor = AccountVisuals.color(account.color)
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clip(AvatarShape)
-            .background(avatarColor),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = AccountVisuals.icon(account.icon),
-            contentDescription = null,
-            tint = contentColorOn(avatarColor),
-            modifier = Modifier.size(22.dp),
-        )
-    }
+    EntityAvatar(
+        icon = AccountVisuals.icon(account.icon),
+        color = AccountVisuals.color(account.color),
+        modifier = modifier,
+    )
 }
 
 @Composable

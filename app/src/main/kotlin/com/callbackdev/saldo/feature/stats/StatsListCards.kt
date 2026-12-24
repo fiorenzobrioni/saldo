@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,13 +25,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.AccountVisuals
@@ -113,16 +111,10 @@ internal fun CategorySharesCard(
             val avatarColor = CategoryVisuals.color(slice.category?.color)
             ShareRow(
                 avatar = {
-                    StatsAvatar(
-                        icon = { size ->
-                            Icon(
-                                imageVector = CategoryVisuals.icon(slice.category?.icon),
-                                contentDescription = null,
-                                tint = avatarColor,
-                                modifier = Modifier.size(size),
-                            )
-                        },
+                    EntityAvatar(
+                        icon = CategoryVisuals.icon(slice.category?.icon),
                         color = avatarColor,
+                        size = AVATAR_SIZE,
                     )
                 },
                 name = slice.category?.name
@@ -157,16 +149,10 @@ internal fun AccountSpendsCard(
             val avatarColor = AccountVisuals.color(spend.account.color)
             ShareRow(
                 avatar = {
-                    StatsAvatar(
-                        icon = { size ->
-                            Icon(
-                                imageVector = AccountVisuals.icon(spend.account.icon),
-                                contentDescription = null,
-                                tint = avatarColor,
-                                modifier = Modifier.size(size),
-                            )
-                        },
+                    EntityAvatar(
+                        icon = AccountVisuals.icon(spend.account.icon),
                         color = avatarColor,
+                        size = AVATAR_SIZE,
                     )
                 },
                 name = spend.account.name,
@@ -177,24 +163,6 @@ internal fun AccountSpendsCard(
                 onClick = onAccountClick?.let { { it(spend) } },
             )
         }
-    }
-}
-
-/** The entity's glyph on a tint of its own color, like a movement's row. */
-@Composable
-private fun StatsAvatar(
-    icon: @Composable (iconSize: Dp) -> Unit,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(AVATAR_SIZE)
-            .clip(AvatarShape)
-            .background(color.copy(alpha = AVATAR_GROUND_ALPHA)),
-    ) {
-        icon(AVATAR_ICON_SIZE)
     }
 }
 
@@ -287,8 +255,6 @@ private fun ShareBar(
 }
 
 private val AVATAR_SIZE = 40.dp
-private val AVATAR_ICON_SIZE = 20.dp
-private const val AVATAR_GROUND_ALPHA = 0.16f
 private val BAR_HEIGHT = 6.dp
 private val PERCENT_WIDTH = 38.sp
 

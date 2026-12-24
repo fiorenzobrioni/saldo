@@ -1,8 +1,6 @@
 package com.callbackdev.saldo.feature.budgets
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,16 +39,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
 import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
 import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.ThresholdProgressBar
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
-import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
 import com.callbackdev.saldo.core.designsystem.visuals.indicatorColor
 import com.callbackdev.saldo.core.designsystem.visuals.overallTitleRes
 import com.callbackdev.saldo.core.domain.model.Budget
@@ -343,21 +339,11 @@ private fun CategoryBudgetCard(
                 vertical = SaldoDimens.cardPaddingVertical,
             ),
         ) {
-            val avatarColor = CategoryVisuals.color(category.color)
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(AvatarShape)
-                    .background(avatarColor),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = CategoryVisuals.icon(category.icon),
-                    contentDescription = null,
-                    tint = contentColorOn(avatarColor),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            EntityAvatar(
+                icon = CategoryVisuals.icon(category.icon),
+                color = CategoryVisuals.color(category.color),
+                size = 40.dp,
+            )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(

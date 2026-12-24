@@ -1,7 +1,6 @@
 package com.callbackdev.saldo.feature.categories
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +41,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -54,16 +52,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
 import com.callbackdev.saldo.core.designsystem.component.LoadingState
 import com.callbackdev.saldo.core.designsystem.component.ReorderableListState
 import com.callbackdev.saldo.core.designsystem.component.SaldoCardDefaults
 import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.rememberReorderableListState
 import com.callbackdev.saldo.core.designsystem.component.reorderableHandle
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
-import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import kotlinx.coroutines.flow.first
@@ -279,21 +276,12 @@ internal fun CategoryAvatar(
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
 ) {
-    val avatarColor = CategoryVisuals.color(category.color)
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(AvatarShape)
-            .background(avatarColor),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = CategoryVisuals.icon(category.icon),
-            contentDescription = null,
-            tint = contentColorOn(avatarColor),
-            modifier = Modifier.size(size * 0.5f),
-        )
-    }
+    EntityAvatar(
+        icon = CategoryVisuals.icon(category.icon),
+        color = CategoryVisuals.color(category.color),
+        size = size,
+        modifier = modifier,
+    )
 }
 
 @Composable

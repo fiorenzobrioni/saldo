@@ -1,8 +1,6 @@
 package com.callbackdev.saldo.feature.tags
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,7 +38,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalResources
@@ -54,14 +51,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
+import com.callbackdev.saldo.core.designsystem.component.InitialsAvatar
 import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
 import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
-import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
 
 /**
  * Tag management (Phase 16): one row per tag with how many movements carry it,
@@ -330,21 +326,12 @@ internal fun movementCountLabel(count: Int): String =
  */
 @Composable
 internal fun TagAvatar(name: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    val color = CategoryVisuals.color(tagColorKey(name))
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(size)
-            .clip(AvatarShape)
-            .background(color),
-    ) {
-        Text(
-            text = tagInitials(name),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = contentColorOn(color),
-        )
-    }
+    InitialsAvatar(
+        initials = tagInitials(name),
+        color = CategoryVisuals.color(tagColorKey(name)),
+        size = size,
+        modifier = modifier,
+    )
 }
 
 /** Up to two initials, from the first two words of the name. */

@@ -9,7 +9,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,19 +60,18 @@ import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.designsystem.component.AmountKeypadHost
 import com.callbackdev.saldo.core.designsystem.component.AmountTarget
 import com.callbackdev.saldo.core.designsystem.component.EditorSaveButton
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
 import com.callbackdev.saldo.core.designsystem.component.HeroAmountField
 import com.callbackdev.saldo.core.designsystem.component.SaldoBottomSheet
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
-import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.feature.transactions.AccountPickerSheet
 import com.callbackdev.saldo.feature.transactions.CategoryPickerSheet
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * The sheet a card or the Quick Settings tile opens: the chosen category at the top, the amount in the
@@ -277,22 +275,15 @@ private fun QuickEntryHeader(
     onPickCategory: () -> Unit,
     onPickAccount: () -> Unit,
 ) {
-    val color = CategoryVisuals.color(category?.color)
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier.size(AvatarSize).clip(AvatarShape).background(color),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = CategoryVisuals.icon(category?.icon),
-                contentDescription = null,
-                tint = contentColorOn(color),
-                modifier = Modifier.size(AvatarGlyphSize),
-            )
-        }
+        EntityAvatar(
+            icon = CategoryVisuals.icon(category?.icon),
+            color = CategoryVisuals.color(category?.color),
+            size = AvatarSize,
+        )
         Spacer(Modifier.width(12.dp))
         Column {
             Text(
@@ -417,6 +408,5 @@ private val QuickEntryUiState.step: QuickEntryStep
     }
 
 private val AvatarSize = 44.dp
-private val AvatarGlyphSize = 24.dp
 private const val ConfirmationScaleIn = 0.92f
 private const val ConfirmationMillis = 700L

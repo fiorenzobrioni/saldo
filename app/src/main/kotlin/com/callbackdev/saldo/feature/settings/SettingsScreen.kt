@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -69,12 +70,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -634,6 +635,10 @@ private fun FontSelector(
     modifier: Modifier = Modifier,
 ) {
     val options = AppFont.entries
+    // Grows with the phone's text size up to what a third of a narrow screen holds.
+    val labelSize = with(LocalDensity.current) {
+        MaterialTheme.typography.labelLarge.fontSize.toDp().coerceAtMost(FontLabelMax).toSp()
+    }
     SingleChoiceSegmentedButtonRow(
         modifier = modifier
             .fillMaxWidth()
@@ -644,17 +649,26 @@ private fun FontSelector(
                 selected = selected == font,
                 onClick = { onSelected(font) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                // No check mark and little side padding: on a narrow screen their room is
+                // what "Google Sans" needs, and the fill already says which one it is.
+                icon = {},
+                contentPadding = PaddingValues(horizontal = 4.dp),
             ) {
                 Text(
                     text = fontLabel(font),
                     fontFamily = fontFamilyOf(font),
+                    fontSize = labelSize,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
     }
 }
+
+/** The largest a typeface's name gets in its button: "Google Sans" in a third of a 360 dp screen. */
+private val FontLabelMax = 15.dp
+
 private const val ECB_RATES_URL =
     "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"
 

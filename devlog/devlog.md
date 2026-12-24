@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-24 - Icone su fondo tenue in tutta l'app (2.4.25)
+
+**Fatto:** Fase 59, ADR 65. Icone di conti, categorie, budget, obiettivi e regole con un componente solo, su fondo tenue; iniziali di persone e tag allo stesso modo. Corretto «Google Sans» troncato nella scelta del carattere.
+
+**Decisioni:** il contrasto si calcola invece di scegliere a mano un secondo colore per ogni voce della tavolozza: `readableInk` sposta il colore scelto dall'utente del minimo che basta, e un colore che si legge già resta com'è. La scelta del carattere perde il segno di spunta, come la scelta Spesa o Entrata nell'editor: il fondo pieno dice già quale è selezionato.
+
+**Problemi:** visto guardando il testo al 150% e non corretto qui: «Sistema» si spezza nella scelta del tema («Bug conosciuti»).
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1356 test di cui 5 saltati. Aspetto guardato in Robolectric a 360 dp, chiaro e scuro. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi da 56 a 59.
+
+---
+
 ## 2026-12-24 - Impostazioni e schermate secondarie allineate (2.4.24)
 
 **Fatto:** Fase 58, ADR 64. Barra in alto, sfondo, angoli e margini delle card uguali in tutta l'app. Nessun cambio di comportamento.

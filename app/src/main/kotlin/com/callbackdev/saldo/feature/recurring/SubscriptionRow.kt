@@ -5,10 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.date.withLocaleDateCasing
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.domain.model.RecurrenceFrequency
@@ -32,7 +30,6 @@ import com.callbackdev.saldo.core.domain.model.TransactionType
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private const val AVATAR_TINT_ALPHA = 0.16f
 
 /**
  * A single recurring-rule row: tinted avatar, name (with an imminent-charge
@@ -49,25 +46,11 @@ internal fun SubscriptionRowContent(
     modifier: Modifier = Modifier,
 ) {
     val rule = item.rule
-    val color = CategoryVisuals.color(rule.color)
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(AvatarShape)
-                .background(color.copy(alpha = AVATAR_TINT_ALPHA)),
-            contentAlignment = Alignment.Center,
-        ) {
-            androidx.compose.material3.Icon(
-                imageVector = CategoryVisuals.icon(rule.icon),
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(22.dp),
-            )
-        }
+        EntityAvatar(icon = CategoryVisuals.icon(rule.icon), color = CategoryVisuals.color(rule.color))
         Column(
             modifier = Modifier
                 .weight(1f)
