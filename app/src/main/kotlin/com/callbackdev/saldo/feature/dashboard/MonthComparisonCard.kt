@@ -1,22 +1,15 @@
 package com.callbackdev.saldo.feature.dashboard
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -32,137 +25,112 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.common.date.withLocaleDateCasing
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
-import com.callbackdev.saldo.core.designsystem.component.SaldoCard
 import com.callbackdev.saldo.core.designsystem.component.rememberMotionEnabled
-import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Currency
 
 /**
- * Monthly comparison card: the previous month's day-by-day net balance change
- * overlaid with the current month's, both leaving zero on day one (see
- * [MonthComparisonSeries] for why deltas, not raw balances). The current month
- * is the primary line and stops at today with a dot; the previous month runs
- * muted underneath to the end of its own month. No forecast tail on purpose:
- * the hero sparkline above already estimates the month's end, this card
- * compares facts with facts.
- *
- * The footer carries the reference figures as label/amount rows (never a
- * wrapping sentence): the net change since the month started (the value the
- * current line ends on, so the chart's reading is spelled out), what had been
- * spent by this day last month, and the signed spend difference against it.
- * A header chevron collapses legend and footer down to the bare chart, like
- * the balance card's breakdown; the choice is persisted, so [expanded] and
- * [onToggleExpanded] round-trip through the ViewModel to DataStore. Without a
- * chart to fall back on the footer stays, or the card would collapse to its
- * title alone. Tap opens the statistics tab.
+ * Monthly comparison card: how much more or less has been spent than by the same day last month,
+ * said in a sentence, and the two months' spending day by day under it. The current month is the
+ * primary line and stops at today with a dot; the previous one runs muted to the end of its own
+ * month. The key under the chart carries the two figures the sentence comes from. No forecast on
+ * purpose: this card compares facts with facts. The figures are the cash spend of the month's
+ * card. Tap opens the statistics tab.
  */
-@Suppress("LongParameterList") // One argument per card ingredient, all owned by the ViewModel.
 @Composable
 internal fun MonthComparisonCard(
     comparison: MonthComparisonSeries?,
     previousSpend: BigDecimal,
-    delta: BigDecimal?,
+    delta: BigDecimal,
+    today: LocalDate,
     currency: Currency,
-    expanded: Boolean,
-    onToggleExpanded: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val chartSeries = comparison?.takeIf { it.previous.isNotEmpty() && it.current.isNotEmpty() }
-    SaldoCard(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = SaldoDimens.cardPadding,
-                vertical = SaldoDimens.cardPaddingVertical,
-            ),
-        ) {
-            DashboardCardHeader(
-                icon = Icons.Outlined.SsidChart,
-                title = stringResource(R.string.dashboard_month_comparison_title),
-                trailingContent = if (chartSeries != null) {
-                    {
-                        DashboardExpandChevron(
-                            expanded = expanded,
-                            onToggle = onToggleExpanded,
-                            collapseRes = R.string.dashboard_comparison_collapse,
-                            expandRes = R.string.dashboard_comparison_expand,
-                        )
-                    }
-                } else {
-                    null
-                },
+    val approx = if (comparison?.includesConverted == true) "≈ " else ""
+    DashboardCard(onClick = onClick, modifier = modifier) {
+        DashboardCardHeader(
+            icon = Icons.Outlined.SsidChart,
+            title = stringResource(R.string.dashboard_month_comparison_title),
+        )
+        Spacer(Modifier.height(HEADLINE_TOP_GAP))
+        Text(
+            text = comparisonHeadline(delta, approx, currency),
+            style = MaterialTheme.typography.titleMedium.tabularNumbers(),
+        )
+        if (comparison != null) {
+            Spacer(Modifier.height(CHART_TOP_GAP))
+            MonthComparisonChart(
+                comparison = comparison,
+                currency = currency,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(CHART_HEIGHT),
             )
-            if (chartSeries != null) {
-                Spacer(Modifier.height(CHART_TOP_GAP))
-                MonthComparisonChart(
-                    comparison = chartSeries,
-                    currency = currency,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(CHART_HEIGHT),
-                )
-            }
-            AnimatedVisibility(
-                visible = expanded || chartSeries == null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    if (chartSeries != null) {
-                        Spacer(Modifier.height(LEGEND_TOP_GAP))
-                        ComparisonLegend()
-                    }
-                    Spacer(Modifier.height(FOOTER_TOP_GAP))
-                    // The chart's own reading, first: the net change this
-                    // month so far, i.e. exactly where the current line ends.
-                    comparison?.current?.lastOrNull()?.let { currentChange ->
-                        ComparisonStatRow(
-                            label = stringResource(R.string.dashboard_comparison_caption),
-                            value = MoneyFormatter.formatSigned(currentChange, currency),
-                        )
-                        Spacer(Modifier.height(FOOTER_ROW_GAP))
-                    }
-                    ComparisonStatRow(
-                        label = stringResource(R.string.dashboard_comparison_spent_last_month),
-                        value = MoneyFormatter.format(previousSpend, currency),
-                    )
-                    delta?.let {
-                        Spacer(Modifier.height(FOOTER_ROW_GAP))
-                        ComparisonStatRow(
-                            label = stringResource(R.string.dashboard_comparison_delta_label),
-                            value = MoneyFormatter.formatSigned(it, currency),
-                        )
-                    }
-                }
-            }
+        }
+        Spacer(Modifier.height(LEGEND_TOP_GAP))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            LegendEntry(
+                color = MaterialTheme.colorScheme.primary,
+                label = stringResource(R.string.dashboard_comparison_this_month),
+                amount = approx + MoneyFormatter.format(previousSpend.add(delta), currency),
+                modifier = Modifier.weight(1f),
+            )
+            LegendEntry(
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = PREVIOUS_ALPHA),
+                label = stringResource(
+                    R.string.dashboard_comparison_previous_month,
+                    // A 31st has no twin in a 30-day month: minusMonths clamps, like the query.
+                    shortDayLabel(today.minusMonths(1)),
+                ),
+                amount = approx + MoneyFormatter.format(previousSpend, currency),
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
 
+@Composable
+private fun comparisonHeadline(delta: BigDecimal, approx: String, currency: Currency): String {
+    val amount = approx + MoneyFormatter.format(delta.abs(), currency)
+    return when {
+        delta.signum() < 0 -> stringResource(R.string.dashboard_comparison_less, amount)
+        delta.signum() > 0 -> stringResource(R.string.dashboard_comparison_more, amount)
+        else -> stringResource(R.string.dashboard_comparison_same)
+    }
+}
+
+/** A day and its month, short, in the locale's own order and casing ("24 ago"). */
+@Composable
+private fun shortDayLabel(date: LocalDate): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(date, locale) {
+        val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
+        date.format(DateTimeFormatter.ofPattern(pattern, locale)).withLocaleDateCasing(locale)
+    }
+}
+
 /**
- * The overlay chart: both series share one normalized vertical scale and one
- * horizontal day scale (the longer month sets the width), so day N of one
- * month sits exactly above day N of the other. A leading zero point anchors
- * both lines to the month's start. When the plotted range straddles zero a
- * dotted baseline marks it, like the hero sparkline. Geometry is purely
- * presentational; the canvas is mute for TalkBack and the whole drawing
- * carries one description with formatted amounts.
+ * The overlay chart: both lines share one vertical scale and one horizontal day scale (the longer
+ * month sets the width), so day N of one month sits exactly above day N of the other, and both
+ * leave from nothing spent. Geometry is purely presentational; the canvas is mute for TalkBack
+ * and the whole drawing carries one description with formatted amounts.
  */
 @Composable
 private fun MonthComparisonChart(
@@ -172,9 +140,8 @@ private fun MonthComparisonChart(
 ) {
     val currentColor = MaterialTheme.colorScheme.primary
     val previousColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = PREVIOUS_ALPHA)
-    val zeroLineColor = MaterialTheme.colorScheme.outlineVariant
 
-    // "By this day last month" for TalkBack: the previous month's change at
+    // "By this day last month" for TalkBack: the previous month's spend at
     // today's day, clamped to its own length (a 31st has no twin in a 30-day
     // month).
     val previousAtToday = comparison.previous[
@@ -182,8 +149,8 @@ private fun MonthComparisonChart(
     ]
     val description = stringResource(
         R.string.dashboard_comparison_a11y,
-        MoneyFormatter.formatSigned(comparison.current.last(), currency),
-        MoneyFormatter.formatSigned(previousAtToday, currency),
+        MoneyFormatter.format(comparison.current.last(), currency),
+        MoneyFormatter.format(previousAtToday, currency),
     )
 
     // Both series prefixed with the zero they leave from, projected together
@@ -191,16 +158,11 @@ private fun MonthComparisonChart(
     val geometry = remember(comparison) {
         val previous = listOf(0f) + comparison.previous.map { it.toFloat() }
         val current = listOf(0f) + comparison.current.map { it.toFloat() }
-        val values = previous + current
-        val min = values.min()
-        val max = values.max()
-        val span = max - min
-        fun normalize(series: List<Float>): List<Float> =
-            series.map { if (span == 0f) MIDLINE else (it - min) / span }
+        val max = (previous + current).max()
+        fun normalize(series: List<Float>): List<Float> = series.map { if (max == 0f) 0f else it / max }
         ComparisonGeometry(
             previous = normalize(previous),
             current = normalize(current),
-            zeroFraction = zeroLineFraction(min, max),
             // The longer month sets the horizontal day scale.
             daySteps = maxOf(previous.size, current.size) - 1,
         )
@@ -226,21 +188,7 @@ private fun MonthComparisonChart(
             Offset(x = inset + step * index, y = inset + height * (1f - fraction))
         }
 
-        val zeroY = geometry.zeroFraction?.let { inset + height * (1f - it) }
-
         clipRect(right = size.width * reveal.value) {
-            if (zeroY != null) {
-                drawLine(
-                    color = zeroLineColor,
-                    start = Offset(inset, zeroY),
-                    end = Offset(inset + width, zeroY),
-                    strokeWidth = ZERO_STROKE.dp.toPx(),
-                    cap = StrokeCap.Round,
-                    pathEffect = PathEffect.dashPathEffect(
-                        floatArrayOf(ZERO_DOT_ON.dp.toPx(), ZERO_DOT_OFF.dp.toPx()),
-                    ),
-                )
-            }
             // Previous month first, so the current line always covers it.
             if (geometry.previous.size > 1) {
                 val previousPoints = points(geometry.previous)
@@ -273,90 +221,43 @@ private fun MonthComparisonChart(
 private data class ComparisonGeometry(
     val previous: List<Float>,
     val current: List<Float>,
-    val zeroFraction: Float?,
     val daySteps: Int,
 )
 
-/**
- * Color-key legend under the chart: the two series keys and nothing else.
- * What the lines plot is said by the "change since month start" footer row,
- * which carries the current line's own end value - a caption sharing this row
- * read as a third, unmarked legend entry.
- */
+/** One line's key: its color and name, and under them what had been spent by the day compared. */
 @Composable
-private fun ComparisonLegend(modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(LEGEND_ENTRY_GAP),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        LegendEntry(
-            color = MaterialTheme.colorScheme.primary,
-            label = stringResource(R.string.dashboard_comparison_this_month),
-        )
-        LegendEntry(
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = PREVIOUS_ALPHA),
-            label = stringResource(R.string.dashboard_comparison_previous_month),
-        )
-    }
-}
-
-@Composable
-private fun LegendEntry(color: Color, label: String, modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(LEGEND_DOT_GAP),
-        modifier = modifier,
-    ) {
-        Spacer(
-            Modifier
-                .size(LEGEND_DOT_SIZE)
-                .clip(CircleShape)
-                .background(color),
-        )
+private fun LegendEntry(color: Color, label: String, amount: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(
+                Modifier
+                    .size(LEGEND_DOT_SIZE)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+            Spacer(Modifier.width(LEGEND_DOT_GAP))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = amount,
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
-        )
-    }
-}
-
-/**
- * One reference row of the card's footer: muted label taking the leftover
- * width, tabular amount pushed to the row's end (the same idiom as the
- * Today/month stat lines), so the figure never wraps to its own line.
- */
-@Composable
-private fun ComparisonStatRow(label: String, value: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(FOOTER_VALUE_GAP))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall.tabularNumbers(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 private val CHART_HEIGHT = 64.dp
 private val CHART_TOP_GAP = 10.dp
-private val LEGEND_TOP_GAP = 4.dp
-private val FOOTER_TOP_GAP = 8.dp
-private val FOOTER_ROW_GAP = 2.dp
-private val FOOTER_VALUE_GAP = 6.dp
-private val LEGEND_ENTRY_GAP = 12.dp
+private val HEADLINE_TOP_GAP = 4.dp
+private val LEGEND_TOP_GAP = 6.dp
 private val LEGEND_DOT_GAP = 4.dp
 private val LEGEND_DOT_SIZE = 8.dp
 
@@ -365,8 +266,4 @@ private const val PREVIOUS_STROKE = 1.5f
 private const val CURRENT_STROKE = 2
 private const val DOT_RADIUS = 3
 private const val INSET = 4
-private const val MIDLINE = 0.5f
 private const val REVEAL_MILLIS = 600
-private const val ZERO_STROKE = 1
-private const val ZERO_DOT_ON = 1
-private const val ZERO_DOT_OFF = 3

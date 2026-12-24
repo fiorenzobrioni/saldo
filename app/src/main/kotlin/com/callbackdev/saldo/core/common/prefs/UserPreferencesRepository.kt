@@ -26,7 +26,6 @@ import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.FIRST_DAY_OF_W
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.LAST_BACKUP_AT_EPOCH_MILLI
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.LAST_RATE_SYNC_ATTEMPT_EPOCH_MILLI
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.LAST_USED_ACCOUNT_ID
-import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.MONTH_COMPARISON_EXPANDED
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.NOTIFIED_STATEMENTS
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.ONBOARDING_COMPLETED
 import com.callbackdev.saldo.core.common.prefs.UserPreferenceKeys.PRIMARY_CURRENCY_CODE
@@ -435,33 +434,20 @@ class UserPreferencesRepository @Inject constructor(
         dataStore.edit { preferences -> preferences[DASHBOARD_SHOW_MONTH_COMPARISON] = shown }
     }
 
-    /**
-     * Whether the month-comparison card shows its legend and reference rows or
-     * just the chart. Toggled by the card's own chevron and persisted (unlike
-     * the balance and safe-to-spend expansions): collapsing the card is a
-     * layout choice, and redoing it on every app open would defeat it.
-     */
-    val monthComparisonExpanded: Flow<Boolean> = dataStore.data
-        .map { preferences -> preferences[MONTH_COMPARISON_EXPANDED] ?: true }
-        .distinctUntilChanged()
-
-    suspend fun setMonthComparisonExpanded(expanded: Boolean) {
-        dataStore.edit { preferences -> preferences[MONTH_COMPARISON_EXPANDED] = expanded }
-    }
-
     suspend fun setShowRecapTeaser(shown: Boolean) {
         dataStore.edit { preferences -> preferences[DASHBOARD_SHOW_RECAP_TEASER] = shown }
     }
 
     /**
      * Whether the Total-balance card opens with its per-account breakdown
-     * already expanded. On by default (a fresh install shows the accounts). This
+     * already expanded. Off by default: the first screen answers how much there
+     * is and how today is going, and the accounts are one touch away. This
      * is only the starting state each time the app opens: the in-session
      * open/close toggle lives in the dashboard ViewModel, so it survives
      * scrolling and navigation and falls back to this default on a fresh launch.
      */
     val balanceAccountsExpandedByDefault: Flow<Boolean> = dataStore.data.map { preferences ->
-        preferences[BALANCE_ACCOUNTS_EXPANDED_DEFAULT] ?: true
+        preferences[BALANCE_ACCOUNTS_EXPANDED_DEFAULT] ?: false
     }.distinctUntilChanged()
 
     suspend fun setBalanceAccountsExpandedByDefault(expanded: Boolean) {

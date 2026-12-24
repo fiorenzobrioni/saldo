@@ -69,8 +69,8 @@ fun SkeletonBlock(
 }
 
 /**
- * Loading placeholder for the dashboard: the hero balance card, the two period
- * cards, a wide summary card and a few recent rows, matching the real screen's
+ * Loading placeholder for the dashboard: the hero balance card, the
+ * safe-to-spend card, the two period cards and a few recent rows, matching the real screen's
  * rhythm (the title lives in the pinned top bar, so no line for it here).
  */
 @Composable
@@ -84,14 +84,13 @@ fun DashboardSkeleton(modifier: Modifier = Modifier) {
         // real dashboard's, or the layout jumps when data arrives.
         verticalArrangement = Arrangement.spacedBy(SaldoDimens.cardSpacing),
     ) {
-        // Matches the hero balance card: header, amount, sparkline + caption
-        // and a couple of breakdown rows.
-        SkeletonBlock(color, Modifier.fillMaxWidth().height(224.dp), shape = CardShape)
+        // Matches the hero balance card: header, amount, sparkline + caption.
+        SkeletonBlock(color, Modifier.fillMaxWidth().height(176.dp), shape = CardShape)
+        SkeletonBlock(color, Modifier.fillMaxWidth().height(108.dp), shape = CardShape)
         Row(horizontalArrangement = Arrangement.spacedBy(SaldoDimens.cardSpacing)) {
-            SkeletonBlock(color, Modifier.weight(1f).height(96.dp), shape = CardShape)
-            SkeletonBlock(color, Modifier.weight(1f).height(96.dp), shape = CardShape)
+            SkeletonBlock(color, Modifier.weight(1f).height(124.dp), shape = CardShape)
+            SkeletonBlock(color, Modifier.weight(1f).height(124.dp), shape = CardShape)
         }
-        SkeletonBlock(color, Modifier.fillMaxWidth().height(80.dp), shape = CardShape)
         SkeletonBlock(color, Modifier.padding(start = 4.dp).width(140.dp).height(20.dp))
         repeat(RECENT_ROWS) { SkeletonRow(color) }
     }

@@ -1,7 +1,6 @@
 package com.callbackdev.saldo.feature.dashboard
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.ButtonDefaults
@@ -23,14 +21,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
@@ -102,17 +99,11 @@ internal fun SafeToSpendCard(
                     MaterialTheme.colorScheme.primary
                 },
                 trailingContent = {
-                    val rotation by animateFloatAsState(
-                        targetValue = if (expanded) CHEVRON_EXPANDED_DEGREES else 0f,
-                        label = "stsChevron",
-                    )
-                    Icon(
-                        imageVector = Icons.Outlined.ExpandMore,
-                        contentDescription = stringResource(
-                            if (expanded) R.string.dashboard_sts_collapse else R.string.dashboard_sts_expand,
-                        ),
-                        tint = contentColor,
-                        modifier = Modifier.rotate(rotation),
+                    DashboardExpandChevron(
+                        expanded = expanded,
+                        collapseRes = R.string.dashboard_sts_collapse,
+                        expandRes = R.string.dashboard_sts_expand,
+                        tint = if (over) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
             )
@@ -341,125 +332,117 @@ private fun SafeToSpendOverContent(
  * remaining amount and bar, then the category budgets closest to their cap.
  * With no budgets in the primary currency it shows an invitation to create
  * one, mirroring the recurring card; the whole card navigates to the budgets
- * screen.
+ * screen. While the safe-to-spend card is on the page it already carries what is
+ * left as its own line, so [showsRemaining] is off and the overall budget reads
+ * like the ones under it: what was spent, the percentage, the bar.
  */
 @Composable
 internal fun BudgetCard(
     budgets: List<BudgetProgress>,
     today: LocalDate,
+    showsRemaining: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val overall = budgets.firstOrNull { it.budget.isOverall }
     val categories = budgets.filterNot { it.budget.isOverall }.take(CATEGORY_PREVIEW_COUNT)
-    SaldoCard(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = SaldoDimens.cardPaddingLarge,
-                vertical = SaldoDimens.cardPaddingVertical,
-            ),
-        ) {
-            DashboardCardHeader(
-                icon = Icons.Outlined.Savings,
-                title = stringResource(R.string.dashboard_budget_title),
+    DashboardCard(onClick = onClick, modifier = modifier) {
+        DashboardCardHeader(
+            icon = Icons.Outlined.Savings,
+            title = stringResource(R.string.dashboard_budget_title),
+        )
+        if (budgets.isEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.dashboard_budget_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (budgets.isEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.dashboard_budget_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        }
+        if (overall != null) {
+            Spacer(Modifier.height(12.dp))
+            if (showsRemaining) {
+                RemainingHeadline(overall)
+                Spacer(Modifier.height(8.dp))
             }
-            if (overall != null) {
-                Spacer(Modifier.height(12.dp))
-                OverallBudgetSummary(overall, today)
-            }
-            categories.forEach { progress ->
-                Spacer(Modifier.height(12.dp))
-                CategoryBudgetLine(progress, today)
-            }
+            OverallBudgetLine(overall, today)
+        }
+        categories.forEach { progress ->
+            Spacer(Modifier.height(12.dp))
+            CategoryBudgetLine(progress, today)
         }
     }
 }
 
+/** What is left of the overall budget, or by how much it is past, as the card's figure. */
 @Composable
-private fun OverallBudgetSummary(progress: BudgetProgress, today: LocalDate, modifier: Modifier = Modifier) {
+private fun RemainingHeadline(progress: BudgetProgress, modifier: Modifier = Modifier) {
     val currency = progress.budget.currency
     val remaining = progress.remaining
-    Column(modifier = modifier.fillMaxWidth()) {
-        if (progress.level == BudgetLevel.OVER) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.ErrorOutline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = stringResource(
-                        R.string.budgets_overspent_by,
-                        MoneyFormatter.format(remaining.abs(), currency),
-                    ),
-                    style = MaterialTheme.typography.titleLarge.tabularNumbers(),
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = COMPACT_MONEY_MIN, maxFontSize = COMPACT_MONEY_MAX),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        } else {
-            Text(
-                text = stringResource(
-                    R.string.budgets_remaining,
-                    MoneyFormatter.format(remaining, currency),
-                ),
-                style = MaterialTheme.typography.titleLarge.tabularNumbers(),
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = COMPACT_MONEY_MIN, maxFontSize = COMPACT_MONEY_MAX),
-                modifier = Modifier.fillMaxWidth(),
+    val over = progress.level == BudgetLevel.OVER
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
+        if (over) {
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(20.dp),
             )
+            Spacer(Modifier.width(6.dp))
         }
-        Spacer(Modifier.height(8.dp))
-        ThresholdProgressBar(
-            fraction = progress.fraction,
-            color = progress.level.indicatorColor(),
-            modifier = Modifier.fillMaxWidth(),
+        Text(
+            text = stringResource(
+                if (over) R.string.budgets_overspent_by else R.string.budgets_remaining,
+                MoneyFormatter.format(if (over) remaining.abs() else remaining, currency),
+            ),
+            style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+            fontWeight = FontWeight.SemiBold,
+            color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = COMPACT_MONEY_MIN, maxFontSize = COMPACT_MONEY_MAX),
+            modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.height(6.dp))
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(
-                    R.string.budgets_spent_of,
-                    // "≈" when the spend carries converted foreign movements (ADR 40).
-                    (if (progress.includesConvertedSpend) "≈ " else "") +
-                        MoneyFormatter.format(progress.spent, currency),
-                    MoneyFormatter.format(progress.limit, currency),
-                ),
-                style = MaterialTheme.typography.bodySmall.tabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            PercentLabel(progress)
-        }
-        PeriodLine(progress, today)
     }
+}
+
+/** The overall budget as a line like the categories' own, with a thicker bar. */
+@Composable
+private fun OverallBudgetLine(progress: BudgetProgress, today: LocalDate, modifier: Modifier = Modifier) {
+    val currency = progress.budget.currency
+    BudgetLine(
+        label = stringResource(
+            R.string.budgets_spent_of,
+            // "≈" when the spend carries converted foreign movements (ADR 40).
+            (if (progress.includesConvertedSpend) "≈ " else "") +
+                MoneyFormatter.format(progress.spent, currency),
+            MoneyFormatter.format(progress.limit, currency),
+        ),
+        barHeight = 8.dp,
+        progress = progress,
+        today = today,
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun CategoryBudgetLine(progress: BudgetProgress, today: LocalDate, modifier: Modifier = Modifier) {
     val category = progress.category ?: return
+    BudgetLine(label = category.name, barHeight = 6.dp, progress = progress, today = today, modifier = modifier)
+}
+
+@Composable
+private fun BudgetLine(
+    label: String,
+    barHeight: Dp,
+    progress: BudgetProgress,
+    today: LocalDate,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = category.name,
-                style = MaterialTheme.typography.bodyMedium,
+                text = label,
+                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
                 modifier = Modifier.weight(1f),
             )
             PercentLabel(progress)
@@ -468,7 +451,7 @@ private fun CategoryBudgetLine(progress: BudgetProgress, today: LocalDate, modif
         ThresholdProgressBar(
             fraction = progress.fraction,
             color = progress.level.indicatorColor(),
-            height = 6.dp,
+            height = barHeight,
             modifier = Modifier.fillMaxWidth(),
         )
         PeriodLine(progress, today)
@@ -511,6 +494,5 @@ private fun PercentLabel(progress: BudgetProgress, modifier: Modifier = Modifier
 
 private const val CATEGORY_PREVIEW_COUNT = 3
 private const val PERCENT = 100
-private const val CHEVRON_EXPANDED_DEGREES = 180f
 private const val DIVIDER_ALPHA = 0.25f
 private const val LABEL_ALPHA = 0.75f

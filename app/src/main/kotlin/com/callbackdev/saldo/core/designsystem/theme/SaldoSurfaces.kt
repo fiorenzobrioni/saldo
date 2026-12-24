@@ -1,7 +1,10 @@
 package com.callbackdev.saldo.core.designsystem.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -54,6 +57,18 @@ internal val LocalSaldoSurfaces = staticCompositionLocalOf {
         cardBorder = Color.Unspecified,
     )
 }
+
+/**
+ * A top bar that is one with the page until something scrolls under it: the canvas at rest, the
+ * raised container afterwards. Material's own resting colour is the base surface, which in the
+ * light theme draws a band above the canvas.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun saldoTopAppBarColors(): TopAppBarColors = TopAppBarDefaults.topAppBarColors(
+    containerColor = MaterialTheme.saldoSurfaces.canvas,
+    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+)
 
 /** Access point: `MaterialTheme.saldoSurfaces.card`. */
 val MaterialTheme.saldoSurfaces: SaldoSurfaces

@@ -16,6 +16,7 @@ import com.callbackdev.saldo.core.domain.model.PeriodTotals
 import com.callbackdev.saldo.core.domain.model.RecurringRule
 import com.callbackdev.saldo.core.domain.model.SavingsGoalProgress
 import com.callbackdev.saldo.core.domain.model.Transaction
+import com.callbackdev.saldo.core.domain.model.SpendDayTotal
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.model.fallbackCurrency
 import com.callbackdev.saldo.core.domain.model.hasEndedBy
@@ -191,7 +192,7 @@ data class DashboardUiState(
     val monthVsPreviousToDate: BigDecimal? = null,
     /**
      * Positive magnitude of what had been spent by this same day last month, the
-     * reference figure shown under the period cards; null when there is nothing
+     * reference figure of the month comparison; null when there is nothing
      * to compare against.
      */
     val previousMonthSpendToDate: BigDecimal? = null,
@@ -224,9 +225,9 @@ data class DashboardUiState(
     /** Time-of-day band of the fixed header greeting, set once per app-open. */
     val greetingBand: GreetingBand = GreetingBand.MORNING,
     /**
-     * The month-comparison chart's two series (previous month complete,
-     * current month to date), normalized to each month's own starting
-     * balance; null while the balance walk has not covered both months yet.
+     * What had been spent by each day of the previous month (complete) and of
+     * the current one (to date): the month-comparison chart. It ends on the
+     * figures of [previousMonthSpendToDate] and [monthVsPreviousToDate].
      */
     val monthComparison: MonthComparisonSeries? = null,
 )
@@ -346,12 +347,6 @@ class DashboardViewModel @Inject constructor(
                 Extras(budgets, safeToSpend, cardPrefs, dueStatements, savingsGoals, counterparties)
             }
             val sparklineDays = List(SPARKLINE_DAYS) { today.minusDays(SPARKLINE_DAYS - 1L - it) }
-            // The comparison chart needs the walk from the day before the
-            // previous month's start (its baseline) through today.
-            val comparisonStart = today.withDayOfMonth(1).minusMonths(1).minusDays(1)
-            val comparisonDays = generateSequence(comparisonStart) { it.plusDays(1) }
-                .takeWhile { !it.isAfter(today) }
-                .toList()
             // Foreign currencies whose included accounts should enter the
             // sparkline as converted stocks; empty when conversion is off.
             val sparklineForeign = if (conversion.active) {
@@ -365,22 +360,22 @@ class DashboardViewModel @Inject constructor(
             } else {
                 emptyList()
             }
-            // The sparkline and comparison walks travel together in one slot:
-            // the typed combine stops at five flows.
-            val balanceWalks = combine(
+            // The sparkline's walk and the comparison's days of spend travel
+            // together in one slot: the typed combine stops at five flows.
+            val chartDays = combine(
                 observeDailyBalanceHistory(primary, sparklineDays, sparklineForeign, rates),
-                observeDailyBalanceHistory(primary, comparisonDays, sparklineForeign, rates),
+                transactionRepository.observeCashSpendByCurrencyDay(windows.previousStart, windows.todayEnd),
                 ::Pair,
             )
             combine(
                 sources,
                 extras,
-                balanceWalks,
+                chartDays,
                 recapTeaserMonth(today, primary, conversion),
                 // Accounts enriched with their per-account "as of today" balance,
                 // so a diverging account can show it in the breakdown.
                 accountRepository.observeAccountsWithBalanceAsOfToday(today.plusDays(1).toEpochDay()),
-            ) { collapsed, bundle, (balanceHistory, comparisonHistory), recapTeaserMonth, accountsToday ->
+            ) { collapsed, bundle, (balanceHistory, spendDays), recapTeaserMonth, accountsToday ->
                 buildState(
                     accounts = accountsToday,
                     primary = primary,
@@ -388,7 +383,7 @@ class DashboardViewModel @Inject constructor(
                     today = today,
                     sources = collapsed,
                     walkedHistory = balanceHistory,
-                    comparisonHistory = comparisonHistory,
+                    spendDays = spendDays,
                     recapTeaserMonth = recapTeaserMonth,
                     budgets = bundle.budgets,
                     safeToSpend = bundle.safeToSpend,
@@ -452,25 +447,6 @@ class DashboardViewModel @Inject constructor(
     }
 
     /**
-     * Expansion of the month-comparison card's legend and reference rows.
-     * Unlike the two above it is persisted, not per-open: collapsing that card
-     * to its chart is a layout choice, and redoing it on every app open would
-     * defeat it.
-     */
-    val monthComparisonExpanded: StateFlow<Boolean> = userPreferences.monthComparisonExpanded
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = true,
-        )
-
-    fun toggleMonthComparisonExpanded() {
-        viewModelScope.launch {
-            userPreferences.setMonthComparisonExpanded(!monthComparisonExpanded.value)
-        }
-    }
-
-    /**
      * The recap teaser month: the just-completed month, only during the first
      * [RECAP_TEASER_MAX_DAY] days of the new one, only when that month has
      * statistics movements, and only until the user dismisses it.
@@ -516,7 +492,7 @@ class DashboardViewModel @Inject constructor(
         today: LocalDate,
         sources: Sources,
         walkedHistory: List<DailyBalance>,
-        comparisonHistory: List<DailyBalance>,
+        spendDays: List<SpendDayTotal>,
         recapTeaserMonth: YearMonth?,
         budgets: List<BudgetProgress>,
         safeToSpend: SafeToSpend?,
@@ -622,7 +598,7 @@ class DashboardViewModel @Inject constructor(
             recapTeaserMonth = recapTeaserMonth.takeIf { cardPrefs.showRecapTeaser },
             date = today,
             greetingBand = greetingBand,
-            monthComparison = buildMonthComparison(comparisonHistory, today),
+            monthComparison = buildMonthComparison(spendDays, primary, today, rates),
         )
     }
 
@@ -768,7 +744,7 @@ class DashboardViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
-        const val RECENT_COUNT = 7
+        const val RECENT_COUNT = 5
 
         /** Window of the balance sparkline on the hero card, today included. */
         const val SPARKLINE_DAYS = 30

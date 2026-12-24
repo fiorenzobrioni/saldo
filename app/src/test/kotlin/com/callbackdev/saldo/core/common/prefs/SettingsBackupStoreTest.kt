@@ -81,7 +81,6 @@ class SettingsBackupStoreTest {
             balanceAccountsExpandedByDefault = false,
             dashboardShowRecurring = false,
             dashboardShowMonthComparison = false,
-            monthComparisonExpanded = false,
         )
 
         store.restoreSettings(exported)
@@ -105,7 +104,6 @@ class SettingsBackupStoreTest {
             dashboardShowCounterparties = false, dashboardShowUpcoming = false,
             dashboardShowRecapTeaser = false, balanceAccountsExpandedByDefault = false,
             dashboardShowRecurring = false, dashboardShowMonthComparison = false,
-            monthComparisonExpanded = false,
         )
 
         store.restoreSettings(exported)

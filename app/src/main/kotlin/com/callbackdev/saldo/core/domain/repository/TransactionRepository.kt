@@ -401,6 +401,12 @@ interface TransactionRepository {
      */
     fun observeSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<SpendDayTotal>>
 
+    /**
+     * Cash spend per (currency, local day), every currency included: the days that
+     * [observeDashboardTotals] adds up in its month-to-date spend, under the same rules.
+     */
+    fun observeCashSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<SpendDayTotal>>
+
     /** One-shot variant of [observeSpendByCurrencyDay] for the budget threshold check. */
     suspend fun getSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): List<SpendDayTotal>
 

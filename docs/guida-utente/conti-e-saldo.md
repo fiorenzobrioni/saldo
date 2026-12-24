@@ -31,7 +31,7 @@ Se hai registrato movimenti con una data futura, sotto il saldo compare la riga 
 
 ## La lista dei conti
 
-I conti attivi sono raggruppati per tipo, con il sottototale del gruppo nell'intestazione (e il suo "ad oggi" quando differisce). Puoi riordinarli trascinando la maniglia, solo all'interno del proprio tipo: l'ordine vale anche nel dettaglio della card Saldo totale in Dashboard. I conti archiviati stanno in una sezione richiudibile in fondo.
+I conti attivi sono raggruppati per tipo, con il sottototale del gruppo nell'intestazione (e il suo "ad oggi" quando differisce). Puoi riordinarli trascinando la maniglia, solo all'interno del proprio tipo: l'ordine vale anche nel dettaglio della card Saldo totale in Dashboard, che si apre toccando la card (per trovarlo già aperto all'avvio: Impostazioni > Dashboard). I conti archiviati stanno in una sezione richiudibile in fondo.
 
 Per una carta di credito in modalità con conferma, la riga mostra anche l'estratto pronto e il pulsante per pagarlo.
 

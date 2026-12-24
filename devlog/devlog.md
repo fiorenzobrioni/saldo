@@ -14,6 +14,21 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-24 - La Dashboard rivista (2.4.22)
+
+**Fatto:** Fase 56, ADR 62. Review della schermata principale e rifinitura: l'impianto non cambia, cambiano ordine, ripetizioni e allineamenti. L'elenco è nella fase.
+
+- Sulla prima schermata stanno ora saldo, spendibile, oggi, mese e i primi movimenti; ciò che aspetta una risposta viene subito dopo il saldo.
+- Il confronto mensile dice la differenza in una frase e disegna le spese, non più la variazione del saldo.
+
+**Decisioni:** il confronto usa la spesa di cassa della card del mese e non quella delle statistiche, perché le due card stanno nella stessa pagina e devono dire la stessa cifra; la query nuova ha lo stesso predicato di quella dei totali e un test tiene insieme le due. Il chevron del confronto e la sua preferenza sono tolti: senza le tre righe non c'è più niente da chiudere. La stima di fine mese scende nella didascalia, perché nessuna posizione della pillola lasciava libera la linea a ogni misura del testo. Il default dei conti cambia anche per chi non ha mai toccato l'opzione.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1340 test di cui 5 saltati. Aspetto guardato in Robolectric: chiaro e scuro, italiano e inglese, 360 e 393 dp, testo al 150%, budget sforato, un addebito da confermare. Non provato su telefono.
+
+**Prossimo:** la stessa revisione per Movimenti e Statistiche; la verifica su telefono.
+
+---
+
 ## 2026-12-23 - I bug minori dalla review (2.4.21)
 
 **Fatto:** Fase 55. Chiusi tutti i bug minori della review completa: «Bug conosciuti» è vuoto. L'elenco è nella fase.

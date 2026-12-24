@@ -68,6 +68,8 @@ Le **Statistiche**, il **Recap mensile**, i **budget** e lo **Spendibile** rispo
 
 Per questo, in un mese con un rimborso o con un prestito, la scheda Mese e il mese nelle Statistiche mostrano due cifre diverse: non è un errore, sono due domande diverse. In entrambe le letture un movimento con data futura entra solo nel giorno in cui cade.
 
+La card **Confronto mensile** usa le spese della scheda Mese: dice quanto hai speso in più o in meno rispetto allo stesso giorno del mese scorso, e disegna le spese dei due mesi giorno per giorno.
+
 ## Il saldo è sempre calcolato
 
 Il saldo di un conto non è un numero salvato che l'app aggiorna a mano: è sempre ricalcolato come saldo iniziale più la somma dei movimenti di quel conto. Per questo correggere, aggiungere o eliminare un movimento aggiorna il saldo in modo coerente, senza rischio di disallineamenti.

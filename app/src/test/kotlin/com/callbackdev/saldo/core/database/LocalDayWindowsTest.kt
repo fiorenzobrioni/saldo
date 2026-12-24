@@ -133,6 +133,9 @@ class LocalDayWindowsTest {
         assertMonths("budget") { s, e ->
             repository.observeSpendByCurrencyDay(s, e).first().map { it.total }.distinct().single()
         }
+        assertMonths("month comparison") { s, e ->
+            repository.observeCashSpendByCurrencyDay(s, e).first().map { it.total }.distinct().single()
+        }
         assertMonths("budget, one shot") { s, e ->
             repository.getSpendByCurrencyDay(s, e).single { it.currency == usd }.total
         }

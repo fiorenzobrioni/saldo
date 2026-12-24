@@ -230,11 +230,18 @@ fun SettingsScreen(
                     checked = balanceAccountsExpandedDefault,
                     onCheckedChange = viewModel::onBalanceAccountsExpandedDefaultChanged,
                 )
+                // In the order the cards have on the page.
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_dashboard_show_sts),
                     hint = stringResource(R.string.settings_dashboard_show_sts_hint),
                     checked = dashboardCards.showSafeToSpend,
                     onCheckedChange = viewModel::onShowSafeToSpendChanged,
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_dashboard_show_recent),
+                    hint = stringResource(R.string.settings_dashboard_show_recent_hint),
+                    checked = dashboardCards.showRecentTransactions,
+                    onCheckedChange = viewModel::onShowRecentTransactionsChanged,
                 )
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_dashboard_show_comparison),
@@ -243,22 +250,16 @@ fun SettingsScreen(
                     onCheckedChange = viewModel::onShowMonthComparisonChanged,
                 )
                 SettingsSwitchRow(
+                    title = stringResource(R.string.settings_dashboard_show_recap_teaser),
+                    hint = stringResource(R.string.settings_dashboard_show_recap_teaser_hint),
+                    checked = dashboardCards.showRecapTeaser,
+                    onCheckedChange = viewModel::onShowRecapTeaserChanged,
+                )
+                SettingsSwitchRow(
                     title = stringResource(R.string.settings_dashboard_show_budget),
                     hint = stringResource(R.string.settings_dashboard_show_budget_hint),
                     checked = dashboardCards.showBudget,
                     onCheckedChange = viewModel::onShowBudgetCardChanged,
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_savings),
-                    hint = stringResource(R.string.settings_dashboard_show_savings_hint),
-                    checked = dashboardCards.showSavingsGoals,
-                    onCheckedChange = viewModel::onShowSavingsGoalsChanged,
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_counterparties),
-                    hint = stringResource(R.string.settings_dashboard_show_counterparties_hint),
-                    checked = dashboardCards.showCounterparties,
-                    onCheckedChange = viewModel::onShowCounterpartiesChanged,
                 )
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_dashboard_show_upcoming),
@@ -273,16 +274,16 @@ fun SettingsScreen(
                     onCheckedChange = viewModel::onShowRecurringChanged,
                 )
                 SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_recent),
-                    hint = stringResource(R.string.settings_dashboard_show_recent_hint),
-                    checked = dashboardCards.showRecentTransactions,
-                    onCheckedChange = viewModel::onShowRecentTransactionsChanged,
+                    title = stringResource(R.string.settings_dashboard_show_savings),
+                    hint = stringResource(R.string.settings_dashboard_show_savings_hint),
+                    checked = dashboardCards.showSavingsGoals,
+                    onCheckedChange = viewModel::onShowSavingsGoalsChanged,
                 )
                 SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_recap_teaser),
-                    hint = stringResource(R.string.settings_dashboard_show_recap_teaser_hint),
-                    checked = dashboardCards.showRecapTeaser,
-                    onCheckedChange = viewModel::onShowRecapTeaserChanged,
+                    title = stringResource(R.string.settings_dashboard_show_counterparties),
+                    hint = stringResource(R.string.settings_dashboard_show_counterparties_hint),
+                    checked = dashboardCards.showCounterparties,
+                    onCheckedChange = viewModel::onShowCounterpartiesChanged,
                 )
             }
 

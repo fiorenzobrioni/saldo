@@ -211,7 +211,7 @@ Note di design:
 
 Fornire in **5 secondi** una visione completa della situazione finanziaria, senza tap.
 
-Gerarchia visiva (dall'alto):
+Gerarchia visiva. In pagina l'ordine segue le domande dell'utente (ADR 62 in PLANNING.md): quanto ho, cosa aspetta una risposta, quanto posso spendere, come vanno oggi e il mese, i movimenti dietro quelle cifre; poi confronto, budget, ricorrenze, obiettivi e crediti. I blocchi:
 
 ### 1. Saldo totale
 
@@ -258,7 +258,7 @@ Budget mese: 320,00 € rimanenti su 1.500,00 €
 █████████░░░░  79%
 ```
 
-### 6. Ultimi movimenti (5-7)
+### 6. Ultimi movimenti (5)
 
 ```text
 Supermercato Esselunga   -45,00 €   Spesa - Carta Visa

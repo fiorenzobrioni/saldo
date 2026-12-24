@@ -9,30 +9,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.rememberMotionEnabled
-import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.domain.model.DailyBalance
 import java.util.Currency
 import kotlin.math.sqrt
@@ -46,9 +38,8 @@ import kotlin.math.sqrt
  *
  * When a [forecast] is provided, the line continues past today as a dashed
  * tail to the end of the month (same curve, same per-day step, no fill), with
- * a hollow ring on the projected end-of-month point and a small pill carrying
- * the estimated figure (on the error container pairing when the estimate is
- * negative, matching the card-wide "red only when negative" rule). The
+ * a hollow ring on the projected end-of-month point; the figure it stands for
+ * is in the caption under the drawing. The
  * 30-day history window is fixed, so the tail can take at most about half
  * the width (a 31-day month seen from day 1): the solid, factual part
  * always dominates.
@@ -93,31 +84,6 @@ internal fun BalanceSparkline(
     }
     val tangents = remember(fractions) { monotoneTangents(fractions) }
     val zeroLineColor = MaterialTheme.colorScheme.outlineVariant
-
-    // The estimate pill: text measured up front, drawn inside the canvas next
-    // to the projected end-of-month point.
-    val textMeasurer = rememberTextMeasurer()
-    val pillStyle = MaterialTheme.typography.labelSmall.tabularNumbers()
-    val pillLayout = projectedText?.let { text ->
-        val pillText = stringResource(R.string.dashboard_sparkline_forecast_pill, text)
-        remember(pillText, pillStyle) { textMeasurer.measure(AnnotatedString(pillText), pillStyle) }
-    }
-    // The pill flips to the error pairing when the projection lands below
-    // zero, in line with the card-wide "red only when negative" rule: the
-    // "≈" and the dashed tail already say "estimate", the color carries the
-    // sign. The end-of-month ring stays neutral: the warning lives in the
-    // pill, not in the geometry.
-    val projectedNegative = (forecast.lastOrNull()?.balance?.signum() ?: 0) < 0
-    val pillContainer = if (projectedNegative) {
-        MaterialTheme.colorScheme.errorContainer
-    } else {
-        MaterialTheme.colorScheme.secondaryContainer
-    }
-    val pillContent = if (projectedNegative) {
-        MaterialTheme.colorScheme.onErrorContainer
-    } else {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    }
 
     // One entrance reveal per screen visit, not one per data emission: a new
     // movement must update the line in place, not replay the sweep.
@@ -213,16 +179,6 @@ internal fun BalanceSparkline(
             }
             drawCircle(color = lineColor, radius = DOT_RADIUS.dp.toPx(), center = points[todayIndex])
         }
-        // A non-null pill implies a forecast, hence a tail to annotate.
-        pillLayout?.let { layout ->
-            drawEstimatePill(
-                layout = layout,
-                anchor = points.last(),
-                container = pillContainer,
-                content = pillContent,
-                reveal = reveal.value,
-            )
-        }
     }
 }
 
@@ -293,44 +249,6 @@ internal fun segmentPath(
 }
 
 /**
- * The estimate pill next to the projected end-of-month point: a rounded
- * container with the "≈ amount" label, placed to the left of [anchor] (the
- * point sits on the right edge) and above or below it depending on where the
- * line ends, clamped inside the canvas. It fades in on the last stretch of
- * [reveal], once the sweep has uncovered the tail it annotates.
- */
-@Suppress("MagicNumber") // Dp literals for padding/margins, idiomatic like in composables.
-private fun DrawScope.drawEstimatePill(
-    layout: TextLayoutResult,
-    anchor: Offset,
-    container: Color,
-    content: Color,
-    reveal: Float,
-) {
-    val alpha = ((reveal - PILL_REVEAL_START) / (1f - PILL_REVEAL_START)).coerceIn(0f, 1f)
-    if (alpha == 0f) return
-    val paddingX = 6.dp.toPx()
-    val paddingY = 2.dp.toPx()
-    val margin = 6.dp.toPx()
-    val pillWidth = layout.size.width + 2 * paddingX
-    val pillHeight = layout.size.height + 2 * paddingY
-    val x = (anchor.x - pillWidth - margin).coerceAtLeast(0f)
-    val y = (if (anchor.y > size.height / 2f) anchor.y - pillHeight - margin else anchor.y + margin)
-        .coerceIn(0f, (size.height - pillHeight).coerceAtLeast(0f))
-    drawRoundRect(
-        color = container.copy(alpha = container.alpha * alpha),
-        topLeft = Offset(x, y),
-        size = Size(pillWidth, pillHeight),
-        cornerRadius = CornerRadius(pillHeight / 2f),
-    )
-    drawText(
-        textLayoutResult = layout,
-        color = content.copy(alpha = content.alpha * alpha),
-        topLeft = Offset(x + paddingX, y + paddingY),
-    )
-}
-
-/**
  * Where the zero baseline sits within the plotted [min, max] range, as a
  * [0, 1] fraction of the value span, or null when the line should not be
  * drawn. Only a strict crossing counts: a series that merely touches zero at
@@ -386,7 +304,6 @@ private const val REVEAL_MILLIS = 600
 private const val MIDLINE = 0.5f
 private const val FILL_ALPHA = 0.20f
 private const val FORECAST_ALPHA = 0.65f
-private const val PILL_REVEAL_START = 0.6f
 private const val INSET = 4
 private const val STROKE = 2
 private const val DOT_RADIUS = 3
