@@ -1467,7 +1467,7 @@
     <string name="guide_movements_future_title">Movements with a future date</string>
     <string name="guide_movements_future_body">The car tax due in three weeks is recorded when you know it. It counts in the account\'s balance, but it leaves today\'s figures alone until its day comes; the Upcoming screen gathers them all, with the recurrences waiting for you.</string>
     <string name="guide_movements_people_title">Lending is not spending</string>
-    <string name="guide_movements_people_body">An expense marked as a loan to someone leaves the account but does not count in the statistics, and getting it back is not an income. The Debts and credits screen keeps the count for each person, partial repayments included.</string>
+    <string name="guide_movements_people_body">An expense marked as a loan to someone leaves the account but does not count in the statistics, and getting it back is not an income. The Credits and debts screen keeps the count for each person, partial repayments included.</string>
     <string name="guide_movements_search_title">Finding a movement</string>
     <string name="guide_movements_search_body">The search looks through the whole history, not only the period you are viewing. When you close it, the list goes back to the period it was on.</string>
 

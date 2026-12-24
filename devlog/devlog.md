@@ -14,9 +14,9 @@ Formato suggerito per ogni voce:
 
 ---
 
-## 2026-12-24 - Quattro testi della Guida e del Backup (2.4.26)
+## 2026-12-24 - Testi della Guida e del Backup (2.4.27)
 
-**Fatto:** Guida nell'app riletta dopo le Fasi da 56 a 59. Nulla era diventato falso; corretto un testo sui prestiti che si leggeva al contrario, aggiunti il confronto mensile e la ricerca su tutto lo storico. Nella schermata Backup l'indicazione per esportare in CSV nomina il menu di Movimenti e non più un'icona che non c'è.
+**Fatto:** Guida nell'app riletta dopo le Fasi da 56 a 59. Nulla era diventato falso; corretto un testo sui prestiti che si leggeva al contrario, aggiunti il confronto mensile e la ricerca su tutto lo storico. Nella schermata Backup l'indicazione per esportare in CSV nomina il menu di Movimenti e non più un'icona che non c'è. La Guida in inglese chiama «Credits and debts» la schermata, come l'app.
 
 **Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1356 test di cui 5 saltati.
 
