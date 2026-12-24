@@ -33,7 +33,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,6 +66,7 @@ import com.callbackdev.saldo.core.designsystem.component.InfoBanner
 import com.callbackdev.saldo.core.designsystem.component.SaldoBottomSheet
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
 import com.callbackdev.saldo.core.designsystem.component.SaldoDropdownMenu
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
@@ -110,7 +110,7 @@ fun ExchangeRatesScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.saldoSurfaces.canvas,
         topBar = {
-            TopAppBar(
+            SaldoTopAppBar(
                 scrollBehavior = scrollBehavior,
                 title = { Text(stringResource(R.string.rates_title)) },
                 navigationIcon = {
@@ -254,7 +254,7 @@ private fun ConverterCard(
     SaldoCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(
-                horizontal = SaldoDimens.cardPaddingLarge,
+                horizontal = SaldoDimens.cardPadding,
                 vertical = SaldoDimens.cardPaddingVertical,
             ),
         ) {
@@ -486,10 +486,10 @@ private fun DetailStatRow(
 /** Hero: what the rows are quoted against, and how fresh the board is. */
 @Composable
 private fun RatesHeaderCard(uiState: ExchangeRatesUiState, modifier: Modifier = Modifier) {
-    SaldoCard(shape = MaterialTheme.shapes.extraLarge, modifier = modifier.fillMaxWidth()) {
+    SaldoCard(modifier = modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(SaldoDimens.cardPaddingLarge),
+            modifier = Modifier.padding(SaldoDimens.cardPadding),
         ) {
             Icon(
                 imageVector = Icons.Outlined.CurrencyExchange,

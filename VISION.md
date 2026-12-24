@@ -211,7 +211,7 @@ Note di design:
 
 Fornire in **5 secondi** una visione completa della situazione finanziaria, senza tap.
 
-Gerarchia visiva (dall'alto):
+Gerarchia visiva. In pagina l'ordine segue le domande dell'utente (ADR 62 in PLANNING.md): quanto ho, cosa aspetta una risposta, quanto posso spendere, come vanno oggi e il mese, i movimenti dietro quelle cifre; poi confronto, budget, ricorrenze, obiettivi e crediti. I blocchi:
 
 ### 1. Saldo totale
 
@@ -258,7 +258,7 @@ Budget mese: 320,00 € rimanenti su 1.500,00 €
 █████████░░░░  79%
 ```
 
-### 6. Ultimi movimenti (5-7)
+### 6. Ultimi movimenti (5)
 
 ```text
 Supermercato Esselunga   -45,00 €   Spesa - Carta Visa
@@ -342,8 +342,7 @@ I filtri attivi sono visibili come chip rimovibili. Il risultato mostra sempre i
 Grafici realizzati con **Vico** (Compose-native):
 
 - **spese per categoria**: grafico a torta/anello + lista ordinata con percentuali, per mese/anno/periodo custom
-- **trend mensile**: barre delle spese degli ultimi 12 mesi
-- **entrate vs uscite**: barre affiancate o cascata mensile
+- **entrate e spese**: barre affiancate, mese per mese, degli ultimi 12 mesi
 - **andamento saldo**: linea del saldo totale nel tempo (ricostruito dai movimenti)
 - **spese per account**
 - tap su una fetta/barra → drill-down alla lista dei movimenti corrispondenti (riusa il sistema di filtri)

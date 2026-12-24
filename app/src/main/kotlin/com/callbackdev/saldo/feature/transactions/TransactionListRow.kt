@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -48,9 +47,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
+import com.callbackdev.saldo.core.designsystem.component.NeutralAvatar
 import com.callbackdev.saldo.core.designsystem.component.SaldoCardDefaults
 import com.callbackdev.saldo.core.designsystem.component.SaldoDropdownMenu
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
@@ -289,36 +289,25 @@ private fun TransactionAvatar(
 ) {
     val type = item.transaction.type
     val isCategorized = type == TransactionType.EXPENSE || type == TransactionType.INCOME
-    val background: Color
-    val tint: Color
-    val icon: ImageVector
     if (isCategorized && item.category != null) {
-        background = CategoryVisuals.color(item.category.color).copy(alpha = 0.16f)
-        tint = CategoryVisuals.color(item.category.color)
-        icon = CategoryVisuals.icon(item.category.icon)
-    } else {
-        background = MaterialTheme.colorScheme.surfaceContainerHighest
-        tint = MaterialTheme.colorScheme.onSurfaceVariant
-        icon = when (type) {
-            TransactionType.TRANSFER -> Icons.Outlined.SwapHoriz
-            TransactionType.ADJUSTMENT -> Icons.Outlined.Tune
-            else -> Icons.Outlined.Category
-        }
-    }
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(44.dp)
-            .clip(AvatarShape)
-            .background(background),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(22.dp),
+        EntityAvatar(
+            icon = CategoryVisuals.icon(item.category.icon),
+            color = CategoryVisuals.color(item.category.color),
+            // With a description the row never writes its category: the icon says
+            // it to who sees it, this to who listens.
+            contentDescription = item.category.name.takeIf { item.transaction.description != null },
+            modifier = modifier,
         )
+    } else {
+        NeutralAvatar(icon = uncategorizedIcon(type), modifier = modifier)
     }
+}
+
+/** The glyph of a movement without a category of its own. */
+internal fun uncategorizedIcon(type: TransactionType): ImageVector = when (type) {
+    TransactionType.TRANSFER -> Icons.Outlined.SwapHoriz
+    TransactionType.ADJUSTMENT -> Icons.Outlined.Tune
+    else -> Icons.Outlined.Category
 }
 
 @Composable

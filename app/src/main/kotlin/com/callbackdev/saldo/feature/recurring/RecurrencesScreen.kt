@@ -43,7 +43,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +72,7 @@ import com.callbackdev.saldo.core.designsystem.component.EmptyState
 import com.callbackdev.saldo.core.designsystem.component.LoadingState
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
 import com.callbackdev.saldo.core.designsystem.component.SaldoDropdownMenu
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
@@ -135,7 +135,7 @@ fun RecurrencesScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.saldoSurfaces.canvas,
         topBar = {
-            TopAppBar(
+            SaldoTopAppBar(
                 scrollBehavior = scrollBehavior,
                 title = { Text(stringResource(R.string.recurrences_title)) },
                 navigationIcon = {
@@ -160,7 +160,7 @@ fun RecurrencesScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            PrimaryTabRow(selectedTabIndex = selectedTab) {
+            PrimaryTabRow(selectedTabIndex = selectedTab, containerColor = MaterialTheme.saldoSurfaces.canvas) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
@@ -351,9 +351,8 @@ private fun MonthlyTotalCard(
 ) {
     SaldoCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
     ) {
-        Column(modifier = Modifier.padding(SaldoDimens.cardPaddingLarge)) {
+        Column(modifier = Modifier.padding(SaldoDimens.cardPadding)) {
             Text(
                 text = stringResource(titleRes),
                 style = MaterialTheme.typography.labelLarge,

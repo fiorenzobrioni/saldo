@@ -30,16 +30,15 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +50,8 @@ import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.date.withLocaleDateCasing
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
+import com.callbackdev.saldo.core.designsystem.component.SaldoCardDefaults
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.StatsSkeleton
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
@@ -63,7 +64,6 @@ import com.callbackdev.saldo.navigation.StatsCurrencies
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.util.Currency
 
 /**
  * Statistics: category ring, per-account spend and 12-month trends over the
@@ -87,7 +87,7 @@ fun StatsScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.saldoSurfaces.canvas,
         topBar = {
-            TopAppBar(
+            SaldoTopAppBar(
                 scrollBehavior = scrollBehavior,
                 title = { Text(stringResource(R.string.nav_stats)) },
                 actions = {
@@ -140,7 +140,7 @@ fun StatsScreen(
 
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(SaldoDimens.cardSpacing),
             ) {
                 item {
@@ -253,7 +253,6 @@ fun StatsScreen(
                         },
                     )
                 }
-                item { ExpenseTrendCard(uiState, onNavigateToFiltered) }
                 item { IncomeExpenseCard(uiState, onNavigateToFiltered) }
                 item { BalanceHistoryCard(uiState) }
             }
@@ -282,41 +281,6 @@ fun StatsScreen(
     }
 }
 
-/** Column chart of the last 12 months' spend, with a per-month drill-down. */
-@Composable
-private fun ExpenseTrendCard(
-    uiState: StatsUiState,
-    onNavigateToFiltered: (FilteredTransactionsRoute) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    StatsCard(title = stringResource(R.string.stats_trend_title), modifier = modifier) {
-        if (uiState.isTrendEmpty) {
-            NoPeriodData()
-            return@StatsCard
-        }
-        var selectedIndex by remember { mutableStateOf<Int?>(null) }
-        MonthlyBarsChart(
-            series = listOf(
-                BarSeries(
-                    valuesMinor = uiState.monthlyTotals.map {
-                        MoneyMapper.toMinorUnits(it.expense, uiState.currency)
-                    },
-                    color = MaterialTheme.colorScheme.primary,
-                ),
-            ),
-            monthLabels = monthLabels(uiState),
-            currency = uiState.currency,
-            chartDescription = stringResource(R.string.stats_chart_trend_a11y),
-            onSelectedIndexChange = { selectedIndex = it },
-        )
-        MonthDrillDownButton(
-            month = selectedIndex?.let { uiState.monthlyTotals.getOrNull(it)?.month },
-            today = uiState.today,
-            onNavigateToFiltered = onNavigateToFiltered,
-        )
-    }
-}
-
 /** Grouped columns comparing monthly income and expenses, with a legend. */
 @Composable
 private fun IncomeExpenseCard(
@@ -330,7 +294,7 @@ private fun IncomeExpenseCard(
             return@StatsCard
         }
         val incomeColor = MaterialTheme.moneyColors.income
-        val expenseColor = MaterialTheme.moneyColors.expense
+        val expenseColor = expenseBarColor()
         var selectedIndex by remember { mutableStateOf<Int?>(null) }
         MonthlyBarsChart(
             series = listOf(
@@ -454,7 +418,7 @@ private fun CurrencyNotice(
 ) {
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.large,
+        shape = SaldoCardDefaults.shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -486,21 +450,20 @@ private fun CurrencyNotice(
     }
 }
 
-/** Line chart of the end-of-month total balance over the last 12 months. */
+/** Line chart of the end-of-month total balance, from the first month recorded in the last 12. */
 @Composable
 private fun BalanceHistoryCard(uiState: StatsUiState, modifier: Modifier = Modifier) {
     StatsCard(title = stringResource(R.string.stats_balance_title), modifier = modifier) {
         if (uiState.balanceHistory.isEmpty()) {
             NoPeriodData()
         } else {
-            val locale = LocalConfiguration.current.locales[0]
             BalanceLineChart(
                 valuesMinor = uiState.balanceHistory.map {
                     MoneyMapper.toMinorUnits(it.balance, uiState.currency)
                 },
-                monthLabels = remember(uiState.balanceHistory, locale) {
-                    uiState.balanceHistory.map { monthInitial(it.month, locale) }
-                },
+                // The same twelve months as the bars: the line ends on the last one and
+                // starts where the ledger does.
+                monthLabels = monthLabels(uiState),
                 currency = uiState.currency,
                 chartDescription = stringResource(R.string.stats_chart_balance_a11y),
             )
@@ -601,6 +564,7 @@ private fun periodLabel(period: StatsPeriod, today: LocalDate): String {
             val pattern = DateFormat.getBestDateTimePattern(locale, "yMMMM")
             period.month.atDay(1).format(DateTimeFormatter.ofPattern(pattern, locale))
                 .withLocaleDateCasing(locale)
+                .replaceFirstChar { it.titlecase(locale) }
         }
         is StatsPeriod.Year -> period.year.toString()
         is StatsPeriod.Custom ->

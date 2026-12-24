@@ -33,8 +33,8 @@ balance is always computed from its transactions, never stored on its own.
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/dashboard.png" width="250" alt="Dashboard: total balance with its trend and the month-end estimate, accounts, safe to spend today, today's and this month's spending"><br><sub><b>Dashboard</b>: the balance and the month at a glance</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/dashboard-cards.png" width="250" alt="Dashboard: month comparison, budgets, savings goal, credits and debts"><br><sub><b>Budgets and goals</b>, on their cards</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/dashboard.png" width="250" alt="Dashboard: total balance with its trend and the month-end estimate, safe to spend today, today's and this month's spending, the latest transactions"><br><sub><b>Dashboard</b>: the balance and the month at a glance</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/dashboard-cards.png" width="250" alt="Dashboard: this month's spending against last month's, budgets, recurring transactions, savings goal"><br><sub><b>Budgets and goals</b>, on their cards</sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/dashboard-dark.png" width="250" alt="Dashboard in the dark theme"><br><sub><b>Dark theme</b></sub></td>
   </tr>
   <tr>
@@ -60,7 +60,7 @@ Italian). The phone's status bar is not in the pictures. The command that redraw
 
 ## Features
 
-- 📊 **Dashboard**: total balance with its trend and month-end estimate, today's and this month's spending, latest transactions.
+- 📊 **Dashboard**: total balance with its trend and month-end estimate, what waits for an answer, today's and this month's spending, latest transactions, the month against the last one.
 - 💸 **Transactions**: expenses, income and transfers in 2 or 3 taps, with a built-in keypad, notes, tags and duplication.
 - 🏦 **Accounts**: current, savings, prepaid, credit card, cash, wallet, each with its own detail screen.
 - 💳 **Credit cards**: closing and payment days, the statement paid with one tap.

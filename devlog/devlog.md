@@ -14,6 +14,76 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-24 - Testi della Guida e del Backup (2.4.27)
+
+**Fatto:** Guida nell'app riletta dopo le Fasi da 56 a 59. Nulla era diventato falso; corretto un testo sui prestiti che si leggeva al contrario, aggiunti il confronto mensile e la ricerca su tutto lo storico. Nella schermata Backup l'indicazione per esportare in CSV nomina il menu di Movimenti e non più un'icona che non c'è. La Guida in inglese chiama «Credits and debts» la schermata, come l'app.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1356 test di cui 5 saltati.
+
+**Verifica su telefono:** il committente ha provato la 2.4.27 e l'ha confermata, con le Fasi da 56 a 59. Restano da guardare il testo grande e TalkBack.
+
+**Prossimo:** la pull request.
+
+---
+
+## 2026-12-24 - Icone su fondo tenue in tutta l'app (2.4.25)
+
+**Fatto:** Fase 59, ADR 65. Icone di conti, categorie, budget, obiettivi e regole con un componente solo, su fondo tenue; iniziali di persone e tag allo stesso modo. Corretto «Google Sans» troncato nella scelta del carattere.
+
+**Decisioni:** il contrasto si calcola invece di scegliere a mano un secondo colore per ogni voce della tavolozza: `readableInk` sposta il colore scelto dall'utente del minimo che basta, e un colore che si legge già resta com'è. La scelta del carattere perde il segno di spunta, come la scelta Spesa o Entrata nell'editor: il fondo pieno dice già quale è selezionato.
+
+**Problemi:** visto guardando il testo al 150% e non corretto qui: «Sistema» si spezza nella scelta del tema («Bug conosciuti»).
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1356 test di cui 5 saltati. Aspetto guardato in Robolectric a 360 dp, chiaro e scuro. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi da 56 a 59.
+
+---
+
+## 2026-12-24 - Impostazioni e schermate secondarie allineate (2.4.24)
+
+**Fatto:** Fase 58, ADR 64. Barra in alto, sfondo, angoli e margini delle card uguali in tutta l'app. Nessun cambio di comportamento.
+
+**Decisioni:** i valori diventano predefiniti e non scelte di ogni schermata: `SaldoCard` perde il parametro dell'angolo, il margine è uno solo, la barra di Material è vietata da detekt. Gli editor avevano lo sfondo di Material, uguale alla loro barra: passano a quello comune insieme alla barra, altrimenti lo stacco sarebbe nato lì.
+
+**Problemi:** visto nel confronto e non corretto qui, perché c'era già: «Google Sans» troncato nella scelta del carattere a 360 dp («Bug conosciuti»).
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1354 test di cui 5 saltati. Aspetto confrontato in Robolectric, prima e dopo, su Impostazioni e sulle schermate che se ne aprono, editor compresi, a 360 dp nel tema chiaro e tre anche nello scuro. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi 56, 57 e 58.
+
+---
+
+## 2026-12-24 - Movimenti e Statistiche riviste (2.4.23)
+
+**Fatto:** Fase 57, ADR 63. La review della Dashboard estesa alle altre due schermate principali. L'elenco è nella fase.
+
+- La ricerca guarda tutto il registro e non solo il mese in corso; chiudendola torna il periodo di prima.
+- I grafici dicono i numeri che hanno accanto: anello con le proporzioni vere, 12 mesi su 12, conti in quota sul totale, saldo dal primo mese registrato. Tolto il grafico delle sole spese, che era un doppione.
+
+**Decisioni:** l'asse degli importi si calcola in `amountScale` (passi di 1, 2 o 5 per una potenza di dieci) invece di lasciarlo a Vico, che con 12 mesi in vista metteva sei linee. Il grigio delle colonne delle spese è scelto con un verificatore dei contrasti: turchese e grigio medio accanto al verde delle entrate erano sotto la soglia. Con un solo mese registrato il saldo è un punto, perché una linea non c'è.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1354 test di cui 5 saltati. Aspetto guardato in Robolectric: chiaro e scuro, 360 e 393 dp, testo al 150%, ricerca aperta, saldo con un solo mese e sotto zero. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi 56 e 57; decidere se allineare le schermate secondarie.
+
+---
+
+## 2026-12-24 - La Dashboard rivista (2.4.22)
+
+**Fatto:** Fase 56, ADR 62. Review della schermata principale e rifinitura: l'impianto non cambia, cambiano ordine, ripetizioni e allineamenti. L'elenco è nella fase.
+
+- Sulla prima schermata stanno ora saldo, spendibile, oggi, mese e i primi movimenti; ciò che aspetta una risposta viene subito dopo il saldo.
+- Il confronto mensile dice la differenza in una frase e disegna le spese, non più la variazione del saldo.
+
+**Decisioni:** il confronto usa la spesa di cassa della card del mese e non quella delle statistiche, perché le due card stanno nella stessa pagina e devono dire la stessa cifra; la query nuova ha lo stesso predicato di quella dei totali e un test tiene insieme le due. Il chevron del confronto e la sua preferenza sono tolti: senza le tre righe non c'è più niente da chiudere. La stima di fine mese scende nella didascalia, perché nessuna posizione della pillola lasciava libera la linea a ogni misura del testo. Il default dei conti cambia anche per chi non ha mai toccato l'opzione.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1340 test di cui 5 saltati. Aspetto guardato in Robolectric: chiaro e scuro, italiano e inglese, 360 e 393 dp, testo al 150%, budget sforato, un addebito da confermare. Non provato su telefono.
+
+**Prossimo:** la stessa revisione per Movimenti e Statistiche; la verifica su telefono.
+
+---
+
 ## 2026-12-23 - I bug minori dalla review (2.4.21)
 
 **Fatto:** Fase 55. Chiusi tutti i bug minori della review completa: «Bug conosciuti» è vuoto. L'elenco è nella fase.

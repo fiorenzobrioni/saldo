@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 
 /**
  * Compact contextual help: an info glyph and a short explanation on a tonal
@@ -29,11 +30,14 @@ fun InfoBanner(text: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .animateContentSize(),
-        shape = MaterialTheme.shapes.medium,
+        shape = SaldoCardDefaults.shape,
         color = MaterialTheme.colorScheme.secondaryContainer,
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(
+                horizontal = SaldoDimens.cardPadding,
+                vertical = SaldoDimens.cardPaddingVertical,
+            ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(

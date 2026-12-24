@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.SnackbarDuration
@@ -28,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -67,6 +69,9 @@ import com.callbackdev.saldo.core.domain.model.TransactionType
 
 /** Height of the Material 3 navigation bar content (excluding the system inset). */
 private val BottomBarHeight = 80.dp
+
+/** The largest a bottom bar label gets: "Impostazioni" in a quarter of a 360 dp screen. */
+private val BottomBarLabelMax = 13.dp
 
 /** Duration of the screen and bottom-bar transitions (the 700ms default feels slow). */
 private const val NAV_TRANSITION_MS = 300
@@ -438,6 +443,11 @@ private fun SaldoBottomBar(
     onSelect: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The labels grow with the phone's text size up to what a quarter of a narrow
+    // screen holds, all four alike: past it the longest broke in two under its icon.
+    val labelSize = with(LocalDensity.current) {
+        MaterialTheme.typography.labelMedium.fontSize.toDp().coerceAtMost(BottomBarLabelMax).toSp()
+    }
     NavigationBar(modifier = modifier) {
         TopLevelDestination.entries.forEach { destination ->
             val label = stringResource(destination.labelRes)
@@ -447,7 +457,7 @@ private fun SaldoBottomBar(
                 icon = {
                     Icon(imageVector = destination.icon, contentDescription = label)
                 },
-                label = { Text(label) },
+                label = { Text(text = label, fontSize = labelSize, maxLines = 1, softWrap = false) },
             )
         }
     }

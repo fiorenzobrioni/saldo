@@ -3,8 +3,6 @@
 package com.callbackdev.saldo.feature.savings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,7 +27,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,14 +56,15 @@ import com.callbackdev.saldo.core.designsystem.component.DiscardChangesDialog
 import com.callbackdev.saldo.core.designsystem.component.EditorBottomBar
 import com.callbackdev.saldo.core.designsystem.component.EditorSaveButton
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
 import com.callbackdev.saldo.core.designsystem.component.HeroAmountField
 import com.callbackdev.saldo.core.designsystem.component.KeepDraft
 import com.callbackdev.saldo.core.designsystem.component.LoadingState
 import com.callbackdev.saldo.core.designsystem.component.SaldoDatePickerDialog
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.rememberUnsavedChangesGuard
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
+import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
-import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.callbackdev.saldo.feature.recurring.DateField
 import com.callbackdev.saldo.feature.recurring.SubscriptionColorPicker
@@ -135,9 +133,10 @@ fun SavingsGoalEditorScreen(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.saldoSurfaces.canvas,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
+            SaldoTopAppBar(
                 scrollBehavior = scrollBehavior,
                 title = { Text(stringResource(titleRes)) },
                 navigationIcon = {
@@ -361,25 +360,15 @@ private fun TargetDateControl(
 
 @Composable
 private fun PreviewAvatar(uiState: SavingsGoalEditorUiState, modifier: Modifier = Modifier) {
-    val color = CategoryVisuals.color(uiState.color)
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .clip(AvatarShape)
-                .background(color),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = CategoryVisuals.icon(uiState.icon),
-                contentDescription = null,
-                tint = contentColorOn(color),
-                modifier = Modifier.size(34.dp),
-            )
-        }
+        EntityAvatar(
+            icon = CategoryVisuals.icon(uiState.icon),
+            color = CategoryVisuals.color(uiState.color),
+            size = 72.dp,
+        )
         if (uiState.name.isNotBlank()) {
             Spacer(Modifier.height(12.dp))
             Text(

@@ -1,8 +1,6 @@
 package com.callbackdev.saldo.feature.transactions
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -35,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,11 +40,10 @@ import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.CoverableTimePickerDialog
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
 import com.callbackdev.saldo.core.designsystem.component.SaldoBottomSheet
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.AccountVisuals
-import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.Tag
@@ -117,21 +113,11 @@ private fun AccountPickerRow(
                 .alpha(if (enabled) 1f else 0.4f)
                 .padding(horizontal = 24.dp, vertical = 12.dp),
         ) {
-            val avatarColor = AccountVisuals.color(account.color)
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(AvatarShape)
-                    .background(avatarColor),
-            ) {
-                Icon(
-                    imageVector = AccountVisuals.icon(account.icon),
-                    contentDescription = null,
-                    tint = contentColorOn(avatarColor),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            EntityAvatar(
+                icon = AccountVisuals.icon(account.icon),
+                color = AccountVisuals.color(account.color),
+                size = 40.dp,
+            )
             Text(
                 text = account.name,
                 style = MaterialTheme.typography.bodyLarge,

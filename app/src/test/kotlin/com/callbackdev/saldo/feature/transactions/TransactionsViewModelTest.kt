@@ -355,6 +355,50 @@ class TransactionsViewModelTest {
     }
 
     @Test
+    fun `the search looks through the whole ledger and gives the period back`() = runTest {
+        val thisMonth = transaction(id = 1L, timestamp = Instant.parse("2026-07-08T08:00:00Z"))
+        val older = transaction(id = 2L, timestamp = Instant.parse("2026-05-02T08:00:00Z")).copy(description = "Netflix")
+        val viewModel = viewModel(transactions = listOf(thisMonth, older))
+
+        viewModel.uiState.test {
+            var state = awaitItem()
+            while (state.isLoading) state = awaitItem()
+            assertEquals(1, state.filteredCount)
+
+            viewModel.openSearch()
+            viewModel.setQuery("netflix")
+            while (state.filters.query.isEmpty()) state = awaitItem()
+            assertEquals(listOf(2L), state.days.single().items.map { it.id })
+
+            viewModel.closeSearch()
+            while (state.filters.query.isNotEmpty() || state.filters.datePreset == DatePreset.ALL) state = awaitItem()
+            assertEquals(TransactionFilters.DEFAULT, state.filters)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a period picked while searching outlives the search`() = runTest {
+        val viewModel = viewModel(transactions = listOf(transaction(id = 1L)))
+
+        viewModel.uiState.test {
+            var state = awaitItem()
+            while (state.isLoading) state = awaitItem()
+            viewModel.openSearch()
+            viewModel.setDatePreset(DatePreset.LAST_MONTH)
+            // The screen asks again after a rotation: the choice stands.
+            viewModel.openSearch()
+            viewModel.closeSearch()
+            while (state.filters.datePreset != DatePreset.LAST_MONTH) state = awaitItem()
+            viewModel.openSearch()
+            viewModel.clearFilters()
+            viewModel.closeSearch()
+            while (state.filters.datePreset != DatePreset.THIS_MONTH) state = awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `the default view shows only the current month and the ALL preset lifts it`() = runTest {
         val thisMonth = transaction(id = 1L, timestamp = Instant.parse("2026-07-08T08:00:00Z"))
         val older = transaction(id = 2L, timestamp = Instant.parse("2026-05-02T08:00:00Z"))

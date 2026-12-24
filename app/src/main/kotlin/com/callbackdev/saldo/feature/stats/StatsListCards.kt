@@ -12,28 +12,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
+import com.callbackdev.saldo.core.designsystem.component.EntityAvatar
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
-import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.AccountVisuals
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
-import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
-import androidx.compose.ui.res.stringResource
 import java.math.BigDecimal
 import java.util.Currency
 
@@ -46,9 +47,8 @@ internal fun StatsCard(
 ) {
     SaldoCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
     ) {
-        Column(modifier = Modifier.padding(SaldoDimens.cardPaddingLarge)) {
+        Column(modifier = Modifier.padding(SaldoDimens.cardPadding)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
@@ -111,16 +111,10 @@ internal fun CategorySharesCard(
             val avatarColor = CategoryVisuals.color(slice.category?.color)
             ShareRow(
                 avatar = {
-                    StatsAvatar(
-                        icon = { size ->
-                            Icon(
-                                imageVector = CategoryVisuals.icon(slice.category?.icon),
-                                contentDescription = null,
-                                tint = contentColorOn(avatarColor),
-                                modifier = Modifier.size(size),
-                            )
-                        },
+                    EntityAvatar(
+                        icon = CategoryVisuals.icon(slice.category?.icon),
                         color = avatarColor,
+                        size = AVATAR_SIZE,
                     )
                 },
                 name = slice.category?.name
@@ -135,7 +129,7 @@ internal fun CategorySharesCard(
     }
 }
 
-/** Per-account spend of the period, with bars relative to the top spender. */
+/** Per-account spend of the period, each a share of it like the categories above. */
 @Composable
 internal fun AccountSpendsCard(
     spends: List<AccountSpend>,
@@ -155,43 +149,20 @@ internal fun AccountSpendsCard(
             val avatarColor = AccountVisuals.color(spend.account.color)
             ShareRow(
                 avatar = {
-                    StatsAvatar(
-                        icon = { size ->
-                            Icon(
-                                imageVector = AccountVisuals.icon(spend.account.icon),
-                                contentDescription = null,
-                                tint = contentColorOn(avatarColor),
-                                modifier = Modifier.size(size),
-                            )
-                        },
+                    EntityAvatar(
+                        icon = AccountVisuals.icon(spend.account.icon),
                         color = avatarColor,
+                        size = AVATAR_SIZE,
                     )
                 },
                 name = spend.account.name,
                 amount = MoneyFormatter.format(spend.amount, currency),
-                percentLabel = null,
+                percentLabel = stringResource(R.string.stats_percent, spend.percent),
                 fraction = spend.fraction,
                 barColor = avatarColor,
                 onClick = onAccountClick?.let { { it(spend) } },
             )
         }
-    }
-}
-
-@Composable
-private fun StatsAvatar(
-    icon: @Composable (iconSize: Dp) -> Unit,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(AVATAR_SIZE)
-            .clip(AvatarShape)
-            .background(color),
-    ) {
-        icon(AVATAR_ICON_SIZE)
     }
 }
 
@@ -201,7 +172,7 @@ private fun ShareRow(
     avatar: @Composable () -> Unit,
     name: String,
     amount: String,
-    percentLabel: String?,
+    percentLabel: String,
     fraction: Float,
     barColor: Color,
     onClick: (() -> Unit)?,
@@ -223,7 +194,7 @@ private fun ShareRow(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 12.dp),
+                .padding(start = 12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -231,7 +202,7 @@ private fun ShareRow(
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
                 )
                 Text(
                     text = amount,
@@ -245,14 +216,16 @@ private fun ShareRow(
                     color = barColor,
                     modifier = Modifier.weight(1f),
                 )
-                if (percentLabel != null) {
-                    Text(
-                        text = percentLabel,
-                        style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
+                // As wide as "100%" whatever it says, so every bar has the same track and
+                // their lengths compare down the list.
+                Text(
+                    text = percentLabel,
+                    style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    modifier = Modifier.width(with(LocalDensity.current) { PERCENT_WIDTH.toDp() }),
+                )
             }
         }
     }
@@ -282,8 +255,8 @@ private fun ShareBar(
 }
 
 private val AVATAR_SIZE = 40.dp
-private val AVATAR_ICON_SIZE = 20.dp
 private val BAR_HEIGHT = 6.dp
+private val PERCENT_WIDTH = 38.sp
 
 /** Accessible mini-legend: colored dot plus label per series (never color-only). */
 @Composable

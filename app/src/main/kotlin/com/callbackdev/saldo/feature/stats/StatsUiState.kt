@@ -27,13 +27,14 @@ data class CategorySlice(
 )
 
 /**
- * One account's positive net spend over the period. [fraction] is relative to
- * the biggest spender (0..1), for the proportional bars.
+ * One account's positive net spend over the period. [fraction] is its share of
+ * the whole (0..1), like a [CategorySlice]'s, with [percent] beside it.
  */
 data class AccountSpend(
     val account: Account,
     val amount: BigDecimal,
     val fraction: Float,
+    val percent: Int,
     val count: Int,
 )
 
@@ -67,7 +68,7 @@ data class StatsUiState(
     val accountSpends: List<AccountSpend> = emptyList(),
     /** The last 12 months' expense/income, oldest first, months without data zero-filled. */
     val monthlyTotals: List<MonthlyPoint> = emptyList(),
-    /** End-of-month total balance for the same 12 months. */
+    /** End-of-month total balance over the same months, from the first one recorded. */
     val balanceHistory: List<MonthlyBalance> = emptyList(),
     /** False when the ledger holds nothing the statistics can chew on. */
     val hasData: Boolean = false,

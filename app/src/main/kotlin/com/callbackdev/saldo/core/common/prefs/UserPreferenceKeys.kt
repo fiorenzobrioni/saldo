@@ -50,7 +50,6 @@ internal object UserPreferenceKeys {
     val DASHBOARD_SHOW_MONTH_COMPARISON = booleanPreferencesKey("dashboard_show_month_comparison")
     val DASHBOARD_SHOW_RECAP_TEASER = booleanPreferencesKey("dashboard_show_recap_teaser")
     val BALANCE_ACCOUNTS_EXPANDED_DEFAULT = booleanPreferencesKey("balance_accounts_expanded_default")
-    val MONTH_COMPARISON_EXPANDED = booleanPreferencesKey("month_comparison_expanded")
     val DISMISSED_RECAP_MONTH = stringPreferencesKey("recap_dismissed_month")
 
     /**
@@ -86,6 +85,5 @@ internal object UserPreferenceKeys {
         DASHBOARD_SHOW_MONTH_COMPARISON,
         DASHBOARD_SHOW_RECAP_TEASER,
         BALANCE_ACCOUNTS_EXPANDED_DEFAULT,
-        MONTH_COMPARISON_EXPANDED,
     )
 }

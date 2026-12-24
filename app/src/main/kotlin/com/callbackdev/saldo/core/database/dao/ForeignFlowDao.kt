@@ -253,6 +253,30 @@ interface ForeignFlowDao {
         endEpochDayExclusive: Long,
     ): Flow<List<SpendCurrencyDayRow>>
 
+    /**
+     * Cash spend per (currency, local day), every currency included: the days behind the
+     * dashboard's month-to-date spend, with the predicate of
+     * [TransactionDao.observeDashboardTotals] and of [observeForeignDashboardFlows]. Every
+     * confirmed expense of an account in use counts, and a refund does not lower it.
+     */
+    @Query(
+        """
+        SELECT t.currency AS currency,
+            (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 AS epochDay,
+            SUM(t.amountMinor) AS totalMinor
+        FROM transactions t
+        INNER JOIN accounts a ON a.id = t.accountId
+        WHERE t.type = 'EXPENSE' AND t.isPending = 0 AND a.isArchived = 0
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
+        GROUP BY t.currency, epochDay
+        """,
+    )
+    fun observeCashSpendByCurrencyDay(
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
+    ): Flow<List<SpendCurrencyDayRow>>
+
     /** One-shot variant of [observeSpendByCurrencyDay] for the budget threshold check. */
     @Query(
         """

@@ -3,28 +3,44 @@ package com.callbackdev.saldo.feature.transactions
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
+import com.callbackdev.saldo.core.designsystem.component.SaldoCard
+import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.domain.model.Account
@@ -35,6 +51,7 @@ import com.callbackdev.saldo.feature.transactions.filter.DatePreset
 import com.callbackdev.saldo.feature.transactions.filter.TransactionFilters
 import com.callbackdev.saldo.feature.transactions.filter.TransactionOrigin
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
 /**
  * The always-visible date preset chips plus, when other filters are active, a
@@ -84,16 +101,34 @@ private fun DatePresetRow(
     onRequestCustomRange: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val scrollState = rememberScrollState()
+    // Where the selected chip lies in the row, so the row can bring it into view: the
+    // period in force must be readable without scrolling for it.
+    var selectedSpan by remember { mutableStateOf<IntRange?>(null) }
+    val peek = with(LocalDensity.current) { CHIP_PEEK.roundToPx() }
+    LaunchedEffect(selectedSpan, scrollState.viewportSize) {
+        val span = selectedSpan ?: return@LaunchedEffect
+        val target = chipScrollTarget(span, scrollState.value, scrollState.viewportSize, peek)
+        if (target != scrollState.value) scrollState.animateScrollTo(target)
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+            .horizontalScroll(scrollState),
     ) {
+        Spacer(Modifier.width(CHIP_ROW_EDGE))
         DatePreset.entries.forEach { preset ->
             val selected = filters.datePreset == preset
             FilterChip(
+                modifier = if (selected) {
+                    Modifier.onPlaced { coordinates ->
+                        val start = coordinates.positionInParent().x.roundToInt()
+                        selectedSpan = start..start + coordinates.size.width
+                    }
+                } else {
+                    Modifier
+                },
                 selected = selected,
                 onClick = {
                     if (preset == DatePreset.CUSTOM) {
@@ -114,8 +149,24 @@ private fun DatePresetRow(
                 },
             )
         }
+        Spacer(Modifier.width(CHIP_ROW_EDGE))
     }
 }
+
+/**
+ * How far to scroll a row of chips so the one at [span] shows whole, with [peek] pixels of its
+ * neighbours to say the row goes on. Stays at [current] when it already does.
+ */
+internal fun chipScrollTarget(span: IntRange, current: Int, viewport: Int, peek: Int): Int = when {
+    viewport <= 0 -> current
+    span.first - peek < current -> (span.first - peek).coerceAtLeast(0)
+    span.last + peek > current + viewport -> span.last + peek - viewport
+    else -> current
+}
+
+/** The row's side margin, less the gap the spacer adds before the first chip. */
+private val CHIP_ROW_EDGE = 8.dp
+private val CHIP_PEEK = 40.dp
 
 /** Chip label of the applied custom period, open bounds included. */
 @Composable
@@ -247,7 +298,9 @@ private fun RemovableChip(
 
 /**
  * The always-visible summary of the filtered view: movement count, net, and
- * the expense/income split, one line per currency.
+ * the expense/income split, one block per currency. The same card as the ones
+ * it sits above; with a large text each figure drops under its label instead
+ * of breaking inside it.
  */
 @Composable
 internal fun FilteredTotalsBar(
@@ -255,65 +308,81 @@ internal fun FilteredTotalsBar(
     count: Int,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = MaterialTheme.shapes.large,
+    SaldoCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = pluralStringResource(R.plurals.filter_result_count, count, count),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                totals.firstOrNull()?.let { first ->
-                    NetText(total = first)
-                }
-            }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(
+                horizontal = SaldoDimens.cardPadding,
+                vertical = SaldoDimens.cardPaddingVertical,
+            ),
+        ) {
+            val countLabel = pluralStringResource(R.plurals.filter_result_count, count, count)
+            if (totals.isEmpty()) TotalsLabel(countLabel)
             totals.forEachIndexed { index, total ->
-                // Every additional currency repeats the first block's
-                // geometry (label left, net right, split underneath) instead
-                // of squeezing its net onto the split row, where a wide
-                // amount had nowhere to go but a mid-text wrap.
-                if (index > 0) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = 6.dp),
-                    ) {
-                        Text(
-                            text = total.currency.currencyCode,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    TotalsLine {
+                        TotalsLabel(if (index == 0) countLabel else total.currency.currencyCode)
                         NetText(total = total)
                     }
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.dashboard_stat_expenses) + " " + total.estimateMark +
-                            MoneyFormatter.format(total.expenses, total.currency),
-                        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
-                        color = MaterialTheme.moneyColors.expense,
-                    )
-                    Text(
-                        text = stringResource(R.string.dashboard_stat_incomes) + " " + total.estimateMark +
-                            MoneyFormatter.formatSigned(total.incomes, total.currency),
-                        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
-                        color = MaterialTheme.moneyColors.income,
-                    )
+                    TotalsLine {
+                        SplitText(
+                            label = stringResource(R.string.dashboard_stat_expenses),
+                            amount = total.estimateMark + MoneyFormatter.format(total.expenses, total.currency),
+                            color = MaterialTheme.moneyColors.expense,
+                        )
+                        SplitText(
+                            label = stringResource(R.string.dashboard_stat_incomes),
+                            amount = total.estimateMark +
+                                MoneyFormatter.formatSigned(total.incomes, total.currency),
+                            color = if (total.incomes.signum() > 0) {
+                                MaterialTheme.moneyColors.income
+                            } else {
+                                MaterialTheme.moneyColors.neutral
+                            },
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/** Two texts at the ends of a line, or on two lines when one does not hold them. */
+@Composable
+private fun TotalsLine(content: @Composable () -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) { content() }
+}
+
+@Composable
+private fun TotalsLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(end = 12.dp),
+    )
+}
+
+/** A muted label and its amount in the ink of its kind. */
+@Composable
+private fun SplitText(label: String, amount: String, color: Color) {
+    Text(
+        text = buildAnnotatedString {
+            append(label)
+            append(" ")
+            withStyle(SpanStyle(color = color)) { append(amount) }
+        },
+        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** "≈" when converted foreign movements are in the figures (ADR 40). */
@@ -327,7 +396,7 @@ private fun NetText(total: FilteredTotal, modifier: Modifier = Modifier) {
             R.string.filter_total_net,
             total.estimateMark + MoneyFormatter.formatSigned(net, total.currency),
         ),
-        style = MaterialTheme.typography.titleSmall.tabularNumbers(),
+        style = MaterialTheme.typography.titleMedium.tabularNumbers(),
         color = when {
             net.signum() > 0 -> MaterialTheme.moneyColors.income
             net.signum() < 0 -> MaterialTheme.moneyColors.expense

@@ -34,7 +34,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +61,7 @@ import com.callbackdev.saldo.core.designsystem.component.AsOfTodayAmount
 import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
 import com.callbackdev.saldo.core.designsystem.component.SaldoDropdownMenu
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.ThresholdProgressBar
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
@@ -159,7 +159,7 @@ fun AccountDetailScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.saldoSurfaces.canvas,
         topBar = {
-            TopAppBar(
+            SaldoTopAppBar(
                 scrollBehavior = scrollBehavior,
                 title = {
                     Text(
@@ -401,7 +401,7 @@ private fun AccountHeaderCard(
 ) {
     val account = item.account
     SaldoCard(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(SaldoDimens.cardPaddingLarge)) {
+        Column(modifier = Modifier.padding(SaldoDimens.cardPadding)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AccountAvatar(account = account)
                 Column(modifier = Modifier.padding(start = 12.dp)) {
@@ -622,7 +622,9 @@ private fun monthLabel(month: YearMonth): String {
     val locale = LocalConfiguration.current.locales[0]
     return remember(month, locale) {
         val pattern = DateFormat.getBestDateTimePattern(locale, "yMMMM")
-        month.atDay(1).format(DateTimeFormatter.ofPattern(pattern, locale)).withLocaleDateCasing(locale)
+        month.atDay(1).format(DateTimeFormatter.ofPattern(pattern, locale))
+            .withLocaleDateCasing(locale)
+            .replaceFirstChar { it.titlecase(locale) }
     }
 }
 

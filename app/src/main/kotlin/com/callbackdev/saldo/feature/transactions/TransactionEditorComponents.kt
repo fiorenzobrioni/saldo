@@ -51,6 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.designsystem.component.avatarGround
+import com.callbackdev.saldo.core.designsystem.component.avatarInk
 import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
 import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
@@ -309,12 +311,12 @@ private fun CategoryCell(
             modifier = Modifier
                 .size(CategoryAvatarSize)
                 .clip(AvatarShape)
-                .background(if (isSelected) color else color.copy(alpha = 0.16f)),
+                .background(if (isSelected) color else avatarGround(color)),
         ) {
             Icon(
                 imageVector = CategoryVisuals.icon(category.icon),
                 contentDescription = null,
-                tint = if (isSelected) contentColorOn(color) else color,
+                tint = if (isSelected) contentColorOn(color) else avatarInk(color),
                 modifier = Modifier.size(22.dp),
             )
         }

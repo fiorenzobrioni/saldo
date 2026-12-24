@@ -11,11 +11,13 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,7 +28,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -48,6 +49,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +65,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -78,6 +81,7 @@ import com.callbackdev.saldo.core.common.date.withLocaleDateCasing
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.AsOfTodayAmount
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
+import com.callbackdev.saldo.core.designsystem.component.SaldoCardDefaults
 import com.callbackdev.saldo.core.designsystem.component.rememberMotionEnabled
 import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
@@ -130,9 +134,8 @@ internal fun DashboardHeader(band: GreetingBand, date: LocalDate, modifier: Modi
 
 /**
  * The uniform card header: leading icon in the primary tint, [title] in
- * titleMedium and an optional trailing slot (the balance card's expand
- * chevron). Every dashboard card opens its detail on tap, so no chevron: the
- * convention is carried by the cards themselves, not per-card affordances.
+ * titleMedium and an optional trailing slot, for the chevron of the cards that
+ * open in place (see [DashboardCard]).
  */
 @Composable
 internal fun DashboardCardHeader(
@@ -183,6 +186,8 @@ private fun fullWeekdayDate(date: LocalDate): String {
         val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM")
         date.format(DateTimeFormatter.ofPattern(pattern, locale))
             .withLocaleDateCasing(locale)
+            // On its own as the page's title, so it starts like one.
+            .replaceFirstChar { it.titlecase(locale) }
     }
 }
 
@@ -198,10 +203,10 @@ private fun fullWeekdayDate(date: LocalDate): String {
  * top-down tonal gradient and the larger shape single the card out as the
  * primary one while keeping the dashboard flat.
  *
- * Tap targets are layered: the header chevron toggles the breakdown
- * ([onToggleAccounts]), each account row opens that account's detail
- * ([onAccountClick]), and every other part of the card opens account management
- * ([onManageAccounts], the spoken affordance of the card itself).
+ * A touch anywhere on the card toggles the breakdown ([onToggleAccounts]), as
+ * its chevron says; inside it each account row opens that account's detail
+ * ([onAccountClick]) and the closing link opens account management
+ * ([onManageAccounts]).
  */
 @Suppress("LongParameterList") // One argument per card ingredient, all owned by the ViewModel.
 @Composable
@@ -222,13 +227,9 @@ internal fun BalanceCard(
     countervalues: Map<Long, CurrencyConverter.Estimate> = emptyMap(),
     onOpenRates: (() -> Unit)? = null,
 ) {
-    val manageAccountsLabel = stringResource(R.string.dashboard_manage_accounts)
     SaldoCard(
-        onClick = onManageAccounts,
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics { onClick(label = manageAccountsLabel, action = null) },
-        shape = MaterialTheme.shapes.extraLarge,
+        onClick = onToggleAccounts,
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier
@@ -241,7 +242,7 @@ internal fun BalanceCard(
                     ),
                 )
                 .padding(
-                    horizontal = SaldoDimens.cardPaddingLarge,
+                    horizontal = SaldoDimens.cardPadding,
                     vertical = SaldoDimens.cardPaddingVertical,
                 ),
         ) {
@@ -254,7 +255,6 @@ internal fun BalanceCard(
                     {
                         DashboardExpandChevron(
                             expanded = accountsExpanded,
-                            onToggle = onToggleAccounts,
                             collapseRes = R.string.dashboard_accounts_collapse,
                             expandRes = R.string.dashboard_accounts_expand,
                         )
@@ -299,7 +299,7 @@ internal fun BalanceCard(
                         .fillMaxWidth()
                         .height(SPARKLINE_HEIGHT.dp),
                 )
-                SparklineCaption(hasForecast = forecast.isNotEmpty())
+                SparklineCaption(monthEnd = forecast.lastOrNull()?.balance, currency = currency)
             }
             // Collapsed: no accounts at all. Expanded: the breakdown reveals in
             // place (its own top gap and divider animate in with it).
@@ -309,7 +309,7 @@ internal fun BalanceCard(
                 countervalues = countervalues,
                 expanded = accountsExpanded,
                 onAccountClick = onAccountClick,
-                onShowAll = onManageAccounts,
+                onManageAccounts = onManageAccounts,
             )
         }
     }
@@ -374,7 +374,7 @@ private fun AccountsBreakdownSection(
     countervalues: Map<Long, CurrencyConverter.Estimate>,
     expanded: Boolean,
     onAccountClick: (Long) -> Unit,
-    onShowAll: () -> Unit,
+    onManageAccounts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
@@ -404,7 +404,10 @@ private fun AccountsBreakdownSection(
             }
             val overflow = accounts.size - ACCOUNT_EXPANDED_MAX
             if (overflow > 0) {
-                OverflowAccountsRow(count = overflow, onClick = onShowAll)
+                OverflowAccountsRow(count = overflow, onClick = onManageAccounts)
+            }
+            TextButton(onClick = onManageAccounts, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.dashboard_manage_accounts))
             }
         }
     }
@@ -432,7 +435,7 @@ internal fun RecapTeaserCard(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(
-                start = SaldoDimens.cardPaddingLarge,
+                start = SaldoDimens.cardPadding,
                 top = 6.dp,
                 bottom = 6.dp,
                 end = 4.dp,
@@ -470,24 +473,39 @@ internal fun RecapTeaserCard(
 }
 
 /**
- * The sparkline's legend line: the window label, naming the end-of-month
- * estimate when the dashed tail is shown. The dashed tail carries its own
- * "≈ amount" pill, so no figure is repeated here.
+ * The sparkline's legend line: the window it covers and, when the dashed tail is drawn, the
+ * estimate it ends on, under the point it belongs to. Outside the drawing on purpose: a label
+ * over the curve covered the tail it named, and today's point too with a large text. The two
+ * halves part onto two lines when they do not fit on one.
  */
 @Composable
-private fun SparklineCaption(hasForecast: Boolean, modifier: Modifier = Modifier) {
-    Text(
-        text = if (hasForecast) {
-            stringResource(R.string.dashboard_sparkline_caption_forecast)
-        } else {
-            stringResource(R.string.dashboard_sparkline_caption)
-        },
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+private fun SparklineCaption(monthEnd: BigDecimal?, currency: Currency, modifier: Modifier = Modifier) {
+    FlowRow(
+        horizontalArrangement = Arrangement.SpaceBetween,
         modifier = modifier.fillMaxWidth(),
-    )
+    ) {
+        Text(
+            text = stringResource(R.string.dashboard_sparkline_caption),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (monthEnd != null) {
+            Text(
+                text = stringResource(
+                    R.string.dashboard_sparkline_month_end,
+                    MoneyFormatter.format(monthEnd, currency),
+                ),
+                style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                color = if (monthEnd.signum() < 0) {
+                    MaterialTheme.moneyColors.negative
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                // The drawing's own description already says it.
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+        }
+    }
 }
 
 /**
@@ -670,19 +688,16 @@ private fun EstimatedRatesLabel(
 }
 
 /**
- * The header expand/collapse affordance: the same 24dp [Icons.Outlined.ExpandMore]
- * chevron as the safe-to-spend card, columnar in the header's trailing slot and
- * rotating on toggle. It carries its own click so the tap toggles the card's
- * detail instead of falling through to the card-wide navigation. Shared by the
- * balance and month-comparison cards; each passes its own spoken labels.
+ * The chevron of a card that opens in place, turning as it does. It takes no touch of its own:
+ * the whole card is the target (see [DashboardCard]), and its description is what the touch does.
  */
 @Composable
 internal fun DashboardExpandChevron(
     expanded: Boolean,
-    onToggle: () -> Unit,
     @androidx.annotation.StringRes collapseRes: Int,
     @androidx.annotation.StringRes expandRes: Int,
     modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val rotation by animateFloatAsState(
         targetValue = if (expanded) CHEVRON_EXPANDED_DEGREES else 0f,
@@ -691,11 +706,8 @@ internal fun DashboardExpandChevron(
     Icon(
         imageVector = Icons.Outlined.ExpandMore,
         contentDescription = stringResource(if (expanded) collapseRes else expandRes),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
-            .clip(CircleShape)
-            .clickable(onClick = onToggle)
-            .rotate(rotation),
+        tint = tint,
+        modifier = modifier.rotate(rotation),
     )
 }
 
@@ -869,71 +881,76 @@ private fun PeriodCompactCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SaldoCard(
-        onClick = onClick,
-        modifier = modifier,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = SaldoDimens.cardPadding,
-                    vertical = SaldoDimens.cardPaddingVertical,
-                ),
-        ) {
-            DashboardCardHeader(icon = icon, title = title)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                // "≈" when the figure carries converted foreign movements (ADR 40).
-                text = (if (estimated) "≈ " else "") + MoneyFormatter.formatSigned(flow.net, currency),
-                style = MaterialTheme.typography.titleLarge.tabularNumbers(),
-                fontWeight = FontWeight.SemiBold,
-                color = netColor(flow.net),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(minFontSize = COMPACT_MONEY_MIN, maxFontSize = COMPACT_MONEY_MAX),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(10.dp))
-            StatLine(
-                label = stringResource(R.string.dashboard_stat_expenses),
-                value = MoneyFormatter.formatSigned(flow.spend, currency),
-            )
-            Spacer(Modifier.height(2.dp))
-            StatLine(
-                label = stringResource(R.string.dashboard_stat_incomes),
-                value = MoneyFormatter.formatSigned(flow.income, currency),
-            )
+    DashboardCard(onClick = onClick, modifier = modifier) {
+        DashboardCardHeader(icon = icon, title = title)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            // "≈" when the figure carries converted foreign movements (ADR 40).
+            text = (if (estimated) "≈ " else "") + MoneyFormatter.formatSigned(flow.net, currency),
+            style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+            fontWeight = FontWeight.SemiBold,
+            color = netColor(flow.net),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = COMPACT_MONEY_MIN, maxFontSize = COMPACT_MONEY_MAX),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(10.dp))
+        StatLine(
+            label = stringResource(R.string.dashboard_stat_expenses),
+            value = MoneyFormatter.formatSigned(flow.spend, currency),
+        )
+        Spacer(Modifier.height(2.dp))
+        StatLine(
+            label = stringResource(R.string.dashboard_stat_incomes),
+            value = MoneyFormatter.formatSigned(flow.income, currency),
+        )
+    }
+}
+
+/**
+ * A muted label with its amount at the row's end, so the stat lines share a right edge and their
+ * tabular figures stay columnar. With a large text the amount goes under its label, or it would
+ * leave nothing of it. Decided on the text size and not on what fits: the two period cards ask
+ * each other's height before they are laid out, and a row that wraps by itself answers too little.
+ */
+@Composable
+private fun StatLine(label: String, value: String, modifier: Modifier = Modifier) {
+    if (LocalDensity.current.fontScale >= STACKED_STATS_FONT_SCALE) {
+        Column(modifier = modifier.fillMaxWidth()) {
+            StatLabel(label)
+            StatValue(value)
+        }
+    } else {
+        Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            StatLabel(label, Modifier.weight(1f))
+            Spacer(Modifier.size(6.dp))
+            StatValue(value)
         }
     }
 }
 
 @Composable
-private fun StatLine(label: String, value: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            // Takes the leftover width so the amount is pushed to the row's end:
-            // the two stat rows share a right edge and their tabular figures
-            // stay columnar.
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.size(6.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall.tabularNumbers(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+private fun StatLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun StatValue(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** Attention card shown when recurring movements await confirmation. */
@@ -943,50 +960,13 @@ internal fun PendingConfirmationCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SaldoCard(
+    AttentionCard(
+        icon = Icons.Outlined.NotificationsActive,
+        title = pluralStringResource(R.plurals.dashboard_pending_title, count, count),
+        subtitle = stringResource(R.string.dashboard_pending_subtitle),
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-    ) {
-        Row(
-            modifier = Modifier.padding(
-                horizontal = SaldoDimens.cardPadding,
-                vertical = SaldoDimens.cardPaddingVertical,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(AvatarShape)
-                    .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.NotificationsActive,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 16.dp),
-            ) {
-                Text(
-                    text = pluralStringResource(R.plurals.dashboard_pending_title, count, count),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
-                Text(
-                    text = stringResource(R.string.dashboard_pending_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
-            }
-        }
-    }
+        modifier = modifier,
+    )
 }
 
 /**
@@ -1004,54 +984,55 @@ internal fun StatementDueCard(
     val single = statements.singleOrNull()
     val total = statements.fold(java.math.BigDecimal.ZERO) { acc, statement -> acc.add(statement.amount) }
     val currency = statements.first().currency
-    SaldoCard(
+    AttentionCard(
+        icon = Icons.Outlined.CreditCard,
+        title = if (single != null) {
+            stringResource(R.string.dashboard_statement_title_single, single.cardName)
+        } else {
+            pluralStringResource(R.plurals.dashboard_statement_title, statements.size, statements.size)
+        },
+        subtitle = stringResource(
+            R.string.dashboard_statement_subtitle,
+            MoneyFormatter.format(total, currency),
+        ),
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Something that waits for the user, right under the balance: amber, the app's color for what
+ * needs attention, never the green of incomes.
+ */
+@Composable
+private fun AttentionCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val ink = MaterialTheme.moneyColors.onWarningContainer
+    DashboardCard(
+        onClick = onClick,
+        modifier = modifier,
+        containerColor = MaterialTheme.moneyColors.warningContainer,
+        contentColor = ink,
+        border = BorderStroke(SaldoCardDefaults.BorderWidth, ink.copy(alpha = ATTENTION_BORDER_ALPHA)),
     ) {
-        Row(
-            modifier = Modifier.padding(
-                horizontal = SaldoDimens.cardPadding,
-                vertical = SaldoDimens.cardPaddingVertical,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(AvatarShape)
-                    .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f)),
+                    .background(ink.copy(alpha = ATTENTION_TILE_ALPHA)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.CreditCard,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.size(22.dp),
-                )
+                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(22.dp))
             }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 16.dp),
-            ) {
-                Text(
-                    text = if (single != null) {
-                        stringResource(R.string.dashboard_statement_title_single, single.cardName)
-                    } else {
-                        pluralStringResource(R.plurals.dashboard_statement_title, statements.size, statements.size)
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
-                Text(
-                    text = stringResource(
-                        R.string.dashboard_statement_subtitle,
-                        MoneyFormatter.format(total, currency),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
+            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                Text(text = subtitle, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -1068,59 +1049,49 @@ internal fun RecurringCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SaldoCard(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = SaldoDimens.cardPadding,
-                vertical = SaldoDimens.cardPaddingVertical,
-            ),
-        ) {
-            DashboardCardHeader(
-                icon = Icons.Outlined.EventRepeat,
-                title = stringResource(R.string.dashboard_recurring_title),
-            )
-            if (summary.hasRules) {
-                Spacer(Modifier.height(10.dp))
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    RecurringMetric(
-                        label = stringResource(R.string.dashboard_recurring_expenses_label),
-                        value = MoneyFormatter.formatSigned(summary.monthlyExpenses.negate(), currency),
-                        // Expenses use their neutral role (the minus sign carries the
-                        // direction): planned outflows are not a warning, and red
-                        // stays reserved for balances below zero.
-                        color = MaterialTheme.moneyColors.expense,
-                        modifier = Modifier.weight(1f),
-                    )
-                    RecurringMetric(
-                        label = stringResource(R.string.dashboard_recurring_incomes_label),
-                        value = MoneyFormatter.formatSigned(summary.monthlyIncomes, currency),
-                        color = if (summary.monthlyIncomes.signum() > 0) {
-                            MaterialTheme.moneyColors.income
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (summary.monthlyTransfersToSavings.signum() > 0) {
-                    Spacer(Modifier.height(8.dp))
-                    RecurringSavingsLine(amount = summary.monthlyTransfersToSavings, currency = currency)
-                }
-                summary.next?.let { next ->
-                    Spacer(Modifier.height(8.dp))
-                    NextRecurringEventLine(next = next)
-                }
-            } else {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.dashboard_recurring_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    DashboardCard(onClick = onClick, modifier = modifier) {
+        DashboardCardHeader(
+            icon = Icons.Outlined.EventRepeat,
+            title = stringResource(R.string.dashboard_recurring_title),
+        )
+        if (summary.hasRules) {
+            Spacer(Modifier.height(10.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                RecurringMetric(
+                    label = stringResource(R.string.dashboard_recurring_expenses_label),
+                    value = MoneyFormatter.formatSigned(summary.monthlyExpenses.negate(), currency),
+                    // Expenses use their neutral role (the minus sign carries the
+                    // direction): planned outflows are not a warning, and red
+                    // stays reserved for balances below zero.
+                    color = MaterialTheme.moneyColors.expense,
+                    modifier = Modifier.weight(1f),
+                )
+                RecurringMetric(
+                    label = stringResource(R.string.dashboard_recurring_incomes_label),
+                    value = MoneyFormatter.formatSigned(summary.monthlyIncomes, currency),
+                    color = if (summary.monthlyIncomes.signum() > 0) {
+                        MaterialTheme.moneyColors.income
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.weight(1f),
                 )
             }
+            if (summary.monthlyTransfersToSavings.signum() > 0) {
+                Spacer(Modifier.height(8.dp))
+                RecurringSavingsLine(amount = summary.monthlyTransfersToSavings, currency = currency)
+            }
+            summary.next?.let { next ->
+                Spacer(Modifier.height(8.dp))
+                NextRecurringEventLine(next = next)
+            }
+        } else {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.dashboard_recurring_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -1291,6 +1262,13 @@ private const val SPARKLINE_HEIGHT = 56
 
 /** Opacity of the hero card's decorative tonal gradient. */
 private const val HERO_GRADIENT_ALPHA = 0.35f
+
+/** From this text size the period cards put each amount under its label. */
+private const val STACKED_STATS_FONT_SCALE = 1.25f
+
+/** The attention cards' icon tile and hairline, in their own ink. */
+private const val ATTENTION_TILE_ALPHA = 0.10f
+private const val ATTENTION_BORDER_ALPHA = 0.15f
 
 /** Duration of the hero balance count-up. */
 private const val COUNT_UP_MILLIS = 700

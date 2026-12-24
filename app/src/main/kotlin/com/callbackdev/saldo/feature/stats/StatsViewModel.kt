@@ -297,7 +297,7 @@ class StatsViewModel @Inject constructor(
         }
     }
 
-    /** Accounts with positive net spend, biggest first; bars relative to the top one. */
+    /** Accounts with positive net spend, biggest first, each a share of their sum. */
     private fun accountSpends(
         totals: List<AccountTotal>,
         accounts: List<AccountWithBalance>,
@@ -310,12 +310,15 @@ class StatsViewModel @Inject constructor(
                 Triple(account, total.total.negate(), total.count)
             }
             .sortedByDescending { it.second }
-        val top = spends.firstOrNull()?.second ?: return emptyList()
+        val overall = spends.fold(BigDecimal.ZERO) { acc, (_, amount, _) -> acc.add(amount) }
+        if (overall.signum() <= 0) return emptyList()
         return spends.map { (account, amount, count) ->
+            val share = amount.divide(overall, FRACTION_SCALE, RoundingMode.HALF_UP)
             AccountSpend(
                 account = account,
                 amount = amount,
-                fraction = amount.divide(top, FRACTION_SCALE, RoundingMode.HALF_UP).toFloat(),
+                fraction = share.toFloat(),
+                percent = share.multiply(ONE_HUNDRED).setScale(0, RoundingMode.HALF_UP).toInt(),
                 count = count,
             )
         }

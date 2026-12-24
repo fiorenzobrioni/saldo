@@ -23,14 +23,12 @@
     <!-- Dashboard (Phase 5) -->
     <string name="dashboard_balance_total">Total balance</string>
     <string name="dashboard_balance_as_of_today">%1$s as of today</string>
-    <string name="dashboard_balance_estimated_rates">Countervalues estimated at the ECB rates of %1$s</string>
+    <string name="dashboard_balance_estimated_rates">Estimated at the ECB rates of %1$s</string>
     <string name="dashboard_sparkline_caption">Last 30 days</string>
     <string name="dashboard_sparkline_a11y_up">Balance trend over the last 30 days: from %1$s to %2$s, rising</string>
     <string name="dashboard_sparkline_a11y_down">Balance trend over the last 30 days: from %1$s to %2$s, falling</string>
     <string name="dashboard_sparkline_a11y_flat">Balance steady at %1$s over the last 30 days</string>
-    <string name="dashboard_sparkline_caption_forecast">Last 30 days + end-of-month estimate</string>
-    <!-- Label of the pill next to the dashed forecast tail; %1$s is a formatted amount. -->
-    <string name="dashboard_sparkline_forecast_pill">≈ %1$s</string>
+    <string name="dashboard_sparkline_month_end">Month end ≈ %1$s</string>
     <string name="dashboard_sparkline_a11y_forecast">Estimated end-of-month balance: %1$s</string>
     <!-- Fixed time-of-day greeting, the eyebrow line above the date in the dashboard top bar. -->
     <string name="dashboard_greeting_night">Good night</string>
@@ -60,16 +58,13 @@
     <string name="dashboard_stat_balance">Balance</string>
     <string name="dashboard_month_comparison_title">Monthly comparison</string>
     <string name="dashboard_comparison_this_month">This month</string>
-    <string name="dashboard_comparison_previous_month">Last month</string>
-    <!-- TalkBack summary of the comparison chart; %1$s and %2$s are signed formatted amounts. -->
-    <string name="dashboard_comparison_a11y">Net balance change since the start of the month: %1$s this month, %2$s by this day last month</string>
-    <!-- Footer reference rows: label on the left, amount pushed to the row's end. The first row's value is the current month's net change, i.e. the point the chart's current line ends on. -->
-    <string name="dashboard_comparison_caption">Change since month start</string>
-    <string name="dashboard_comparison_spent_last_month">Spent by this point last month</string>
-    <string name="dashboard_comparison_delta_label">Difference</string>
-    <!-- Spoken labels of the comparison card's expand chevron. -->
-    <string name="dashboard_comparison_expand">Show details</string>
-    <string name="dashboard_comparison_collapse">Hide details</string>
+    <string name="dashboard_comparison_previous_month">Last month, to %1$s</string>
+    <!-- TalkBack summary of the comparison chart; %1$s and %2$s are formatted amounts. -->
+    <string name="dashboard_comparison_a11y">Spent since the start of the month: %1$s this month, %2$s by this day last month</string>
+    <!-- The comparison card's sentence; %1$s is what separates the two months at this day, always positive. -->
+    <string name="dashboard_comparison_same">As much as last month</string>
+    <string name="dashboard_comparison_less">%1$s less than last month</string>
+    <string name="dashboard_comparison_more">%1$s more than last month</string>
     <string name="dashboard_recurring_title">Recurring transactions</string>
     <string name="dashboard_recurring_expenses_label">Expenses / month</string>
     <string name="dashboard_recurring_incomes_label">Income / month</string>
@@ -334,8 +329,7 @@
     <string name="stats_next_period">Next period</string>
     <string name="stats_categories_title">Expenses by category</string>
     <string name="stats_accounts_title">Expenses by account</string>
-    <string name="stats_trend_title">Expenses, last 12 months</string>
-    <string name="stats_income_expense_title">Income vs expenses, last 12 months</string>
+    <string name="stats_income_expense_title">Income and expenses, last 12 months</string>
     <string name="stats_balance_title">Balance, last 12 months</string>
     <string name="stats_total_spent_label">Total spent in the period</string>
     <string name="stats_no_data_period">No data for this period.</string>
@@ -351,7 +345,6 @@
     <string name="stats_view_movements">View transactions for %1$s</string>
     <!-- Chart summaries for screen readers (the charts draw on a silent canvas). -->
     <string name="stats_chart_ring_a11y">Donut chart of expenses by category. The details are in the list below.</string>
-    <string name="stats_chart_trend_a11y">Bar chart of the last 12 months\' expenses. Tap a column to select a month.</string>
     <string name="stats_chart_income_expense_a11y">Bar chart of monthly income and expenses over the last 12 months. Tap a column to select a month.</string>
     <string name="stats_chart_balance_a11y">Line chart of the total balance over the last 12 months.</string>
     <string name="stats_percent" translatable="false">%1$d%%</string>
@@ -820,7 +813,7 @@
     <string name="backup_unlock_dialog_body">Type the passphrase used when this file was exported. Nothing is replaced until you confirm what the file contains.</string>
     <string name="backup_unlock_error">Wrong passphrase. Try again.</string>
     <string name="backup_unlock_action">Unlock</string>
-    <string name="backup_csv_hint">To export transactions as CSV, use the share icon in the Transactions screen.</string>
+    <string name="backup_csv_hint">To export the transactions as CSV, use the ⋮ menu on the Transactions screen.</string>
 
     <string name="backup_erase_title">Erase all data</string>
     <string name="backup_erase_body">Removes everything from this device and takes the app back to how it was on day one. Export a backup first if you want to be able to come back.</string>
@@ -1134,11 +1127,11 @@
     <string name="settings_dashboard_show_budget">Budgets card</string>
     <string name="settings_dashboard_show_budget_hint">Show the progress of your budgets</string>
     <string name="settings_dashboard_show_comparison">Monthly comparison card</string>
-    <string name="settings_dashboard_show_comparison_hint">This month\'s trend overlaid on last month\'s (needs a month to compare against)</string>
+    <string name="settings_dashboard_show_comparison_hint">What you have spent, day by day, against last month (needs a month to compare against)</string>
     <string name="settings_dashboard_show_recurring">Recurring movements card</string>
     <string name="settings_dashboard_show_recurring_hint">Monthly totals of recurring expenses and incomes, and the next charge</string>
     <string name="settings_dashboard_show_recent">Latest transactions card</string>
-    <string name="settings_dashboard_show_recent_hint">Show the most recent transactions at the bottom</string>
+    <string name="settings_dashboard_show_recent_hint">Show the most recent transactions</string>
     <string name="settings_dashboard_show_recap_teaser">Monthly recap invite</string>
     <string name="settings_dashboard_show_recap_teaser_hint">In the first days of the month, invites you to last month\'s recap</string>
     <string name="settings_dashboard_show_savings">Savings goals card</string>
@@ -1474,7 +1467,9 @@
     <string name="guide_movements_future_title">Movements with a future date</string>
     <string name="guide_movements_future_body">The car tax due in three weeks is recorded when you know it. It counts in the account\'s balance, but it leaves today\'s figures alone until its day comes; the Upcoming screen gathers them all, with the recurrences waiting for you.</string>
     <string name="guide_movements_people_title">Lending is not spending</string>
-    <string name="guide_movements_people_body">An expense marked as a loan to someone leaves the account but not the statistics, and getting it back is not an income. The Debts and credits screen keeps the count for each person, partial repayments included.</string>
+    <string name="guide_movements_people_body">An expense marked as a loan to someone leaves the account but does not count in the statistics, and getting it back is not an income. The Credits and debts screen keeps the count for each person, partial repayments included.</string>
+    <string name="guide_movements_search_title">Finding a movement</string>
+    <string name="guide_movements_search_body">The search looks through the whole history, not only the period you are viewing. When you close it, the list goes back to the period it was on.</string>
 
     <string name="guide_balance_title">The balance</string>
     <string name="guide_balance_p1">An account\'s balance is not a stored number: it is always the opening balance plus all its movements. That is why fixing or deleting a movement updates it by itself, and why it can never drift.</string>
@@ -1490,7 +1485,7 @@
     <string name="guide_dashboard_title">Dashboard</string>
     <string name="guide_dashboard_p1">The Dashboard answers in five seconds: how much you have in all, what went out and came in today and this month, what is about to arrive. Its cards are chosen in Settings.</string>
     <string name="guide_dashboard_two_readings_title">Two readings of the same month</string>
-    <string name="guide_dashboard_two_readings_body">The Today and Month cards say how much money really went out and came in. The Statistics and the budgets say how much you consumed: they leave out loans and excluded movements, and a refund lowers the spending instead of being an income. When the two figures differ it is not a mistake: they answer two different questions.</string>
+    <string name="guide_dashboard_two_readings_body">The Today and Month cards say how much money really went out and came in, and the Monthly comparison counts the spending the same way. The Statistics and the budgets say how much you consumed: they leave out loans and excluded movements, and a refund lowers the spending instead of being an income. When the two figures differ it is not a mistake: they answer two different questions.</string>
     <string name="guide_dashboard_spendable_title">Safe to spend today</string>
     <string name="guide_dashboard_spendable_body">With an overall budget, it is what is left of its period once the spending, the movements to confirm, those already dated ahead and the coming recurrences are taken out. The arithmetic opens under the figure, line by line.</string>
     <string name="guide_dashboard_forecast_title">The end of the month</string>

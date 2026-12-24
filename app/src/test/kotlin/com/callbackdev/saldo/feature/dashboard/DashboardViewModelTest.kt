@@ -2,46 +2,48 @@ package com.callbackdev.saldo.feature.dashboard
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.callbackdev.saldo.core.common.prefs.DashboardCardPreferences
+import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
+import com.callbackdev.saldo.core.domain.model.BudgetPeriod
+import com.callbackdev.saldo.core.domain.model.BudgetProgress
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.CategoryType
+import com.callbackdev.saldo.core.domain.model.CounterpartyLedger
+import com.callbackdev.saldo.core.domain.model.DailyBalance
 import com.callbackdev.saldo.core.domain.model.DashboardTotals
 import com.callbackdev.saldo.core.domain.model.DashboardWindows
 import com.callbackdev.saldo.core.domain.model.ForeignMonthlyDayTotal
 import com.callbackdev.saldo.core.domain.model.PeriodTotals
 import com.callbackdev.saldo.core.domain.model.RecurringRule
-import com.callbackdev.saldo.core.domain.model.Transaction
-import com.callbackdev.saldo.core.domain.model.TransactionType
-import com.callbackdev.saldo.core.common.prefs.DashboardCardPreferences
-import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
-import com.callbackdev.saldo.core.domain.repository.AccountRepository
-import com.callbackdev.saldo.core.domain.repository.CategoryRepository
-import com.callbackdev.saldo.core.domain.model.BudgetPeriod
-import com.callbackdev.saldo.core.domain.model.BudgetProgress
-import com.callbackdev.saldo.core.domain.repository.RecurringRuleRepository
-import com.callbackdev.saldo.core.domain.repository.TransactionRepository
-import com.callbackdev.saldo.core.domain.usecase.ObserveBudgetProgressUseCase
-import com.callbackdev.saldo.core.domain.model.CounterpartyLedger
-import com.callbackdev.saldo.core.domain.model.DailyBalance
 import com.callbackdev.saldo.core.domain.model.SavingsGoal
 import com.callbackdev.saldo.core.domain.model.SavingsGoalProgress
+import com.callbackdev.saldo.core.domain.model.SpendDayTotal
+import com.callbackdev.saldo.core.domain.model.Transaction
+import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.rates.ConversionState
 import com.callbackdev.saldo.core.domain.rates.ExchangeRate
 import com.callbackdev.saldo.core.domain.rates.RateTable
+import com.callbackdev.saldo.core.domain.repository.AccountRepository
+import com.callbackdev.saldo.core.domain.repository.CategoryRepository
+import com.callbackdev.saldo.core.domain.repository.RecurringRuleRepository
+import com.callbackdev.saldo.core.domain.repository.TransactionRepository
+import com.callbackdev.saldo.core.domain.usecase.ObserveBudgetProgressUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
+import com.callbackdev.saldo.core.domain.usecase.ObserveCounterpartyBalancesUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveDailyBalanceHistoryUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveDueStatementsUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveSafeToSpendUseCase
-import com.callbackdev.saldo.core.domain.usecase.ObserveUpcomingMovementsUseCase
-import com.callbackdev.saldo.core.domain.usecase.ObserveCounterpartyBalancesUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveSavingsGoalsProgressUseCase
+import com.callbackdev.saldo.core.domain.usecase.ObserveUpcomingMovementsUseCase
 import com.callbackdev.saldo.core.domain.usecase.SafeToSpend
 import com.callbackdev.saldo.testing.MainDispatcherExtension
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -139,6 +141,7 @@ class DashboardViewModelTest {
         balanceAccountsExpandedByDefault: Boolean = true,
         conversion: ConversionState = ConversionState.INACTIVE,
         foreignMonthTotals: List<ForeignMonthlyDayTotal> = emptyList(),
+        spendDays: List<SpendDayTotal> = emptyList(),
     ): DashboardViewModel {
         every { accountRepository.observeAccountsWithBalance() } returns flowOf(accounts)
         every { accountRepository.observeAccountsWithBalanceAsOfToday(any()) } returns flowOf(accounts)
@@ -147,7 +150,6 @@ class DashboardViewModelTest {
         every {
             userPreferences.balanceAccountsExpandedByDefault
         } returns flowOf(balanceAccountsExpandedByDefault)
-        every { userPreferences.monthComparisonExpanded } returns flowOf(true)
         every { userPreferences.dismissedRecapMonth } returns flowOf(dismissedRecapMonth)
         every {
             transactionRepository.observeMonthlyTotals(any(), any(), any())
@@ -157,6 +159,7 @@ class DashboardViewModelTest {
         } returns flowOf(foreignMonthTotals)
         every { transactionRepository.observeDashboardTotals(any(), any()) } returns flowOf(totals)
         every { transactionRepository.observeForeignDashboardFlows(any(), any()) } returns flowOf(emptyList())
+        every { transactionRepository.observeCashSpendByCurrencyDay(any(), any()) } returns flowOf(spendDays)
         every { transactionRepository.observeRecentTransactions(any()) } returns flowOf(recent)
         every { transactionRepository.observePendingTransactions() } returns flowOf(emptyList<Transaction>())
         every { categoryRepository.observeCategories() } returns flowOf(categories)
@@ -250,30 +253,33 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `balance walk windows cover the sparkline and the month comparison`() = runTest {
+    fun `the sparkline walks thirty days and the comparison both months to today`() = runTest {
+        val today = LocalDate.of(2026, 7, 8)
         val viewModel = viewModel(
             accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal.ZERO)),
+            spendDays = listOf(
+                SpendDayTotal(eur, LocalDate.of(2026, 6, 30), BigDecimal("-40.00")),
+                SpendDayTotal(eur, today, BigDecimal("-9.00")),
+            ),
         )
         // Stubbed after the helper so this capture wins over its any() stub.
-        // Two walks are requested: the 30-day sparkline and the comparison
-        // window from the day before the previous month's start through today.
-        val windows = mutableListOf<List<LocalDate>>()
-        every {
-            observeDailyBalanceHistory(eur, capture(windows), any(), any())
-        } returns flowOf(emptyList())
+        val walked = slot<List<LocalDate>>()
+        every { observeDailyBalanceHistory(eur, capture(walked), any(), any()) } returns flowOf(emptyList())
 
         viewModel.uiState.test {
-            awaitLoaded()
+            val comparison = awaitLoaded().monthComparison!!
+            assertEquals(30, comparison.previous.size)
+            assertEquals(BigDecimal("40.00"), comparison.previous.last())
+            assertEquals(8, comparison.current.size)
+            assertEquals(BigDecimal("9.00"), comparison.current.last())
             cancelAndIgnoreRemainingEvents()
         }
 
-        val today = LocalDate.of(2026, 7, 8)
-        val sparkline = windows.first { it.size == 30 }
-        assertEquals(today.minusDays(29), sparkline.first())
-        assertEquals(today, sparkline.last())
-        val comparison = windows.first { it.size != 30 }
-        assertEquals(LocalDate.of(2026, 5, 31), comparison.first())
-        assertEquals(today, comparison.last())
+        assertEquals(30, walked.captured.size)
+        assertEquals(today, walked.captured.last())
+        verify {
+            transactionRepository.observeCashSpendByCurrencyDay(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 7, 9))
+        }
     }
 
     @Test
@@ -726,10 +732,10 @@ class DashboardViewModelTest {
         every { userPreferences.primaryCurrencyOverride } returns flowOf(null)
         every { userPreferences.dashboardCardPreferences } returns flowOf(DashboardCardPreferences())
         every { userPreferences.balanceAccountsExpandedByDefault } returns flowOf(true)
-        every { userPreferences.monthComparisonExpanded } returns flowOf(true)
         every {
             transactionRepository.observeDashboardTotals(capture(windows), eur)
         } returns flowOf(DashboardTotals())
+        every { transactionRepository.observeCashSpendByCurrencyDay(any(), any()) } returns flowOf(emptyList())
         every { transactionRepository.observeRecentTransactions(any()) } returns flowOf(emptyList())
         every { transactionRepository.observePendingTransactions() } returns flowOf(emptyList())
         every { categoryRepository.observeCategories() } returns flowOf(emptyList())

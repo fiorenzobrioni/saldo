@@ -21,14 +21,12 @@
     <!-- Dashboard (Fase 5) -->
     <string name="dashboard_balance_total">Saldo totale</string>
     <string name="dashboard_balance_as_of_today">%1$s ad oggi</string>
-    <string name="dashboard_balance_estimated_rates">Controvalori stimati ai tassi BCE del %1$s</string>
+    <string name="dashboard_balance_estimated_rates">Stima ai tassi BCE del %1$s</string>
     <string name="dashboard_sparkline_caption">Ultimi 30 giorni</string>
     <string name="dashboard_sparkline_a11y_up">Andamento del saldo negli ultimi 30 giorni: da %1$s a %2$s, in aumento</string>
     <string name="dashboard_sparkline_a11y_down">Andamento del saldo negli ultimi 30 giorni: da %1$s a %2$s, in calo</string>
     <string name="dashboard_sparkline_a11y_flat">Saldo stabile a %1$s negli ultimi 30 giorni</string>
-    <string name="dashboard_sparkline_caption_forecast">Ultimi 30 giorni + stima a fine mese</string>
-    <!-- Etichetta della pill accanto alla coda tratteggiata; %1$s è un importo formattato. -->
-    <string name="dashboard_sparkline_forecast_pill">≈ %1$s</string>
+    <string name="dashboard_sparkline_month_end">Fine mese ≈ %1$s</string>
     <string name="dashboard_sparkline_a11y_forecast">Saldo stimato a fine mese: %1$s</string>
     <!-- Saluto fisso per fascia oraria, la riga sopra la data nella top bar della dashboard. -->
     <string name="dashboard_greeting_night">Buonanotte</string>
@@ -60,16 +58,13 @@
     <string name="dashboard_stat_balance">Saldo</string>
     <string name="dashboard_month_comparison_title">Confronto mensile</string>
     <string name="dashboard_comparison_this_month">Questo mese</string>
-    <string name="dashboard_comparison_previous_month">Mese scorso</string>
+    <string name="dashboard_comparison_previous_month">Mese scorso, al %1$s</string>
     <!-- Riepilogo TalkBack del grafico di confronto; %1$s e %2$s sono importi formattati con segno. -->
-    <string name="dashboard_comparison_a11y">Variazione netta del saldo da inizio mese: %1$s questo mese, %2$s a questo punto del mese scorso</string>
+    <string name="dashboard_comparison_a11y">Speso da inizio mese: %1$s questo mese, %2$s a questo punto del mese scorso</string>
     <!-- Righe di riferimento in chiusura: etichetta a sinistra, importo a fine riga. Il valore della prima riga è la variazione netta del mese corrente, cioè il punto dove finisce la linea del grafico. -->
-    <string name="dashboard_comparison_caption">Variazione da inizio mese</string>
-    <string name="dashboard_comparison_spent_last_month">Speso a questo punto del mese scorso</string>
-    <string name="dashboard_comparison_delta_label">Differenza</string>
-    <!-- Etichette vocali del chevron di espansione della card di confronto. -->
-    <string name="dashboard_comparison_expand">Mostra i dettagli</string>
-    <string name="dashboard_comparison_collapse">Nascondi i dettagli</string>
+    <string name="dashboard_comparison_same">Quanto il mese scorso</string>
+    <string name="dashboard_comparison_less">%1$s in meno del mese scorso</string>
+    <string name="dashboard_comparison_more">%1$s in più del mese scorso</string>
     <string name="dashboard_recurring_title">Movimenti ricorrenti</string>
     <string name="dashboard_recurring_expenses_label">Uscite / mese</string>
     <string name="dashboard_recurring_incomes_label">Entrate / mese</string>
@@ -341,8 +336,7 @@
     <string name="stats_next_period">Periodo successivo</string>
     <string name="stats_categories_title">Spese per categoria</string>
     <string name="stats_accounts_title">Spese per conto</string>
-    <string name="stats_trend_title">Spese, ultimi 12 mesi</string>
-    <string name="stats_income_expense_title">Entrate e uscite, ultimi 12 mesi</string>
+    <string name="stats_income_expense_title">Entrate e spese, ultimi 12 mesi</string>
     <string name="stats_balance_title">Saldo, ultimi 12 mesi</string>
     <string name="stats_total_spent_label">Totale speso nel periodo</string>
     <string name="stats_no_data_period">Nessun dato per questo periodo.</string>
@@ -360,8 +354,7 @@
     <string name="stats_view_movements">Vedi i movimenti di %1$s</string>
     <!-- Riassunti dei grafici per gli screen reader (i grafici disegnano su un canvas muto). -->
     <string name="stats_chart_ring_a11y">Grafico ad anello delle spese per categoria. I dettagli sono nell\'elenco qui sotto.</string>
-    <string name="stats_chart_trend_a11y">Grafico a barre delle spese degli ultimi 12 mesi. Tocca una colonna per selezionare un mese.</string>
-    <string name="stats_chart_income_expense_a11y">Grafico a barre di entrate e uscite mensili degli ultimi 12 mesi. Tocca una colonna per selezionare un mese.</string>
+    <string name="stats_chart_income_expense_a11y">Grafico a barre di entrate e spese mensili degli ultimi 12 mesi. Tocca una colonna per selezionare un mese.</string>
     <string name="stats_chart_balance_a11y">Grafico dell\'andamento del saldo totale negli ultimi 12 mesi.</string>
 
     <!-- Editor movimento (Fase 3) -->
@@ -846,7 +839,7 @@
     <string name="backup_unlock_dialog_body">Scrivi la passphrase usata quando questo file è stato esportato. Niente viene sostituito prima che tu confermi cosa contiene il file.</string>
     <string name="backup_unlock_error">Passphrase errata. Riprova.</string>
     <string name="backup_unlock_action">Sblocca</string>
-    <string name="backup_csv_hint">Per esportare i movimenti in CSV usa l\'icona di condivisione nella schermata Movimenti.</string>
+    <string name="backup_csv_hint">Per esportare i movimenti in CSV usa il menu ⋮ della schermata Movimenti.</string>
 
     <string name="backup_erase_title">Cancella tutti i dati</string>
     <string name="backup_erase_body">Rimuove tutto da questo dispositivo e riporta l\'app a com\'era il primo giorno. Esporta prima un backup se vuoi poter tornare indietro.</string>
@@ -1157,11 +1150,11 @@
     <string name="settings_dashboard_show_budget">Scheda budget</string>
     <string name="settings_dashboard_show_budget_hint">Mostra i progressi dei budget</string>
     <string name="settings_dashboard_show_comparison">Card Confronto mensile</string>
-    <string name="settings_dashboard_show_comparison_hint">Andamento del mese sovrapposto a quello del mese scorso (serve un mese di confronto)</string>
+    <string name="settings_dashboard_show_comparison_hint">Quanto hai speso giorno per giorno rispetto al mese scorso (serve un mese di confronto)</string>
     <string name="settings_dashboard_show_recurring">Card movimenti ricorrenti</string>
     <string name="settings_dashboard_show_recurring_hint">Totali mensili di spese ed entrate ricorrenti e il prossimo addebito</string>
     <string name="settings_dashboard_show_recent">Scheda ultimi movimenti</string>
-    <string name="settings_dashboard_show_recent_hint">Mostra i movimenti più recenti in fondo</string>
+    <string name="settings_dashboard_show_recent_hint">Mostra i movimenti più recenti</string>
     <string name="settings_dashboard_show_recap_teaser">Invito al recap mensile</string>
     <string name="settings_dashboard_show_recap_teaser_hint">Nei primi giorni del mese, invita al recap del mese concluso</string>
     <string name="settings_dashboard_show_savings">Scheda obiettivi di risparmio</string>
@@ -1497,7 +1490,9 @@
     <string name="guide_movements_future_title">I movimenti con una data futura</string>
     <string name="guide_movements_future_body">Il bollo che scade fra tre settimane lo registri quando lo sai. Entra nel saldo del conto, ma non tocca le cifre di oggi finché non arriva il suo giorno; la schermata In arrivo li raccoglie tutti, con le ricorrenze da confermare.</string>
     <string name="guide_movements_people_title">Prestare non è spendere</string>
-    <string name="guide_movements_people_body">Una spesa segnata come prestito a una persona esce dal conto ma non dalle statistiche, e riaverla non è un\'entrata. La schermata Crediti e debiti tiene il conto per persona, rientri parziali compresi.</string>
+    <string name="guide_movements_people_body">Una spesa segnata come prestito a una persona esce dal conto ma non conta nelle statistiche, e riaverla non è un\'entrata. La schermata Crediti e debiti tiene il conto per persona, rientri parziali compresi.</string>
+    <string name="guide_movements_search_title">Ritrovare un movimento</string>
+    <string name="guide_movements_search_body">La ricerca guarda tutto lo storico, non solo il periodo che stai vedendo. Quando la chiudi, l\'elenco torna al periodo di prima.</string>
 
     <string name="guide_balance_title">Il saldo</string>
     <string name="guide_balance_p1">Il saldo di un conto non è un numero salvato: è sempre il saldo iniziale più tutti i suoi movimenti. Per questo correggere o eliminare un movimento lo aggiorna da solo, e non può mai disallinearsi.</string>
@@ -1513,7 +1508,7 @@
     <string name="guide_dashboard_title">Dashboard</string>
     <string name="guide_dashboard_p1">La Dashboard risponde in cinque secondi: quanto hai in tutto, cosa è uscito ed entrato oggi e nel mese, cosa sta per arrivare. Le schede si scelgono dalle Impostazioni.</string>
     <string name="guide_dashboard_two_readings_title">Due letture dello stesso mese</string>
-    <string name="guide_dashboard_two_readings_body">Le schede Oggi e Mese dicono quanto denaro è uscito ed entrato davvero. Le Statistiche e i budget dicono quanto hai consumato: lasciano fuori i prestiti e i movimenti esclusi, e un rimborso riduce la spesa invece di essere un\'entrata. Quando le due cifre differiscono non è un errore: sono due domande diverse.</string>
+    <string name="guide_dashboard_two_readings_body">Le schede Oggi e Mese dicono quanto denaro è uscito ed entrato davvero, e il Confronto mensile conta le spese allo stesso modo. Le Statistiche e i budget dicono quanto hai consumato: lasciano fuori i prestiti e i movimenti esclusi, e un rimborso riduce la spesa invece di essere un\'entrata. Quando le due cifre differiscono non è un errore: sono due domande diverse.</string>
     <string name="guide_dashboard_spendable_title">Spendibile oggi</string>
     <string name="guide_dashboard_spendable_body">Con un budget complessivo, è quanto resta del suo periodo una volta tolti lo speso, i movimenti da confermare, quelli già datati più avanti e le ricorrenze in arrivo. Il calcolo si apre sotto la cifra, voce per voce.</string>
     <string name="guide_dashboard_forecast_title">La fine del mese</string>

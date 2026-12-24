@@ -414,6 +414,38 @@ class TransactionsViewModel @Inject constructor(
         _importStage.value = null
     }
 
+    /** The period the ledger was on when the search opened; null while not searching. */
+    private var periodBeforeSearch: TransactionFilters? = null
+
+    /**
+     * Opens the search on the whole ledger: whoever looks for a movement rarely knows its month,
+     * and the default one hid everything older. Says nothing the second time, so a rotation does
+     * not undo a period picked while searching.
+     */
+    fun openSearch() {
+        if (periodBeforeSearch != null) return
+        periodBeforeSearch = filters.value
+        setDatePreset(DatePreset.ALL)
+    }
+
+    /** Closes the search: the text goes, and the period comes back unless one was picked meanwhile. */
+    fun closeSearch() {
+        setQuery("")
+        val before = periodBeforeSearch ?: return
+        periodBeforeSearch = null
+        filters.update {
+            if (it.datePreset == DatePreset.ALL) {
+                it.copy(
+                    datePreset = before.datePreset,
+                    customStart = before.customStart,
+                    customEnd = before.customEnd,
+                )
+            } else {
+                it
+            }
+        }
+    }
+
     /** Replaces the search text, leaving the other filters untouched. */
     fun setQuery(query: String) {
         _searchQuery.value = query
@@ -454,6 +486,7 @@ class TransactionsViewModel @Inject constructor(
 
     /** Back to the default view (current month), search included. */
     fun clearFilters() {
+        periodBeforeSearch = null
         _searchQuery.value = TransactionFilters.DEFAULT.query
         filters.value = TransactionFilters.DEFAULT
     }

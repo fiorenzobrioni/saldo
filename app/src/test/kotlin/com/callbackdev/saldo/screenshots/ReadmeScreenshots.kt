@@ -137,8 +137,8 @@ class ReadmeScreenshots {
     @Test
     fun dashboardCards() {
         showApp()
-        // Below the balance and the period totals: the month comparison, budgets,
-        // savings goals, credits and debts.
+        // Below the latest movements: the month comparison, the budgets, the
+        // recurring movements, the savings goals.
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(DASHBOARD_CARDS_INDEX)
         quiet()
         save("dashboard-cards")
@@ -269,7 +269,7 @@ class ReadmeScreenshots {
 
     private fun showApp(dark: Boolean = false) {
         show(dark = dark) { SaldoApp() }
-        waitFor("Current account")
+        waitFor(context.getString(R.string.dashboard_balance_total))
     }
 
     private fun show(dark: Boolean = false, applyBackground: Boolean = true, content: @Composable () -> Unit) {
@@ -407,7 +407,7 @@ class ReadmeScreenshots {
     }
 
     private companion object {
-        const val DASHBOARD_CARDS_INDEX = 3
+        const val DASHBOARD_CARDS_INDEX = 4
         const val LOAD_TIMEOUT_MS = 10_000L
         const val QUIET_ROUNDS = 5
         const val QUIET_ROUND_MS = 200L

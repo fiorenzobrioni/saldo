@@ -31,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -54,6 +53,7 @@ import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.DashboardSkeleton
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.SpeedDialFab
 import com.callbackdev.saldo.core.designsystem.component.SpeedDialScrim
 import com.callbackdev.saldo.core.designsystem.component.rememberMotionEnabled
@@ -107,7 +107,6 @@ fun DashboardScreen(
     // defaults only on a fresh app open.
     val accountsExpanded by viewModel.balanceAccountsExpanded.collectAsStateWithLifecycle()
     val safeToSpendExpanded by viewModel.safeToSpendExpanded.collectAsStateWithLifecycle()
-    val monthComparisonExpanded by viewModel.monthComparisonExpanded.collectAsStateWithLifecycle()
     // Plain remember on purpose: an open speed dial should not survive
     // navigating away and back (the tab keeps its state now), nor a rotation.
     var fabExpanded by remember { mutableStateOf(false) }
@@ -183,8 +182,6 @@ fun DashboardScreen(
                     onToggleAccounts = viewModel::toggleBalanceAccountsExpanded,
                     safeToSpendExpanded = safeToSpendExpanded,
                     onToggleSafeToSpend = viewModel::toggleSafeToSpendExpanded,
-                    monthComparisonExpanded = monthComparisonExpanded,
-                    onToggleMonthComparison = viewModel::toggleMonthComparisonExpanded,
                     onManageAccounts = onNavigateToAccounts,
                     onAccountClick = onNavigateToAccount,
                     onSeeAllTransactions = onSeeAllTransactions,
@@ -231,7 +228,7 @@ private fun DashboardTopBar(
     modifier: Modifier = Modifier,
 ) {
     val motionEnabled = rememberMotionEnabled()
-    TopAppBar(
+    SaldoTopAppBar(
         scrollBehavior = scrollBehavior,
         modifier = modifier,
         title = {
@@ -303,6 +300,11 @@ private fun CollapsedBalanceTitle(
     }
 }
 
+/**
+ * The page, in the order its questions are asked (ADR 62): how much there is, what waits for an
+ * answer, what can be spent, how today and the month are going and the movements behind them; then
+ * the month against the last one, the budgets, what is ahead, and the long-term cards.
+ */
 @Suppress("LongParameterList") // One callback per card, all owned by the screen.
 @Composable
 private fun DashboardContent(
@@ -312,8 +314,6 @@ private fun DashboardContent(
     onToggleAccounts: () -> Unit,
     safeToSpendExpanded: Boolean,
     onToggleSafeToSpend: () -> Unit,
-    monthComparisonExpanded: Boolean,
-    onToggleMonthComparison: () -> Unit,
     onManageAccounts: () -> Unit,
     onAccountClick: (Long) -> Unit,
     onSeeAllTransactions: () -> Unit,
@@ -331,6 +331,7 @@ private fun DashboardContent(
     onRatesClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shownSafeToSpend = uiState.safeToSpend?.takeIf { uiState.cardPrefs.showSafeToSpend }
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
@@ -355,7 +356,19 @@ private fun DashboardContent(
                 onOpenRates = onRatesClick,
             )
         }
-        uiState.safeToSpend?.takeIf { uiState.cardPrefs.showSafeToSpend }?.let { safeToSpend ->
+        // What waits for an answer comes first, right under the balance.
+        if (uiState.pendingCount > 0) {
+            item { PendingConfirmationCard(count = uiState.pendingCount, onClick = onPendingClick) }
+        }
+        if (uiState.dueStatements.isNotEmpty()) {
+            item {
+                StatementDueCard(
+                    statements = uiState.dueStatements,
+                    onClick = onManageAccounts,
+                )
+            }
+        }
+        shownSafeToSpend?.let { safeToSpend ->
             item {
                 SafeToSpendCard(
                     safeToSpend = safeToSpend,
@@ -397,19 +410,40 @@ private fun DashboardContent(
                 },
             )
         }
-        if (uiState.cardPrefs.showMonthComparison) {
-            uiState.previousMonthSpendToDate?.let { previousSpend ->
-                item {
-                    MonthComparisonCard(
-                        comparison = uiState.monthComparison,
-                        previousSpend = previousSpend,
-                        delta = uiState.monthVsPreviousToDate,
-                        currency = uiState.primaryCurrency,
-                        expanded = monthComparisonExpanded,
-                        onToggleExpanded = onToggleMonthComparison,
-                        onClick = onOpenStats,
-                    )
+        if (uiState.cardPrefs.showRecentTransactions) {
+            // One item, so the title stays close to the card it names.
+            item {
+                Column {
+                    RecentHeader(onSeeAll = onSeeAllTransactions)
+                    if (uiState.recent.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.dashboard_recent_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                        )
+                    } else {
+                        RecentMovementsCard(
+                            items = uiState.recent,
+                            onItemClick = onTransactionClick,
+                            today = uiState.date,
+                        )
+                    }
                 }
+            }
+        }
+        val previousSpend = uiState.previousMonthSpendToDate
+        val spendDelta = uiState.monthVsPreviousToDate
+        if (uiState.cardPrefs.showMonthComparison && previousSpend != null && spendDelta != null) {
+            item {
+                MonthComparisonCard(
+                    comparison = uiState.monthComparison,
+                    previousSpend = previousSpend,
+                    delta = spendDelta,
+                    today = uiState.date,
+                    currency = uiState.primaryCurrency,
+                    onClick = onOpenStats,
+                )
             }
         }
         uiState.recapTeaserMonth?.let { teaserMonth ->
@@ -422,7 +456,32 @@ private fun DashboardContent(
             }
         }
         if (uiState.cardPrefs.showBudget) {
-            item { BudgetCard(budgets = uiState.budgets, today = uiState.date, onClick = onBudgetsClick) }
+            item {
+                BudgetCard(
+                    budgets = uiState.budgets,
+                    today = uiState.date,
+                    showsRemaining = shownSafeToSpend == null,
+                    onClick = onBudgetsClick,
+                )
+            }
+        }
+        if (uiState.cardPrefs.showUpcoming && !uiState.upcoming.isEmpty) {
+            item {
+                UpcomingCard(
+                    preview = uiState.upcoming,
+                    today = uiState.date,
+                    onClick = onUpcomingClick,
+                )
+            }
+        }
+        if (uiState.cardPrefs.showRecurring) {
+            item {
+                RecurringCard(
+                    summary = uiState.recurring,
+                    currency = uiState.primaryCurrency,
+                    onClick = onRecurringClick,
+                )
+            }
         }
         if (uiState.cardPrefs.showSavingsGoals) {
             item {
@@ -445,67 +504,13 @@ private fun DashboardContent(
                 )
             }
         }
-        if (uiState.pendingCount > 0) {
-            item { PendingConfirmationCard(count = uiState.pendingCount, onClick = onPendingClick) }
-        }
-        // Below the confirmation nudge: what still needs an answer comes before
-        // what is merely scheduled.
-        if (uiState.cardPrefs.showUpcoming && !uiState.upcoming.isEmpty) {
-            item {
-                UpcomingCard(
-                    preview = uiState.upcoming,
-                    today = uiState.date,
-                    onClick = onUpcomingClick,
-                )
-            }
-        }
-        if (uiState.dueStatements.isNotEmpty()) {
-            item {
-                StatementDueCard(
-                    statements = uiState.dueStatements,
-                    onClick = onManageAccounts,
-                )
-            }
-        }
-        if (uiState.cardPrefs.showRecurring) {
-            item {
-                RecurringCard(
-                    summary = uiState.recurring,
-                    currency = uiState.primaryCurrency,
-                    onClick = onRecurringClick,
-                )
-            }
-        }
-        if (uiState.cardPrefs.showRecentTransactions) {
-            item { RecentHeader(onSeeAll = onSeeAllTransactions) }
-            if (uiState.recent.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.dashboard_recent_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
-                    )
-                }
-            } else {
-                item {
-                    RecentMovementsCard(
-                        items = uiState.recent,
-                        onItemClick = onTransactionClick,
-                        today = uiState.date,
-                    )
-                }
-            }
-        }
     }
 }
 
 @Composable
 private fun RecentHeader(onSeeAll: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

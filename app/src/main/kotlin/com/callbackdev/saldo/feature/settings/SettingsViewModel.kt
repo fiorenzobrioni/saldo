@@ -120,13 +120,13 @@ class SettingsViewModel @Inject constructor(
                 initialValue = DashboardCardPreferences(),
             )
 
-    /** Whether the Total-balance card opens with its accounts expanded (on by default). */
+    /** Whether the Total-balance card opens with its accounts expanded (off by default). */
     val balanceAccountsExpandedByDefault: StateFlow<Boolean> =
         userPreferences.balanceAccountsExpandedByDefault
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                initialValue = true,
+                initialValue = false,
             )
 
     /**
