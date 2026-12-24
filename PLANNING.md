@@ -316,6 +316,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] `EntityAvatar` al posto dei disegni scritti a mano; per coerenza anche in Obiettivi, nei selettori dei conti, negli editor e nel foglio rapido, e con le iniziali in Crediti e debiti e Tag
 - [x] Glifi leggibili con ogni colore delle tavolozze, nei due temi
 - [x] Scelta del carattere: «Google Sans» intero a 360 dp, anche con il testo al 150%
+- [x] Guida nell'app: un prestito non conta nelle statistiche (il testo si leggeva al contrario), il confronto mensile e la ricerca; nella schermata Backup, dove si esporta il CSV
 - [x] Test: `EntityAvatarTest`
 - [x] Screenshot
 - [ ] Verifica su device: un conto e una categoria di colore chiaro (lime, ambra) nei due temi

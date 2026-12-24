@@ -14,6 +14,16 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-24 - Quattro testi della Guida e del Backup (2.4.26)
+
+**Fatto:** Guida nell'app riletta dopo le Fasi da 56 a 59. Nulla era diventato falso; corretto un testo sui prestiti che si leggeva al contrario, aggiunti il confronto mensile e la ricerca su tutto lo storico. Nella schermata Backup l'indicazione per esportare in CSV nomina il menu di Movimenti e non più un'icona che non c'è.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1356 test di cui 5 saltati.
+
+**Prossimo:** la verifica su telefono delle Fasi da 56 a 59.
+
+---
+
 ## 2026-12-24 - Icone su fondo tenue in tutta l'app (2.4.25)
 
 **Fatto:** Fase 59, ADR 65. Icone di conti, categorie, budget, obiettivi e regole con un componente solo, su fondo tenue; iniziali di persone e tag allo stesso modo. Corretto «Google Sans» troncato nella scelta del carattere.

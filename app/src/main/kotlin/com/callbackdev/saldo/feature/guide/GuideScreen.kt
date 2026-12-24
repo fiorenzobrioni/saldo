@@ -125,6 +125,7 @@ private fun GuideContent(modifier: Modifier) {
         Feature(R.string.guide_movements_adjustment_title, R.string.guide_movements_adjustment_body)
         Feature(R.string.guide_movements_future_title, R.string.guide_movements_future_body)
         Feature(R.string.guide_movements_people_title, R.string.guide_movements_people_body)
+        Feature(R.string.guide_movements_search_title, R.string.guide_movements_search_body)
 
         Chapter(Icons.Outlined.AccountBalanceWallet, R.string.guide_balance_title)
         Paragraph(R.string.guide_balance_p1)
