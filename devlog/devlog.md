@@ -20,7 +20,9 @@ Formato suggerito per ogni voce:
 
 **Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1356 test di cui 5 saltati.
 
-**Prossimo:** la verifica su telefono delle Fasi da 56 a 59.
+**Verifica su telefono:** il committente ha provato la 2.4.27 e l'ha confermata, con le Fasi da 56 a 59. Restano da guardare il testo grande e TalkBack.
+
+**Prossimo:** la pull request.
 
 ---
 

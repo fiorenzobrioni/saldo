@@ -18,7 +18,7 @@
 - **Rilasciata**: 2.4.0 (9 dicembre 2026, `v2.4.0`, tag su `main` al merge della PR #103), dopo la 2.3.0 (1 ottobre 2026), la 2.0.0 (5 agosto 2026) e la 1.0.0 (28 luglio 2026). Le note di ogni versione sono in `docs/release-notes/`.
 - **Archiviate** (archivio 01, 1 dicembre 2026, [`docs/planning/01-fasi-0-48.md`](./docs/planning/01-fasi-0-48.md)): le roadmap v1.0 e v2.0 intere, dalla Fase 0 alla Fase 23 con le fasi anticipate 10.x e 11.x, e le fasi della v3.0 chiuse fino a quel giorno (dalla 36 alla 40, la 42, dalla 46 alla 48).
 - **Archiviate** (archivio 02, 9 dicembre 2026, alla release 2.4.0, [`docs/planning/02-fasi-41-49.md`](./docs/planning/02-fasi-41-49.md)): le fasi della v3.0 chiuse con la verifica su device confermata quel giorno (la 41, dalla 43 alla 45, la 49).
-- **Roadmap attiva**: la v3.0. Implementate, in attesa della verifica su device: la Fase 24 (21 dicembre 2026), le Fasi 50, 51 e 52 (22 dicembre 2026) e le Fasi 53, 54 e 55 (23 dicembre 2026), le Fasi 56, 57, 58 e 59 (24 dicembre 2026). Non iniziate: le Fasi 25, 26, 34 e 35.
+- **Roadmap attiva**: la v3.0. Implementate, in attesa della verifica su device: la Fase 24 (21 dicembre 2026), le Fasi 50, 51 e 52 (22 dicembre 2026) e le Fasi 53, 54 e 55 (23 dicembre 2026). Implementate e confermate su device: le Fasi da 56 a 59 (24 dicembre 2026; restano da guardare il testo grande e TalkBack). Non iniziate: le Fasi 25, 26, 34 e 35.
 - **Play Store**: non percorso. La procedura da rileggere alla prima release che lo adotta è nell'archivio 01, Fase 23, «Strada B».
 - **Fuori dalle roadmap**: le fasi da valutare, le note e i bug conosciuti, in fondo a questo file.
 
@@ -278,7 +278,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] Testo grande: etichette della barra in basso su una riga e tutte uguali, stima di fine mese fuori dal grafico, voci di Oggi e Mese non più tagliate
 - [x] Test: `MonthComparisonFiguresTest` (le linee finiscono sulle cifre della frase, su un database vero), `MonthComparisonTest`, `MoneyColorsTest`, `LocalDayWindowsTest`
 - [x] README e screenshot
-- [ ] Verifica su device: la prima schermata, il tocco sulle card, il testo grande, il tema scuro
+- [x] Verifica su device: la prima schermata, il tocco sulle card, il tema scuro (confermata dal committente il 24 dicembre 2026)
 - [x] Movimenti e Statistiche: stessa revisione, nella Fase 57
 
 ## Fase 57 - Movimenti e Statistiche riviste (24 dicembre 2026)
@@ -295,7 +295,8 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] Entrambe, e l'elenco che si apre da un grafico: barra in alto, angoli di 16 dp, date e mese con la maiuscola
 - [x] Test: `AmountScaleTest`, `ChipScrollTest`, `TransactionsViewModelTest`, `ObserveBalanceHistoryUseCaseTest`, `StatsViewModelTest`
 - [x] Screenshot
-- [ ] Verifica su device: la ricerca e il ritorno al periodo, il tocco su una colonna con 12 mesi, l'anello, il testo grande, TalkBack su una riga
+- [x] Verifica su device: la ricerca e il ritorno al periodo, il tocco su una colonna con 12 mesi, l'anello (confermata dal committente il 24 dicembre 2026)
+- [ ] Verifica su device, non documentata: il testo grande in Dashboard e Statistiche, TalkBack su una riga di Movimenti
 - [x] Le altre schermate allineate nella Fase 58
 
 ## Fase 58 - Impostazioni e schermate secondarie allineate (24 dicembre 2026)
@@ -307,7 +308,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] Un angolo e un margine per ogni card, righe riordinabili, avvisi e riquadri informativi compresi
 - [x] Il mese nel dettaglio di un conto con la maiuscola
 - [x] Screenshot
-- [ ] Verifica su device: il passaggio fra le schermate nel tema chiaro, un editor con la tastiera degli importi, il tema scuro
+- [x] Verifica su device: il passaggio fra le schermate nel tema chiaro, un editor con la tastiera degli importi, il tema scuro (confermata dal committente il 24 dicembre 2026)
 
 ## Fase 59 - Icone su fondo tenue in tutta l'app (24 dicembre 2026)
 
@@ -319,7 +320,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] Guida nell'app: un prestito non conta nelle statistiche (il testo si leggeva al contrario), il confronto mensile e la ricerca; nella schermata Backup, dove si esporta il CSV
 - [x] Test: `EntityAvatarTest`
 - [x] Screenshot
-- [ ] Verifica su device: un conto e una categoria di colore chiaro (lime, ambra) nei due temi
+- [x] Verifica su device: un conto e una categoria di colore chiaro (lime, ambra) nei due temi (confermata dal committente il 24 dicembre 2026)
 
 # Fasi da valutare
 
