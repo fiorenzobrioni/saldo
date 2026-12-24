@@ -55,7 +55,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -88,6 +87,8 @@ import com.callbackdev.saldo.core.common.prefs.FirstDayOfWeek
 import com.callbackdev.saldo.core.common.prefs.RenewalReminderPreferences
 import com.callbackdev.saldo.core.common.prefs.ThemeMode
 import com.callbackdev.saldo.core.designsystem.component.SaldoAlertDialog
+import com.callbackdev.saldo.core.designsystem.component.SaldoCardDefaults
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.SettingsEntry
 import com.callbackdev.saldo.core.designsystem.component.SettingsGroup
 import com.callbackdev.saldo.core.designsystem.component.SettingsInfoRow
@@ -145,7 +146,7 @@ fun SettingsScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.saldoSurfaces.canvas,
         topBar = {
-            TopAppBar(scrollBehavior = scrollBehavior, title = { Text(stringResource(R.string.nav_settings)) })
+            SaldoTopAppBar(scrollBehavior = scrollBehavior, title = { Text(stringResource(R.string.nav_settings)) })
         },
     ) { innerPadding ->
         Column(
@@ -581,7 +582,7 @@ private fun PrivacyCard() {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = SaldoCardDefaults.shape,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
@@ -671,7 +672,7 @@ private fun GuideCard(onOpenGuide: () -> Unit) {
         onClick = onOpenGuide,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = SaldoCardDefaults.shape,
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 8.dp),

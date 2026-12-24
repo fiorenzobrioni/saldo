@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-24 - Impostazioni e schermate secondarie allineate (2.4.24)
+
+**Fatto:** Fase 58, ADR 64. Barra in alto, sfondo, angoli e margini delle card uguali in tutta l'app. Nessun cambio di comportamento.
+
+**Decisioni:** i valori diventano predefiniti e non scelte di ogni schermata: `SaldoCard` perde il parametro dell'angolo, il margine è uno solo, la barra di Material è vietata da detekt. Gli editor avevano lo sfondo di Material, uguale alla loro barra: passano a quello comune insieme alla barra, altrimenti lo stacco sarebbe nato lì.
+
+**Problemi:** visto nel confronto e non corretto qui, perché c'era già: «Google Sans» troncato nella scelta del carattere a 360 dp («Bug conosciuti»).
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1354 test di cui 5 saltati. Aspetto confrontato in Robolectric, prima e dopo, su Impostazioni e sulle schermate che se ne aprono, editor compresi, a 360 dp nel tema chiaro e tre anche nello scuro. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi 56, 57 e 58.
+
+---
+
 ## 2026-12-24 - Movimenti e Statistiche riviste (2.4.23)
 
 **Fatto:** Fase 57, ADR 63. La review della Dashboard estesa alle altre due schermate principali. L'elenco è nella fase.

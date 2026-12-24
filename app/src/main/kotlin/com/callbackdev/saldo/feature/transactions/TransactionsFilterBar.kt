@@ -309,7 +309,6 @@ internal fun FilteredTotalsBar(
     modifier: Modifier = Modifier,
 ) {
     SaldoCard(
-        shape = MaterialTheme.shapes.extraLarge,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
@@ -317,7 +316,7 @@ internal fun FilteredTotalsBar(
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(
-                horizontal = SaldoDimens.cardPaddingLarge,
+                horizontal = SaldoDimens.cardPadding,
                 vertical = SaldoDimens.cardPaddingVertical,
             ),
         ) {

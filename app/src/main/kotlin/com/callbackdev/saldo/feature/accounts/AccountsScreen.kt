@@ -1,8 +1,5 @@
 package com.callbackdev.saldo.feature.accounts
 
-import com.callbackdev.saldo.core.designsystem.visuals.AccountVisuals
-import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
-import com.callbackdev.saldo.core.designsystem.visuals.labelRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,11 +35,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,13 +46,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.toMutableStateList
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -76,6 +72,7 @@ import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
 import com.callbackdev.saldo.core.designsystem.component.ReorderableListState
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
 import com.callbackdev.saldo.core.designsystem.component.SaldoCardDefaults
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.rememberReorderableListState
 import com.callbackdev.saldo.core.designsystem.component.reorderableHandle
 import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
@@ -83,16 +80,19 @@ import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
+import com.callbackdev.saldo.core.designsystem.visuals.AccountVisuals
+import com.callbackdev.saldo.core.designsystem.visuals.contentColorOn
+import com.callbackdev.saldo.core.designsystem.visuals.labelRes
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
 import com.callbackdev.saldo.core.domain.model.LoanProgress
 import com.callbackdev.saldo.core.domain.rates.CurrencyConverter
 import com.callbackdev.saldo.core.domain.usecase.DueStatement
-import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Currency
+import kotlinx.coroutines.flow.first
 
 /**
  * Account list: active accounts with their computed balance, a collapsible
@@ -143,7 +143,7 @@ fun AccountsScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.saldoSurfaces.canvas,
         topBar = {
-            TopAppBar(
+            SaldoTopAppBar(
                 scrollBehavior = scrollBehavior,
                 title = { Text(stringResource(R.string.accounts_title)) },
                 navigationIcon = {
@@ -389,7 +389,7 @@ private fun AccountReorderableRow(
 ) {
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.large,
+        shape = SaldoCardDefaults.shape,
         color = SaldoCardDefaults.containerColor,
         border = BorderStroke(SaldoCardDefaults.BorderWidth, MaterialTheme.saldoSurfaces.cardBorder),
         shadowElevation = if (elevated) 6.dp else 0.dp,

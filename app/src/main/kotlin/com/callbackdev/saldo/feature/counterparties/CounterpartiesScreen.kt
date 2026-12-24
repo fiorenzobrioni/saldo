@@ -30,7 +30,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -56,6 +55,7 @@ import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
 import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
@@ -101,7 +101,7 @@ fun CounterpartiesScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.saldoSurfaces.canvas,
         topBar = {
-            TopAppBar(
+            SaldoTopAppBar(
                 scrollBehavior = scrollBehavior,
                 title = { Text(stringResource(R.string.counterparties_title)) },
                 navigationIcon = {
@@ -178,10 +178,9 @@ internal fun CounterpartiesContent(
 @Composable
 private fun CounterpartiesSummaryCard(ledger: CounterpartyLedger, modifier: Modifier = Modifier) {
     SaldoCard(
-        shape = MaterialTheme.shapes.extraLarge,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(SaldoDimens.cardPaddingLarge)) {
+        Column(modifier = Modifier.padding(SaldoDimens.cardPadding)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SummaryHalf(
                     label = stringResource(R.string.counterparties_owed_to_you),

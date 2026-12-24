@@ -9,11 +9,8 @@ import androidx.compose.ui.unit.dp
  */
 object SaldoDimens {
 
-    /** Inner padding of hero cards that carry a large headline figure. */
-    val cardPaddingLarge = 16.dp
-
-    /** Inner padding of standard cards. */
-    val cardPadding = 14.dp
+    /** Inner padding of a card, one for all, so what they hold lines up down a page. */
+    val cardPadding = 16.dp
 
     /** Vertical inner padding of dashboard cards, tighter than the horizontal one. */
     val cardPaddingVertical = 12.dp

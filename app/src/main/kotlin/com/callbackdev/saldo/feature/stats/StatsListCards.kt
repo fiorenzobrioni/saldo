@@ -49,9 +49,8 @@ internal fun StatsCard(
 ) {
     SaldoCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
     ) {
-        Column(modifier = Modifier.padding(SaldoDimens.cardPaddingLarge)) {
+        Column(modifier = Modifier.padding(SaldoDimens.cardPadding)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,

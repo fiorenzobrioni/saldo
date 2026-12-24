@@ -230,7 +230,6 @@ internal fun BalanceCard(
     SaldoCard(
         onClick = onToggleAccounts,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
     ) {
         Column(
             modifier = Modifier
@@ -243,7 +242,7 @@ internal fun BalanceCard(
                     ),
                 )
                 .padding(
-                    horizontal = SaldoDimens.cardPaddingLarge,
+                    horizontal = SaldoDimens.cardPadding,
                     vertical = SaldoDimens.cardPaddingVertical,
                 ),
         ) {
@@ -431,13 +430,12 @@ internal fun RecapTeaserCard(
     SaldoCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.primaryContainer,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(
-                start = SaldoDimens.cardPaddingLarge,
+                start = SaldoDimens.cardPadding,
                 top = 6.dp,
                 bottom = 6.dp,
                 end = 4.dp,
@@ -1176,7 +1174,6 @@ internal fun RecentMovementsCard(
 ) {
     SaldoCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
     ) {
         Column {
             items.forEachIndexed { index, item ->

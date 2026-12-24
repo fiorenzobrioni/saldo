@@ -21,10 +21,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -74,7 +74,6 @@ internal fun SafeToSpendCard(
     }
     SaldoCard(
         onClick = onToggleExpanded,
-        shape = MaterialTheme.shapes.extraLarge,
         containerColor = if (over) {
             MaterialTheme.colorScheme.errorContainer
         } else {
@@ -86,7 +85,7 @@ internal fun SafeToSpendCard(
             modifier = Modifier
                 .animateContentSize()
                 .padding(
-                    horizontal = SaldoDimens.cardPaddingLarge,
+                    horizontal = SaldoDimens.cardPadding,
                     vertical = SaldoDimens.cardPaddingVertical,
                 ),
         ) {

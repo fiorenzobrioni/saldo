@@ -21,7 +21,7 @@ import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
  *
  * The look is "flat, border-led": a white panel on the grey screen canvas in the
  * light theme (a raised container over the darker canvas in dark), separated by a
- * 1dp hairline and no shadow. Semantic cards keep their own [containerColor]
+ * 1dp hairline and no shadow. One corner for every card, [SaldoCardDefaults.shape]. Semantic cards keep their own [containerColor]
  * (e.g. `errorContainer` for an overspent budget) and automatically get a
  * low-opacity in-tint hairline instead of the neutral grey one, so a colored
  * card keeps the same edge language without a mismatched ring.
@@ -30,7 +30,6 @@ import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 fun SaldoCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    shape: Shape = MaterialTheme.shapes.large,
     containerColor: Color = SaldoCardDefaults.containerColor,
     contentColor: Color = SaldoCardDefaults.contentColorFor(containerColor),
     border: BorderStroke = SaldoCardDefaults.border(containerColor),
@@ -44,7 +43,7 @@ fun SaldoCard(
         Card(
             onClick = onClick,
             modifier = modifier,
-            shape = shape,
+            shape = SaldoCardDefaults.shape,
             colors = colors,
             elevation = SaldoCardDefaults.flatElevation,
             border = border,
@@ -53,7 +52,7 @@ fun SaldoCard(
     } else {
         Card(
             modifier = modifier,
-            shape = shape,
+            shape = SaldoCardDefaults.shape,
             colors = colors,
             elevation = SaldoCardDefaults.flatElevation,
             border = border,
@@ -63,6 +62,11 @@ fun SaldoCard(
 }
 
 object SaldoCardDefaults {
+
+    /** The corner of every card, and of a surface that stands for one. */
+    val shape: Shape
+        @Composable @ReadOnlyComposable
+        get() = MaterialTheme.shapes.extraLarge
 
     /** Hairline width for the card border. */
     val BorderWidth = 1.dp

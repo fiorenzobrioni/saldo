@@ -27,14 +27,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,6 +44,7 @@ import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
 import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.ThresholdProgressBar
 import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
@@ -80,7 +80,7 @@ fun BudgetsScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.saldoSurfaces.canvas,
         topBar = {
-            TopAppBar(
+            SaldoTopAppBar(
                 scrollBehavior = scrollBehavior,
                 title = { Text(stringResource(R.string.budgets_title)) },
                 navigationIcon = {
@@ -206,13 +206,12 @@ private fun OverallBudgetCard(
     val remaining = progress.remaining
     SaldoCard(
         onClick = onClick,
-        shape = MaterialTheme.shapes.extraLarge,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(
-                horizontal = SaldoDimens.cardPaddingLarge,
-                vertical = SaldoDimens.cardPaddingLarge,
+                horizontal = SaldoDimens.cardPadding,
+                vertical = SaldoDimens.cardPadding,
             ),
         ) {
             // No chevron: cards are tappable as a whole, like everywhere else
@@ -299,13 +298,12 @@ private fun OverallCallToAction(
 ) {
     SaldoCard(
         onClick = onClick,
-        shape = MaterialTheme.shapes.extraLarge,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(
-                horizontal = SaldoDimens.cardPaddingLarge,
-                vertical = SaldoDimens.cardPaddingLarge,
+                horizontal = SaldoDimens.cardPadding,
+                vertical = SaldoDimens.cardPadding,
             ),
         ) {
             Text(

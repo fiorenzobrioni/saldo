@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,7 +30,6 @@ internal fun DashboardCard(
     SaldoCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
         containerColor = containerColor,
         contentColor = contentColor,
         border = border,
@@ -40,7 +38,7 @@ internal fun DashboardCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = SaldoDimens.cardPaddingLarge,
+                    horizontal = SaldoDimens.cardPadding,
                     vertical = SaldoDimens.cardPaddingVertical,
                 ),
             content = content,

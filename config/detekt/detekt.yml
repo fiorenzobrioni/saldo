@@ -12,9 +12,11 @@ naming:
 
 style:
   ForbiddenImport:
-    # Each of these is a window above the app lock's PIN (ADR 39).
+    # The windows stand above the app lock's PIN (ADR 39); the bar draws a band over the page (ADR 62).
     active: true
     imports:
+      - value: 'androidx.compose.material3.TopAppBar'
+        reason: 'Is not the color of the page: use SaldoTopAppBar.'
       - value: 'androidx.compose.material3.AlertDialog'
         reason: 'Stands above the PIN: use SaldoAlertDialog.'
       - value: 'androidx.compose.material3.BasicAlertDialog'

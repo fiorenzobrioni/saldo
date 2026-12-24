@@ -182,7 +182,7 @@ private fun RecurrenceSuggestionCard(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(
-                start = SaldoDimens.cardPaddingLarge,
+                start = SaldoDimens.cardPadding,
                 top = 6.dp,
                 bottom = 6.dp,
                 end = 4.dp,

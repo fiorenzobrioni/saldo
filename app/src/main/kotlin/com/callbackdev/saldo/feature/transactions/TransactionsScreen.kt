@@ -44,7 +44,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,12 +67,12 @@ import com.callbackdev.saldo.core.designsystem.component.EmptyState
 import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
 import com.callbackdev.saldo.core.designsystem.component.SaldoDropdownMenu
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.SpeedDialAction
 import com.callbackdev.saldo.core.designsystem.component.SpeedDialFab
 import com.callbackdev.saldo.core.designsystem.component.SpeedDialScrim
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
-import com.callbackdev.saldo.core.designsystem.theme.saldoTopAppBarColors
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.feature.transactions.export.CsvExportSheet
@@ -162,9 +161,8 @@ fun TransactionsScreen(
                         onClose = closeSearch,
                     )
                 } else {
-                    TopAppBar(
+                    SaldoTopAppBar(
                         scrollBehavior = scrollBehavior,
-                        colors = saldoTopAppBarColors(),
                         title = { Text(stringResource(R.string.nav_transactions)) },
                         actions = {
                             if (uiState.hasAnyTransactions) {
@@ -556,7 +554,7 @@ private fun TransactionDayCard(
     onItemDuplicate: (TransactionListItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SaldoCard(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
+    SaldoCard(modifier = modifier.fillMaxWidth()) {
         SwipeableTransactionRows(
             items = items,
             onClick = onItemClick,

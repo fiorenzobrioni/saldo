@@ -14,7 +14,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -25,7 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
-import com.callbackdev.saldo.core.designsystem.theme.saldoTopAppBarColors
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 
 /** The ledger's app bar in search mode: a flat text field with back and clear. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -37,9 +36,8 @@ internal fun SearchTopBar(
     modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
-    TopAppBar(
+    SaldoTopAppBar(
         modifier = modifier,
-        colors = saldoTopAppBarColors(),
         navigationIcon = {
             IconButton(onClick = onClose) {
                 Icon(

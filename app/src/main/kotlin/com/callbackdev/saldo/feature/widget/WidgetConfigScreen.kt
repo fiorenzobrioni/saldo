@@ -10,9 +10,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
+import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 
 /**
  * A widget's settings (ADR 61), one screen for the three cards in the family's order: the card at
@@ -45,7 +47,8 @@ fun WidgetConfigScreen(
     onDone: () -> Unit,
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.widget_config_title)) }) },
+        containerColor = MaterialTheme.saldoSurfaces.canvas,
+        topBar = { SaldoTopAppBar(title = { Text(stringResource(R.string.widget_config_title)) }) },
     ) { padding ->
         // Until the stored configuration is read, nothing: a screen of defaults
         // about to change would show the reader choices in the wrong place.

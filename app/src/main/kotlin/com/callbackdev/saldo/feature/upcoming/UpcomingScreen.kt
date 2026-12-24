@@ -29,7 +29,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -55,6 +54,7 @@ import com.callbackdev.saldo.core.common.money.MoneyFormatter
 import com.callbackdev.saldo.core.designsystem.component.EmptyState
 import com.callbackdev.saldo.core.designsystem.component.ListSkeleton
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
+import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
@@ -111,7 +111,7 @@ fun UpcomingScreen(
         containerColor = MaterialTheme.saldoSurfaces.canvas,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
+            SaldoTopAppBar(
                 scrollBehavior = scrollBehavior,
                 title = { Text(stringResource(R.string.upcoming_title)) },
                 navigationIcon = {
@@ -210,8 +210,8 @@ private fun UpcomingContent(
  */
 @Composable
 private fun UpcomingSummaryCard(ledger: UpcomingLedger, modifier: Modifier = Modifier) {
-    SaldoCard(shape = MaterialTheme.shapes.extraLarge, modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(SaldoDimens.cardPaddingLarge)) {
+    SaldoCard(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(SaldoDimens.cardPadding)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SummaryHalf(
                     label = stringResource(R.string.upcoming_outgoing),
