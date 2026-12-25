@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.MonthlyBalance
+import com.callbackdev.saldo.core.domain.model.Tag
 import com.callbackdev.saldo.core.domain.model.fallbackCurrency
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -39,6 +40,18 @@ data class AccountSpend(
 )
 
 /**
+ * One tag's positive net spend over the period. [fraction] is its share of the
+ * whole spend (0..1), untagged movements included; a movement with two tags is
+ * whole under both, so the shares do not add up to it.
+ */
+data class TagSpend(
+    val tag: Tag,
+    val amount: BigDecimal,
+    val fraction: Float,
+    val percent: Int,
+)
+
+/**
  * One month of the trend charts. [expense] is a positive magnitude (a
  * refund-heavy month is clamped to zero); [income] is >= 0 by construction.
  */
@@ -66,6 +79,8 @@ data class StatsUiState(
     val periodSpendTotal: BigDecimal = BigDecimal.ZERO,
     /** Per-account spend of the selected period, biggest first. */
     val accountSpends: List<AccountSpend> = emptyList(),
+    /** Per-tag spend of the selected period, biggest first; empty for who does not use tags. */
+    val tagSpends: List<TagSpend> = emptyList(),
     /** The last 12 months' expense/income, oldest first, months without data zero-filled. */
     val monthlyTotals: List<MonthlyPoint> = emptyList(),
     /** End-of-month total balance over the same months, from the first one recorded. */

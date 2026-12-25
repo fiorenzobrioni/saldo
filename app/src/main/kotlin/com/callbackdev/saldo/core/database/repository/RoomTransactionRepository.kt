@@ -25,6 +25,7 @@ import com.callbackdev.saldo.core.domain.model.MonthlyNet
 import com.callbackdev.saldo.core.domain.model.MonthlyTotal
 import com.callbackdev.saldo.core.domain.model.PeriodTotals
 import com.callbackdev.saldo.core.domain.model.SpendDayTotal
+import com.callbackdev.saldo.core.domain.model.TagSpendDayTotal
 import com.callbackdev.saldo.core.domain.model.StatsPeriodTotals
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
@@ -514,6 +515,18 @@ class RoomTransactionRepository @Inject constructor(
     ): Flow<List<SpendDayTotal>> =
         foreignFlowDao.observeStatsSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
             .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
+
+    override fun observeTagSpendByCurrencyDay(
+        start: LocalDate,
+        endExclusive: LocalDate,
+    ): Flow<List<TagSpendDayTotal>> =
+        foreignFlowDao.observeTagSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
+            .map { rows ->
+                rows.mapNotNull { row ->
+                    SpendCurrencyDayRow(row.currency, row.epochDay, row.totalMinor).toDomainOrNull()
+                        ?.let { TagSpendDayTotal(row.tagId, it) }
+                }
+            }
 
     override fun observeOccasionalSpendByCurrencyDay(
         start: LocalDate,

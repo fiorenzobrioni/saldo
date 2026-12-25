@@ -347,6 +347,7 @@ Grafici realizzati con **Vico** (Compose-native):
 - **entrate e spese**: barre affiancate, mese per mese, degli ultimi 12 mesi
 - **andamento saldo**: linea del saldo totale nel tempo (ricostruito dai movimenti)
 - **spese per account**
+- **spese per tag**, solo per chi li usa
 - tap su una fetta/barra → drill-down alla lista dei movimenti corrispondenti (riusa il sistema di filtri)
 
 Le statistiche **escludono sempre** trasferimenti e rettifiche, e trattano i rimborsi come riduzione di spesa (vedi sezione Rimborsi).
@@ -495,7 +496,7 @@ L'export rispetta i filtri attivi ("esporta questa vista").
 # Import
 
 - restore da file di backup manuale (`.json`) con anteprima del contenuto e conferma esplicita
-- **import CSV** (v1.0) con riconoscimento automatico di separatore, decimali e colonne, anteprima e rilevazione dei duplicati (fondamentale per chi migra da altre app: Money Manager, Wallet, fogli Excel personali)
+- **import CSV** (v1.0) con riconoscimento automatico di separatore, decimali e colonne, anteprima, rilevazione dei duplicati (anche di quelli scritti con altre parole) e categorie proposte dalle descrizioni passate (fondamentale per chi migra da altre app: Money Manager, Wallet, fogli Excel personali)
 
 ---
 

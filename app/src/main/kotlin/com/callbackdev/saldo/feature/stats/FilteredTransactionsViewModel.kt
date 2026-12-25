@@ -107,6 +107,7 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         // "No category" chip resolve through the same engine predicate.
         includeUncategorized = route.uncategorizedOnly,
         accountIds = setOfNotNull(route.accountId),
+        tagIds = setOfNotNull(route.tagId),
         counterparty = route.counterparty,
     )
 
@@ -128,9 +129,9 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         } ?: transactionRepository.observeTransactions(),
         accountRepository.observeAccountsWithBalance(),
         categoryRepository.observeCategories(),
-        tagRepository.observeTagAssignments(),
+        combine(tagRepository.observeTagAssignments(), tagRepository.observeTags(), ::Pair),
         currencyInputs,
-    ) { transactions, accounts, categories, tagAssignments, (currencyOverride, conversion) ->
+    ) { transactions, accounts, categories, (tagAssignments, tags), (currencyOverride, conversion) ->
         val accountById = accounts.associate { it.account.id to it.account }
         val categoryById = categories.associateBy { it.id }
         val today = LocalDate.now(clock)
@@ -161,7 +162,8 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
             isLoading = false,
             title = route.counterparty
                 ?: route.categoryId?.let { categoryById[it]?.name }
-                ?: route.accountId?.let { accountById[it]?.name },
+                ?: route.accountId?.let { accountById[it]?.name }
+                ?: route.tagId?.let { id -> tags.firstOrNull { it.id == id }?.name },
             isUncategorized = route.uncategorizedOnly,
             isOtherCurrencies = route.currencies != StatsCurrencies.COUNTED,
             today = today,
@@ -188,7 +190,7 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
      * primary currency and whatever [rates] converts into it (nothing, with
      * conversion off), never excluded-from-stats rows, and only spend rows
      * (expenses plus refunds) for the drill-downs that open from a spend figure,
-     * i.e. an account, a category slice or the uncategorized bucket. The period
+     * i.e. an account, a tag, a category slice or the uncategorized bucket. The period
      * drill-down (the trend bars) keeps incomes, which its chart shows. The
      * uncategorized cut itself is not here: it rides on the filters, through
      * the shared engine.
@@ -206,7 +208,8 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         val counted = !transaction.isExcludedFromStats && currencyMatches
         val isRefund = transaction.type == TransactionType.INCOME && transaction.isRefund
         val isSpend = transaction.type == TransactionType.EXPENSE || isRefund
-        val spendOnly = route.accountId != null || route.categoryId != null || route.uncategorizedOnly
+        val spendOnly = route.accountId != null || route.categoryId != null || route.tagId != null ||
+            route.uncategorizedOnly
         val typeMatches = when {
             route.accountId != null -> transaction.accountId == route.accountId && isSpend
             spendOnly -> isSpend

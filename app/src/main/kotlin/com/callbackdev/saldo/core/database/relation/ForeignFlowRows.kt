@@ -65,3 +65,11 @@ data class CategorySpendCurrencyDayRow(
     val epochDay: Long,
     val totalMinor: Long,
 )
+
+/** [SpendCurrencyDayRow] broken down per tag. */
+data class TagSpendCurrencyDayRow(
+    val tagId: Long,
+    val currency: String,
+    val epochDay: Long,
+    val totalMinor: Long,
+)

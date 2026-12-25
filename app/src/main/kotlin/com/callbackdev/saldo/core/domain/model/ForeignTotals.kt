@@ -75,3 +75,9 @@ data class CategorySpendDayTotal(
     val day: LocalDate,
     val total: BigDecimal,
 )
+
+/** [SpendDayTotal] broken down per tag; a movement is whole under each of its tags. */
+data class TagSpendDayTotal(
+    val tagId: Long,
+    val spend: SpendDayTotal,
+)

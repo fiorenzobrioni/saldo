@@ -2,6 +2,9 @@ package com.callbackdev.saldo.feature.stats
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
+import com.callbackdev.saldo.core.common.time.midnightTicker
+import com.callbackdev.saldo.core.domain.budget.BudgetProgressCalculator
 import com.callbackdev.saldo.core.domain.model.AccountTotal
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
 import com.callbackdev.saldo.core.domain.model.Category
@@ -9,15 +12,16 @@ import com.callbackdev.saldo.core.domain.model.CategoryTotal
 import com.callbackdev.saldo.core.domain.model.CurrencyMovementCount
 import com.callbackdev.saldo.core.domain.model.MonthlyBalance
 import com.callbackdev.saldo.core.domain.model.MonthlyTotal
+import com.callbackdev.saldo.core.domain.model.Tag
+import com.callbackdev.saldo.core.domain.model.TagSpendDayTotal
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
-import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
-import com.callbackdev.saldo.core.common.time.midnightTicker
 import com.callbackdev.saldo.core.domain.rates.ConversionState
 import com.callbackdev.saldo.core.domain.rates.ConvertedAggregates
 import com.callbackdev.saldo.core.domain.rates.CurrencyConverter
 import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
+import com.callbackdev.saldo.core.domain.repository.TagRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.core.domain.usecase.ObserveBalanceHistoryUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
@@ -45,6 +49,7 @@ class StatsViewModel @Inject constructor(
     userPreferences: UserPreferencesRepository,
     private val transactionRepository: TransactionRepository,
     private val categoryRepository: CategoryRepository,
+    private val tagRepository: TagRepository,
     private val observeBalanceHistory: ObserveBalanceHistoryUseCase,
     private val observeConversionState: ObserveConversionStateUseCase,
     private val clock: Clock,
@@ -163,7 +168,9 @@ class StatsViewModel @Inject constructor(
                 sources,
                 transactionRepository.observeOtherCurrencyCounts(periodStart, periodEnd, currency),
                 transactionRepository.observeHasStatistics(currency.takeUnless { conversion.active }),
-            ) { collapsed, otherCurrencyCounts, hasStatistics ->
+                transactionRepository.observeTagSpendByCurrencyDay(periodStart, periodEnd),
+                tagRepository.observeTags(),
+            ) { collapsed, otherCurrencyCounts, hasStatistics, tagDays, tags ->
                 buildState(
                     accounts = inputs.accounts,
                     activePeriod = inputs.period,
@@ -174,7 +181,7 @@ class StatsViewModel @Inject constructor(
                     sources = collapsed,
                     otherCurrencyCounts = otherCurrencyCounts,
                     hasStatistics = hasStatistics,
-                )
+                ).let { it.copy(tagSpends = tagSpends(tagDays, tags, it.periodSpendTotal, currency, rates)) }
             }
         }
         .stateIn(
@@ -322,6 +329,32 @@ class StatsViewModel @Inject constructor(
                 count = count,
             )
         }
+    }
+
+    /** Tags with positive net spend, biggest first, each a share of the period's whole [spend]. */
+    private fun tagSpends(
+        days: List<TagSpendDayTotal>,
+        tags: List<Tag>,
+        spend: BigDecimal,
+        currency: Currency,
+        rates: RateTable,
+    ): List<TagSpend> {
+        if (spend.signum() <= 0) return emptyList()
+        val tagById = tags.associateBy { it.id }
+        return days.groupBy { it.tagId }
+            .mapNotNull { (tagId, rows) ->
+                val tag = tagById[tagId] ?: return@mapNotNull null
+                val amount = BudgetProgressCalculator.spendIn(currency, rows.map { it.spend }, rates).amount
+                if (amount.signum() <= 0) return@mapNotNull null
+                val share = amount.divide(spend, FRACTION_SCALE, RoundingMode.HALF_UP)
+                TagSpend(
+                    tag = tag,
+                    amount = amount,
+                    fraction = share.toFloat(),
+                    percent = share.multiply(ONE_HUNDRED).setScale(0, RoundingMode.HALF_UP).toInt(),
+                )
+            }
+            .sortedByDescending { it.amount }
     }
 
     /** The fixed 12-month axis, zero-filling months without data. */

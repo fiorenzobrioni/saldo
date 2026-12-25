@@ -329,6 +329,12 @@
     <string name="stats_next_period">Next period</string>
     <string name="stats_categories_title">Expenses by category</string>
     <string name="stats_accounts_title">Expenses by account</string>
+    <string name="stats_tags_title">Expenses by tag</string>
+    <string name="stats_tags_hint">A transaction with several tags counts under each of them.</string>
+    <plurals name="stats_tags_more">
+        <item quantity="one">Show one more</item>
+        <item quantity="other">Show %1$d more</item>
+    </plurals>
     <string name="stats_income_expense_title">Income and expenses, last 12 months</string>
     <string name="stats_balance_title">Balance, last 12 months</string>
     <string name="stats_total_spent_label">Total spent in the period</string>
@@ -864,6 +870,14 @@
         <item quantity="one">%1$d duplicate skipped</item>
         <item quantity="other">%1$d duplicates skipped</item>
     </plurals>
+    <plurals name="csv_import_stat_similar">
+        <item quantity="one">%1$d likely duplicate skipped</item>
+        <item quantity="other">%1$d likely duplicates skipped</item>
+    </plurals>
+    <plurals name="csv_import_stat_categorized">
+        <item quantity="one">Category suggested for %1$d transaction</item>
+        <item quantity="other">Category suggested for %1$d transactions</item>
+    </plurals>
     <plurals name="csv_import_stat_adjusted">
         <item quantity="one">%1$d row auto-corrected</item>
         <item quantity="other">%1$d rows auto-corrected</item>
@@ -888,6 +902,21 @@
     <string name="csv_import_options_title">Options</string>
     <string name="csv_import_option_skip_duplicates">Skip duplicates</string>
     <string name="csv_import_option_skip_duplicates_hint">Don\'t re-import movements already in the ledger.</string>
+    <string name="csv_import_option_skip_similar">Skip likely duplicates</string>
+    <string name="csv_import_option_skip_similar_hint">Already recorded in other words, a few days apart.</string>
+    <string name="csv_import_option_suggest_categories">Suggest categories</string>
+    <string name="csv_import_option_suggest_categories_hint">The ones you gave to the same words before. When in doubt the transaction stays without.</string>
+    <string name="csv_import_similar_title">Likely duplicates</string>
+    <string name="csv_import_similar_hint">Same account and same amount as a transaction you already have. Tick the ones to import anyway.</string>
+    <string name="csv_import_similar_match">Already recorded: %1$s</string>
+    <plurals name="csv_import_similar_more">
+        <item quantity="one">Show one more</item>
+        <item quantity="other">Show %1$d more</item>
+    </plurals>
+    <plurals name="csv_import_similar_unlisted">
+        <item quantity="one">One more is not listed and is skipped.</item>
+        <item quantity="other">%1$d more are not listed and are skipped.</item>
+    </plurals>
     <string name="csv_import_target_account">Import into</string>
     <string name="csv_import_target_account_hint">The file does not say which account its movements belong to.</string>
     <string name="csv_import_target_account_none">The file does not say which account its movements belong to: create an account first, then import it.</string>

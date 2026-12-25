@@ -10,6 +10,7 @@ import com.callbackdev.saldo.core.database.relation.ForeignCategoryDayRow
 import com.callbackdev.saldo.core.database.relation.ForeignDashboardFlowsRow
 import com.callbackdev.saldo.core.database.relation.ForeignMonthlyDayRow
 import com.callbackdev.saldo.core.database.relation.SpendCurrencyDayRow
+import com.callbackdev.saldo.core.database.relation.TagSpendCurrencyDayRow
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -271,6 +272,30 @@ interface ForeignFlowDao {
         startEpochDay: Long,
         endEpochDayExclusive: Long,
     ): Flow<List<SpendCurrencyDayRow>>
+
+    /**
+     * [observeStatsSpendByCurrencyDay] broken down per tag. A movement counts
+     * whole under each of its tags, so the tags do not add up to the spend.
+     */
+    @Query(
+        """
+        SELECT x.tagId AS tagId, t.currency AS currency,
+            (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 AS epochDay,
+            SUM(t.amountMinor) AS totalMinor
+        FROM transactions t
+        INNER JOIN transaction_tag_cross_ref x ON x.transactionId = t.id
+        WHERE (t.type = 'EXPENSE' OR (t.type = 'INCOME' AND t.isRefund = 1))
+            AND t.isExcludedFromStats = 0
+            AND t.isPending = 0
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
+        GROUP BY x.tagId, t.currency, epochDay
+        """,
+    )
+    fun observeTagSpendByCurrencyDay(
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
+    ): Flow<List<TagSpendCurrencyDayRow>>
 
     /**
      * The part of [observeStatsSpendByCurrencyDay] that no rule generated and

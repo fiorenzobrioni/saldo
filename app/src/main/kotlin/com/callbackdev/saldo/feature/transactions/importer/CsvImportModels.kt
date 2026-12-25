@@ -22,6 +22,12 @@ data class CsvImportOptions(
      * account and has no column for it. Null until one is known.
      */
     val targetAccountId: Long? = null,
+    /** Skip the rows that are probably in the ledger under other words (ADR 67). */
+    val skipSimilar: Boolean = true,
+    /** Rows to import although they look like a movement of the ledger, by number. */
+    val importAnyway: Set<Int> = emptySet(),
+    /** Give the rows without a category the one their words were filed under before (ADR 67). */
+    val suggestCategories: Boolean = true,
 )
 
 /** Why a whole file cannot be imported (as opposed to a single row failing). */
@@ -115,6 +121,15 @@ sealed interface RowOutcome {
         override val rowNumber: Int,
         val movement: PendingMovement,
         val adjustments: List<RowAdjustmentCode>,
+        /** The ledger line it looks like, when it is imported all the same. */
+        val match: LedgerLine? = null,
+    ) : RowOutcome
+
+    /** The row is probably the movement of [match] under other words, and would be skipped. */
+    data class Similar(
+        override val rowNumber: Int,
+        val movement: PendingMovement,
+        val match: LedgerLine,
     ) : RowOutcome
 
     /** The row matches a movement already in the ledger and would be skipped. */
@@ -126,6 +141,14 @@ sealed interface RowOutcome {
         val errors: List<RowErrorCode>,
     ) : RowOutcome
 }
+
+/** A row that looks like a movement of the ledger, for the preview's list. */
+data class SimilarRow(
+    val rowNumber: Int,
+    val movement: PendingMovement,
+    val match: LedgerLine,
+    val isImported: Boolean,
+)
 
 /** An account the import would create, with the currency inferred for it. */
 data class PendingAccount(val name: String, val currency: Currency)
@@ -145,10 +168,26 @@ data class CsvImportAnalysis(
     val newTags: List<String>,
     /** Rows naming no account: they need [CsvImportOptions.targetAccountId]. */
     val rowsWithoutAccount: Int = 0,
+    /**
+     * How many rows without a category the ledger has one for, by its name, most first: given to
+     * them when [CsvImportOptions.suggestCategories] is on.
+     */
+    val suggestedCategories: Map<String, Int> = emptyMap(),
 ) {
     val importable: List<RowOutcome.Importable> = rows.filterIsInstance<RowOutcome.Importable>()
     val importableCount: Int get() = importable.size
     val duplicateCount: Int get() = rows.count { it is RowOutcome.Duplicate }
+    /** The rows that look like a movement of the ledger, skipped or not. */
+    val similar: List<SimilarRow> = rows.mapNotNull { row ->
+        when (row) {
+            is RowOutcome.Similar -> SimilarRow(row.rowNumber, row.movement, row.match, isImported = false)
+            is RowOutcome.Importable ->
+                row.match?.let { SimilarRow(row.rowNumber, row.movement, it, isImported = true) }
+            else -> null
+        }
+    }
+    val similarSkippedCount: Int get() = similar.count { !it.isImported }
+    val suggestedCount: Int get() = suggestedCategories.values.sum()
     val invalidCount: Int get() = rows.count { it is RowOutcome.Invalid }
     val adjustedCount: Int get() = importable.count { it.adjustments.isNotEmpty() }
     val totalRows: Int get() = rows.size
@@ -173,6 +212,9 @@ data class CsvDryRun(
 data class CsvImportReport(
     val imported: Int,
     val duplicatesSkipped: Int,
+    val similarSkipped: Int,
+    /** Movements given a category by their words. */
+    val categorized: Int,
     val invalid: Int,
     val adjusted: Int,
     val createdAccounts: List<String>,

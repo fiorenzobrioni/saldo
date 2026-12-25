@@ -253,6 +253,19 @@ fun StatsScreen(
                         },
                     )
                 }
+                if (uiState.tagSpends.isNotEmpty()) {
+                    item {
+                        TagSpendsCard(
+                            spends = uiState.tagSpends,
+                            currency = uiState.currency,
+                            onTagClick = { spend ->
+                                onNavigateToFiltered(
+                                    periodRoute(uiState.period, uiState.today, tagId = spend.tag.id),
+                                )
+                            },
+                        )
+                    }
+                }
                 item { IncomeExpenseCard(uiState, onNavigateToFiltered) }
                 item { BalanceHistoryCard(uiState) }
             }
@@ -387,6 +400,7 @@ private fun periodRoute(
     today: LocalDate,
     categoryId: Long? = null,
     accountId: Long? = null,
+    tagId: Long? = null,
     uncategorizedOnly: Boolean = false,
     currencies: StatsCurrencies = StatsCurrencies.COUNTED,
 ): FilteredTransactionsRoute {
@@ -396,6 +410,7 @@ private fun periodRoute(
         endEpochDayExclusive = range.endInclusive.plusDays(1).toEpochDay(),
         categoryId = categoryId,
         accountId = accountId,
+        tagId = tagId,
         statsScope = true,
         uncategorizedOnly = uncategorizedOnly,
         currencies = currencies,

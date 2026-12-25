@@ -14,6 +14,18 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-25 - Import dell'estratto conto e spese per tag (2.4.31)
+
+**Fatto:** Fase 62, ADR 67. L'import CSV riconosce i movimenti già registrati con altre parole e propone le categorie dalle descrizioni passate. Le Statistiche hanno le spese per tag.
+
+**Decisioni:** i probabili duplicati si saltano mostrando la coppia, con una spunta per importarli: né il salto silenzioso né l'importazione silenziosa sono accettabili. Le categorie chiedono che tutte le parole concordino, non solo la più forte come nella riga di testo rapida, perché una parola della banca come «pos» sarebbe sempre la più forte. La card dei tag compare solo a chi li usa.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa. Anteprima dell'import e card dei tag guardate in Robolectric a 360 dp, in italiano, l'anteprima anche nel tema scuro. Non provato su telefono, né con l'estratto di una banca vera.
+
+**Prossimo:** la verifica su telefono delle Fasi 61 e 62, poi la Fase 63.
+
+---
+
 ## 2026-12-25 - «Speso» è una cifra sola, la stima di fine mese corretta (2.4.30)
 
 **Fatto:** Fase 61, dalla review di regole e funzionalità chiesta dal committente. Dashboard, Confronto mensile e widget «A colpo d'occhio» contano le spese come le Statistiche. La stima di fine mese conta le rate dei prestiti e usa il ritmo dei mesi completi. ADR 66 nuovo, dieci ADR emendati, Fasi 63, 64 e 65 scritte e non iniziate.

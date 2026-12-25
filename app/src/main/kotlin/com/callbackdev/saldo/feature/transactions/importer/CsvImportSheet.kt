@@ -13,11 +13,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.JoinInner
 import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -128,7 +130,7 @@ private fun PreviewContent(
         fontWeight = FontWeight.SemiBold,
     )
     Spacer(Modifier.height(16.dp))
-    OutcomeStats(analysis)
+    OutcomeStats(analysis, isCategorizing = stage.options.suggestCategories)
     Spacer(Modifier.height(10.dp))
     ColumnsRow(mappingName = stage.mappingName, enabled = !stage.isBusy, onEdit = onEditMapping)
     if (analysis.rowsWithoutAccount > 0) {
@@ -140,6 +142,19 @@ private fun PreviewContent(
             onSelect = { onOptionsChange(stage.options.copy(targetAccountId = it)) },
         )
     }
+    if (analysis.similar.isNotEmpty() && stage.options.skipSimilar) {
+        Spacer(Modifier.height(16.dp))
+        CsvSimilarSection(
+            rows = analysis.similar,
+            enabled = !stage.isBusy,
+            onImportChange = { row, isImported ->
+                val chosen = stage.options.importAnyway
+                onOptionsChange(
+                    stage.options.copy(importAnyway = if (isImported) chosen + row else chosen - row),
+                )
+            },
+        )
+    }
     if (analysis.newAccounts.isNotEmpty() || analysis.newCategories.isNotEmpty() ||
         analysis.newTags.isNotEmpty()
     ) {
@@ -149,7 +164,7 @@ private fun PreviewContent(
     Spacer(Modifier.height(16.dp))
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Spacer(Modifier.height(12.dp))
-    ImportOptionsSection(stage.options, enabled = !stage.isBusy, onOptionsChange = onOptionsChange)
+    ImportOptionsSection(stage.options, analysis, enabled = !stage.isBusy, onOptionsChange = onOptionsChange)
     Spacer(Modifier.height(12.dp))
     SafetyNote(stringResource(R.string.csv_import_safety_note))
     Spacer(Modifier.height(20.dp))
@@ -248,7 +263,7 @@ private fun ColumnsRow(mappingName: String?, enabled: Boolean, onEdit: () -> Uni
 }
 
 @Composable
-private fun OutcomeStats(analysis: CsvImportAnalysis) {
+private fun OutcomeStats(analysis: CsvImportAnalysis, isCategorizing: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (analysis.duplicateCount > 0) {
             StatRow(
@@ -259,6 +274,28 @@ private fun OutcomeStats(analysis: CsvImportAnalysis) {
                     analysis.duplicateCount,
                     analysis.duplicateCount,
                 ),
+            )
+        }
+        if (analysis.similarSkippedCount > 0) {
+            StatRow(
+                icon = Icons.Outlined.JoinInner,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = pluralStringResource(
+                    R.plurals.csv_import_stat_similar,
+                    analysis.similarSkippedCount,
+                    analysis.similarSkippedCount,
+                ),
+            )
+        }
+        if (isCategorizing && analysis.suggestedCount > 0) {
+            StatRow(
+                icon = Icons.Outlined.Category,
+                tint = MaterialTheme.colorScheme.primary,
+                text = pluralStringResource(
+                    R.plurals.csv_import_stat_categorized,
+                    analysis.suggestedCount,
+                    analysis.suggestedCount,
+                ) + " · " + analysis.suggestedCategories.entries.joinToString(", ") { "${it.key} ${it.value}" },
             )
         }
         if (analysis.adjustedCount > 0) {
@@ -332,6 +369,7 @@ private fun CreatesSection(analysis: CsvImportAnalysis) {
 @Composable
 private fun ImportOptionsSection(
     options: CsvImportOptions,
+    analysis: CsvImportAnalysis,
     enabled: Boolean,
     onOptionsChange: (CsvImportOptions) -> Unit,
 ) {
@@ -344,6 +382,25 @@ private fun ImportOptionsSection(
         enabled = enabled,
         onCheckedChange = { onOptionsChange(options.copy(skipDuplicates = it)) },
     )
+    // The two that depend on what the file holds are shown only when they do something.
+    if (analysis.similar.isNotEmpty() || !options.skipSimilar) {
+        OptionSwitch(
+            title = stringResource(R.string.csv_import_option_skip_similar),
+            hint = stringResource(R.string.csv_import_option_skip_similar_hint),
+            checked = options.skipSimilar,
+            enabled = enabled,
+            onCheckedChange = { onOptionsChange(options.copy(skipSimilar = it)) },
+        )
+    }
+    if (analysis.suggestedCount > 0) {
+        OptionSwitch(
+            title = stringResource(R.string.csv_import_option_suggest_categories),
+            hint = stringResource(R.string.csv_import_option_suggest_categories_hint),
+            checked = options.suggestCategories,
+            enabled = enabled,
+            onCheckedChange = { onOptionsChange(options.copy(suggestCategories = it)) },
+        )
+    }
     OptionSwitch(
         title = stringResource(R.string.csv_import_option_create_accounts),
         hint = stringResource(R.string.csv_import_option_create_accounts_hint),
@@ -394,6 +451,28 @@ private fun DoneContent(report: CsvImportReport, onDismiss: () -> Unit) {
                     R.plurals.csv_import_stat_duplicates,
                     report.duplicatesSkipped,
                     report.duplicatesSkipped,
+                ),
+            )
+        }
+        if (report.similarSkipped > 0) {
+            StatRow(
+                icon = Icons.Outlined.JoinInner,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = pluralStringResource(
+                    R.plurals.csv_import_stat_similar,
+                    report.similarSkipped,
+                    report.similarSkipped,
+                ),
+            )
+        }
+        if (report.categorized > 0) {
+            StatRow(
+                icon = Icons.Outlined.Category,
+                tint = MaterialTheme.colorScheme.primary,
+                text = pluralStringResource(
+                    R.plurals.csv_import_stat_categorized,
+                    report.categorized,
+                    report.categorized,
                 ),
             )
         }

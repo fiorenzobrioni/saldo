@@ -111,12 +111,27 @@ Le righe dello stesso file non si confrontano fra loro: due righe uguali sono du
 
 Due movimenti sono considerati lo stesso quando coincidono per data, tipo, importo, valuta, conto, conto di destinazione (nei trasferimenti) e descrizione. La controparte e i due flag non entrano nel confronto: così un file esportato prima che quelle colonne esistessero continua a riconoscere i movimenti da cui proviene, invece di reimportarli in doppio. Se disattivi l'opzione, ogni riga valida viene importata anche se identica a una esistente.
 
+### Probabili duplicati
+
+L'estratto della banca racconta con altre parole le spese che hai già scritto tu: "Pizza" di lunedì è "POS 12/08 CARTA 1234 PIZZERIA DA GINO" di mercoledì. L'importazione le riconosce quando coincidono **conto** e **importo** al centesimo e la data della banca va da un giorno prima a cinque giorni dopo la tua. Vale anche per un movimento che hai registrato come trasferimento, per esempio la rata di un prestito, e per una ricorrenza ancora da confermare.
+
+I probabili duplicati si saltano, ma non in silenzio: l'anteprima li elenca uno per uno, con il movimento a cui somigliano. Se uno è davvero una spesa diversa, spuntalo e viene importato. L'opzione **Salta i probabili duplicati** li importa tutti quando la spegni.
+
+Due righe con le stesse parole in giorni diversi sono due movimenti (due biglietti della metro) e non vengono confuse.
+
+### Categorie proposte
+
+Un estratto conto di solito non ha categorie. L'importazione propone quella che hai già dato alle stesse parole: se hai messo "Esselunga" in Spesa alimentare almeno tre volte, anche "PAGAMENTO POS ESSELUNGA MILANO" ci finisce. Le formule che la banca ripete ovunque non contano, e se le parole puntano a categorie diverse il movimento resta senza: meglio una categoria mancante che una sbagliata.
+
+L'anteprima dice quante ne ha proposte e quali. L'opzione **Proponi le categorie** le toglie tutte. Più movimenti hai categorizzato, più ne riconosce.
+
 ### Anteprima e report
 
 L'importazione è in due passi. Dopo aver scelto il file vedi un'**anteprima** che riassume, senza aver ancora toccato nulla:
 
 - quanti movimenti sono pronti da importare;
-- quanti duplicati verrebbero saltati;
+- quanti duplicati verrebbero saltati, e quali sono i probabili duplicati;
+- a quanti movimenti è stata proposta una categoria;
 - quante righe sono state corrette in automatico;
 - quante righe verrebbero scartate per errori;
 - quali conti, categorie e tag verrebbero creati.

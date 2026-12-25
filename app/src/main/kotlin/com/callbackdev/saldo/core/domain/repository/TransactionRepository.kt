@@ -16,6 +16,7 @@ import com.callbackdev.saldo.core.domain.model.ForeignMonthlyDayTotal
 import com.callbackdev.saldo.core.domain.model.MonthlyNet
 import com.callbackdev.saldo.core.domain.model.MonthlyTotal
 import com.callbackdev.saldo.core.domain.model.SpendDayTotal
+import com.callbackdev.saldo.core.domain.model.TagSpendDayTotal
 import com.callbackdev.saldo.core.domain.model.StatsPeriodTotals
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
@@ -407,6 +408,9 @@ interface TransactionRepository {
      * account left out of the budget counts here, unlike in [observeSpendByCurrencyDay].
      */
     fun observeStatsSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<SpendDayTotal>>
+
+    /** [observeStatsSpendByCurrencyDay] broken down per tag: a movement counts whole under each of its own. */
+    fun observeTagSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<TagSpendDayTotal>>
 
     /**
      * The part of [observeStatsSpendByCurrencyDay] no rule generated, on the accounts that make

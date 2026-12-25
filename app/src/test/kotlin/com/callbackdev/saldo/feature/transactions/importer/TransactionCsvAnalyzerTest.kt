@@ -63,7 +63,11 @@ class TransactionCsvAnalyzerTest {
         tags: List<Tag> = listOf(holiday),
         signatures: Map<String, Int> = emptyMap(),
         localeDecimalMark: Char = ',',
-    ) = ImportContext(accounts, categories, tags, signatures, columnLabels, typeLabels, eur, localeDecimalMark)
+        ledger: List<LedgerLine> = emptyList(),
+        filed: List<FiledMovement> = emptyList(),
+    ) = ImportContext(
+        accounts, categories, tags, signatures, columnLabels, typeLabels, eur, localeDecimalMark, ledger, filed,
+    )
 
     private fun analyze(rows: List<List<String>>, context: ImportContext = context(), options: CsvImportOptions = CsvImportOptions()) =
         analyzer.analyze(rows, mapping, context, options)
@@ -448,5 +452,70 @@ class TransactionCsvAnalyzerTest {
         )
         assertEquals(0, analysis.importableCount)
         assertEquals(1, analysis.duplicateCount)
+    }
+
+    // --- A bank's statement against the ledger (ADR 67) ---
+
+    private fun line(date: String, amount: String, description: String?, signature: String? = null) = LedgerLine(
+        date = LocalDate.parse(date), accountName = "Checking", amount = BigDecimal(amount), currency = eur,
+        description = description, label = description, signature = signature,
+    )
+
+    @Test
+    fun `a row already recorded in other words is skipped, and imported when asked`() {
+        val rows = listOf(
+            row(date = "2026-07-10", description = "POS 08/07 CARTA 1234 PIZZERIA DA GINO", amount = "-12,50", category = "Eating out"),
+            row(date = "2026-07-10", description = "POS LIBRERIA", amount = "-20,00"),
+        )
+        val context = context(ledger = listOf(line("2026-07-08", "-12.50", "Pizza")))
+
+        val analysis = analyze(rows, context)
+        assertEquals(1, analysis.importableCount)
+        assertEquals(1, analysis.similarSkippedCount)
+        assertEquals("Pizza", analysis.similar.single().match.label)
+        // What only a skipped row would have needed is not created.
+        assertEquals(emptyList<PendingCategory>(), analysis.newCategories)
+
+        val chosen = analyze(rows, context, CsvImportOptions(importAnyway = setOf(1)))
+        assertEquals(2, chosen.importableCount)
+        assertEquals(0, chosen.similarSkippedCount)
+        assertTrue(chosen.similar.single().isImported)
+
+        assertEquals(2, analyze(rows, context, CsvImportOptions(skipSimilar = false)).importableCount)
+    }
+
+    @Test
+    fun `a movement that answered for its exact row answers for no other`() {
+        val signature = MovementSignature.of(
+            LocalDate.of(2026, 7, 8), TransactionType.EXPENSE, BigDecimal("-12.50"), eur, "Checking", null, "Pizza",
+        )
+        val analysis = analyze(
+            listOf(
+                row(date = "2026-07-08", description = "Pizza", amount = "-12,50"),
+                row(date = "2026-07-09", description = "POS BAR SPORT", amount = "-12,50"),
+            ),
+            context(signatures = mapOf(signature to 1), ledger = listOf(line("2026-07-08", "-12.50", "Pizza", signature))),
+        )
+        assertEquals(1, analysis.duplicateCount)
+        assertEquals(0, analysis.similarSkippedCount)
+        assertEquals(1, analysis.importableCount)
+    }
+
+    @Test
+    fun `a row without a category takes the one its words were filed under`() {
+        val filed = List(3) { FiledMovement(TransactionType.EXPENSE, "Esselunga", groceries.id) }
+        val rows = listOf(
+            row(description = "POS 08/07 ESSELUNGA MILANO", amount = "-45,00"),
+            row(description = "POS 09/07 FERRAMENTA", amount = "-9,00"),
+            row(description = "Esselunga", amount = "-5,00", counterparty = "Luca"),
+        )
+
+        val analysis = analyze(rows, context(filed = filed))
+        assertEquals(listOf("Groceries", null, null), analysis.importable.map { it.movement.categoryName })
+        assertEquals(mapOf("Groceries" to 1), analysis.suggestedCategories)
+
+        val off = analyze(rows, context(filed = filed), CsvImportOptions(suggestCategories = false))
+        assertEquals(listOf(null, null, null), off.importable.map { it.movement.categoryName })
+        assertEquals(1, off.suggestedCount)
     }
 }

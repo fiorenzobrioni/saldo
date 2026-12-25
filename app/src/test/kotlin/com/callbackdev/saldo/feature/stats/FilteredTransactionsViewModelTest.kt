@@ -9,6 +9,7 @@ import com.callbackdev.saldo.core.domain.model.CategoryTotal
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.model.ForeignCategoryDayTotal
+import com.callbackdev.saldo.core.domain.model.Tag
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.rates.ConversionState
@@ -99,13 +100,15 @@ class FilteredTransactionsViewModelTest {
         transactions: List<Transaction>,
         conversion: ConversionState = ConversionState.INACTIVE,
         accounts: List<Account> = listOf(checking),
+        tagged: Map<Long, Set<Long>> = emptyMap(),
     ): FilteredTransactionsViewModel {
         every { transactionRepository.observeTransactionsBetween(any(), any()) } returns
             flowOf(transactions)
         every { accountRepository.observeAccountsWithBalance() } returns
             flowOf(accounts.map { AccountWithBalance(it, BigDecimal.ZERO) })
         every { categoryRepository.observeCategories() } returns flowOf(listOf(groceries))
-        every { tagRepository.observeTagAssignments() } returns flowOf(emptyMap())
+        every { tagRepository.observeTagAssignments() } returns flowOf(tagged)
+        every { tagRepository.observeTags() } returns flowOf(listOf(Tag(id = 5L, name = "Holiday")))
         every { userPreferences.primaryCurrencyOverride } returns flowOf(null)
         every { observeConversionState() } returns flowOf(conversion)
         return FilteredTransactionsViewModel(
@@ -153,6 +156,23 @@ class FilteredTransactionsViewModelTest {
         val total = state.totals.single()
         assertEquals(BigDecimal("-40.00"), total.expenses)
         assertEquals(BigDecimal("900.00"), total.incomes)
+    }
+
+    @Test
+    fun `a tag opens on its spending, under its name`() = runTest {
+        val day = LocalDate.of(2026, 7, 5)
+        val state = viewModel(
+            route = julyRoute().copy(statsScope = true, tagId = 5L),
+            transactions = listOf(
+                transaction(id = 1L, day = day),
+                transaction(id = 2L, day = day),
+                transaction(id = 3L, day = day, amount = "90.00").copy(type = TransactionType.INCOME),
+            ),
+            tagged = mapOf(1L to setOf(5L), 3L to setOf(5L)),
+        ).loaded()
+
+        assertEquals("Holiday", state.title)
+        assertEquals(listOf(1L), state.days.flatMap { it.items }.map { it.id })
     }
 
     @Test

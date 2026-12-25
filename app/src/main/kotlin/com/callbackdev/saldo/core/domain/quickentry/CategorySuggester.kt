@@ -80,11 +80,8 @@ object CategorySuggester {
         var contested = false
         for (word in words) {
             val ids = usage[word].orEmpty()
-            val top = ids.groupingBy { it }.eachCount().maxByOrNull { it.value } ?: continue
-            val clearSignal = top.value >= MIN_OCCURRENCES &&
-                top.value * MAJORITY_DENOMINATOR >= ids.size * MAJORITY_NUMERATOR
+            val top = clearSignal(ids) ?: continue
             when {
-                !clearSignal -> Unit
                 top.value > bestCount -> {
                     best = CategorySuggestion(top.key, SuggestionOrigin.HISTORY, word)
                     bestCount = top.value
@@ -95,6 +92,21 @@ object CategorySuggester {
         }
         return best.takeIf { !contested }
     }
+
+    /**
+     * The category of a line of a bank's statement, from the past uses of its
+     * [words]. Nobody typed those words to say what the expense is, so their
+     * likeness to a category name means nothing, and no word outweighs another:
+     * every word with a clear signal must point to the same category.
+     */
+    fun fromStatement(words: Collection<String>, usage: Map<String, List<Long>>): Long? =
+        words.mapNotNull { word -> clearSignal(usage[word].orEmpty())?.key }.distinct().singleOrNull()
+
+    /** The category that holds at least 2/3 of [ids], and the times it was used, if they are enough. */
+    private fun clearSignal(ids: List<Long>): Map.Entry<Long, Int>? =
+        ids.groupingBy { it }.eachCount().maxByOrNull { it.value }?.takeIf { top ->
+            top.value >= MIN_OCCURRENCES && top.value * MAJORITY_DENOMINATOR >= ids.size * MAJORITY_NUMERATOR
+        }
 
     /** Whole-word, accent- and case-insensitive match of a normalized [word]. */
     fun matches(word: String, description: String): Boolean {

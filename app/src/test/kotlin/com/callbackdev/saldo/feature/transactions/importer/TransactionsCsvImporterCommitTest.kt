@@ -93,6 +93,7 @@ class TransactionsCsvImporterCommitTest {
                 newCategories = emptyList(),
                 newTags = emptyList(),
             ),
+            CsvImportOptions(),
         )
         return written
     }
