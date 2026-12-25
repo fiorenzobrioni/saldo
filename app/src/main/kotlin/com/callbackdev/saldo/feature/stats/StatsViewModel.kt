@@ -12,6 +12,7 @@ import com.callbackdev.saldo.core.domain.model.CategoryTotal
 import com.callbackdev.saldo.core.domain.model.CurrencyMovementCount
 import com.callbackdev.saldo.core.domain.model.MonthlyBalance
 import com.callbackdev.saldo.core.domain.model.MonthlyTotal
+import com.callbackdev.saldo.core.domain.model.SpendDayTotal
 import com.callbackdev.saldo.core.domain.model.Tag
 import com.callbackdev.saldo.core.domain.model.TagSpendDayTotal
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
@@ -168,9 +169,13 @@ class StatsViewModel @Inject constructor(
                 sources,
                 transactionRepository.observeOtherCurrencyCounts(periodStart, periodEnd, currency),
                 transactionRepository.observeHasStatistics(currency.takeUnless { conversion.active }),
-                transactionRepository.observeTagSpendByCurrencyDay(periodStart, periodEnd),
-                tagRepository.observeTags(),
-            ) { collapsed, otherCurrencyCounts, hasStatistics, tagDays, tags ->
+                combine(
+                    transactionRepository.observeTagSpendByCurrencyDay(periodStart, periodEnd),
+                    tagRepository.observeTags(),
+                    ::Pair,
+                ),
+                transactionRepository.observeLoanPaymentsByCurrencyDay(trendStart, trendEnd),
+            ) { collapsed, otherCurrencyCounts, hasStatistics, (tagDays, tags), loanDays ->
                 buildState(
                     accounts = inputs.accounts,
                     activePeriod = inputs.period,
@@ -181,7 +186,12 @@ class StatsViewModel @Inject constructor(
                     sources = collapsed,
                     otherCurrencyCounts = otherCurrencyCounts,
                     hasStatistics = hasStatistics,
-                ).let { it.copy(tagSpends = tagSpends(tagDays, tags, it.periodSpendTotal, currency, rates)) }
+                ).let { state ->
+                    state.copy(
+                        tagSpends = tagSpends(tagDays, tags, state.periodSpendTotal, currency, rates),
+                        monthlyTotals = withLoanPayments(state.monthlyTotals, loanDays, currency, rates),
+                    )
+                }
             }
         }
         .stateIn(
@@ -355,6 +365,20 @@ class StatsViewModel @Inject constructor(
                 )
             }
             .sortedByDescending { it.amount }
+    }
+
+    /** The same months with what each paid into the loans. */
+    private fun withLoanPayments(
+        points: List<MonthlyPoint>,
+        days: List<SpendDayTotal>,
+        currency: Currency,
+        rates: RateTable,
+    ): List<MonthlyPoint> {
+        val byMonth = days.groupBy { YearMonth.from(it.day) }
+        return points.map { point ->
+            val paid = byMonth[point.month] ?: return@map point
+            point.copy(loanPayments = BudgetProgressCalculator.spendIn(currency, paid, rates))
+        }
     }
 
     /** The fixed 12-month axis, zero-filling months without data. */

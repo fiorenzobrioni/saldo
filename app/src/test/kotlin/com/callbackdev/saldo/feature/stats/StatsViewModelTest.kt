@@ -96,6 +96,7 @@ class StatsViewModelTest {
         conversion: ConversionState = ConversionState.INACTIVE,
         tagDays: List<TagSpendDayTotal> = emptyList(),
         tags: List<Tag> = emptyList(),
+        loanDays: List<SpendDayTotal> = emptyList(),
         hasStatistics: Boolean = categoryTotals.isNotEmpty() || accountTotals.isNotEmpty() || monthlyTotals.isNotEmpty(),
     ): StatsViewModel {
         every { transactionRepository.observeHasStatistics(any()) } returns flowOf(hasStatistics)
@@ -108,6 +109,7 @@ class StatsViewModelTest {
         every { transactionRepository.observeForeignMonthlyTotals(any(), any(), any()) } returns flowOf(emptyList())
         every { transactionRepository.observeTagSpendByCurrencyDay(any(), any()) } returns flowOf(tagDays)
         every { tagRepository.observeTags() } returns flowOf(tags)
+        every { transactionRepository.observeLoanPaymentsByCurrencyDay(any(), any()) } returns flowOf(loanDays)
         every { observeConversionState() } returns flowOf(conversion)
         every { accountRepository.observeAccountsWithBalance() } returns
             flowOf(accounts.map { AccountWithBalance(it, BigDecimal.ZERO) })
@@ -187,6 +189,28 @@ class StatsViewModelTest {
             val uncategorized = state.slices.single { it.category == null }
             assertEquals(BigDecimal("40.00"), uncategorized.amount)
             assertEquals(40, uncategorized.percent)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the installments are beside their month's figures and in none of them`() = runTest {
+        val viewModel = viewModel(
+            monthlyTotals = listOf(MonthlyTotal(YearMonth.of(2026, 6), BigDecimal("-300.00"), BigDecimal("2000.00"))),
+            loanDays = listOf(
+                SpendDayTotal(eur, LocalDate.of(2026, 6, 1), BigDecimal("-700.00")),
+                SpendDayTotal(eur, LocalDate.of(2026, 6, 20), BigDecimal("-50.00")),
+                SpendDayTotal(Currency.getInstance("USD"), LocalDate.of(2026, 6, 20), BigDecimal("-9.00")),
+            ),
+        )
+
+        viewModel.uiState.test {
+            val state = loaded()
+            val june = state.monthlyTotals.single { it.month == YearMonth.of(2026, 6) }
+            assertEquals(BigDecimal("750.00"), june.loanPayments.amount)
+            assertEquals(BigDecimal("300.00"), june.expense)
+            assertEquals(BigDecimal("2000.00"), june.income)
+            assertTrue(state.hasLoanPayments)
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -1,5 +1,6 @@
 package com.callbackdev.saldo.core.domain.usecase
 
+import com.callbackdev.saldo.core.domain.budget.BudgetProgressCalculator
 import com.callbackdev.saldo.core.domain.model.CategoryTotal
 import com.callbackdev.saldo.core.domain.model.DailyActivity
 import com.callbackdev.saldo.core.domain.model.MonthlyRecap
@@ -12,6 +13,7 @@ import com.callbackdev.saldo.core.domain.model.localDate
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
+import kotlinx.coroutines.flow.first
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -71,6 +73,11 @@ class GetMonthlyRecapUseCase @Inject constructor(
 
         val expenseTotal = totals.expense.negate().max(BigDecimal.ZERO)
         val incomeTotal = totals.income.max(BigDecimal.ZERO)
+        val loans = BudgetProgressCalculator.spendIn(
+            target = currency,
+            days = transactionRepository.observeLoanPaymentsByCurrencyDay(start, end).first(),
+            rates = rates,
+        )
         return MonthlyRecap(
             month = month,
             currency = currency,
@@ -90,7 +97,9 @@ class GetMonthlyRecapUseCase @Inject constructor(
                 RoundingMode.HALF_UP,
             ),
             movementCount = activity.sumOf { it.count },
-            savingsRatePercent = savingsRatePercent(expenseTotal, incomeTotal),
+            savingsRatePercent = savingsRatePercent(expenseTotal.add(loans.amount), incomeTotal),
+            loanPayments = loans.amount,
+            isLoanPaymentsEstimated = loans.includesConverted,
             isExpenseEstimated = foreign.hasSpend,
             isIncomeEstimated = foreign.hasIncome,
             isPreviousExpenseEstimated = previousForeign.hasSpend,
@@ -158,9 +167,9 @@ class GetMonthlyRecapUseCase @Inject constructor(
                 )
             }
 
-    /** Floor percent of the income kept as savings; null unless income and net are positive. */
-    private fun savingsRatePercent(expenseTotal: BigDecimal, incomeTotal: BigDecimal): Int? {
-        val net = incomeTotal.subtract(expenseTotal)
+    /** Floor percent of the income left once [gone] is out of it; null when nothing is. */
+    private fun savingsRatePercent(gone: BigDecimal, incomeTotal: BigDecimal): Int? {
+        val net = incomeTotal.subtract(gone)
         return if (incomeTotal.signum() > 0 && net.signum() > 0) {
             net.multiply(ONE_HUNDRED).divide(incomeTotal, 0, RoundingMode.FLOOR).toInt()
         } else {

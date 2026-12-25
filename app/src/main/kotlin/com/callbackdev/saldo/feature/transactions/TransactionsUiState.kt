@@ -66,6 +66,8 @@ data class FilteredTotal(
     val incomes: BigDecimal,
     /** True when converted foreign movements are part of the figures (ADR 40). */
     val isEstimated: Boolean = false,
+    /** False for a list that is neither spending nor income: only its sum is said. */
+    val isSplit: Boolean = true,
 ) {
     val net: BigDecimal get() = expenses.add(incomes)
 }

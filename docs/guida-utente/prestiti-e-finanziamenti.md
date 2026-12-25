@@ -34,6 +34,14 @@ Nella schermata Conti, sotto la riga del conto, compare una scheda con:
 
 La scheda compare solo se esiste una regola ricorrente che versa sul conto: senza una rata registrata non c'è nulla da stimare. Se più regole versano sullo stesso prestito, la stima conta gli addebiti di tutte, nell'ordine in cui cadranno; se le regole finiscono prima del debito, conta le rate che restano; le regole in un'altra valuta non entrano nella stima, perché il loro importo effettivo si conosce solo alla conferma.
 
+## La rata nelle Statistiche
+
+La rata non è una spesa, ma è denaro che non ti resta. Per questo le Statistiche la dicono a parte: nella card **Entrate e spese**, sotto il grafico, la riga **Rate dei prestiti** mostra quanto hai pagato negli ultimi 12 mesi, o nel mese che tocchi nel grafico. Un tocco sulla riga apre i trasferimenti che la compongono. Non entra nelle spese, nelle categorie né nei budget.
+
+Anche il **recap** del mese la mostra fra entrate e uscite, e la toglie da "Hai messo da parte": quello che è andato alla banca non è risparmio.
+
+La riga compare solo se hai pagato almeno una rata verso un conto di tipo Prestito.
+
 ## Quando il debito arriva a zero
 
 A residuo azzerato la scheda mostra lo stato **estinto** e suggerisce di **archiviare** il conto, non di eliminarlo: i movimenti storici (tutte le rate pagate) restano visibili e il conto sparisce dai selettori. Ricordati anche di chiudere o dare una data di fine alla regola ricorrente della rata.

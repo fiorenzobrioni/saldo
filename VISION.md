@@ -642,7 +642,7 @@ Rimasto fuori rispetto al piano iniziale dell'MVP: il backup su Google Drive, sp
 - Ricerca con suggerimenti (chip di categorie, tag e descrizioni frequenti sotto il campo di ricerca)
 - Backup automatico in una cartella scelta dall'utente (implementato)
 - Saldo nel backup di Android, per scelta (implementato)
-- Rate dei prestiti dichiarate nelle Statistiche
+- Rate dei prestiti dichiarate nelle Statistiche (implementato)
 - Baseline profile e giro di QA su più dispositivi, rinviati dalla v2.0 e da chiudere prima del rilascio
 
 ---

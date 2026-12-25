@@ -342,6 +342,10 @@
         <item quantity="one">Mostra un altro</item>
         <item quantity="other">Mostra altri %1$d</item>
     </plurals>
+    <string name="stats_loan_payments_title">Rate dei prestiti</string>
+    <string name="stats_loan_payments">Rate dei prestiti, 12 mesi</string>
+    <string name="stats_loan_payments_month">Rate dei prestiti, %1$s</string>
+    <string name="stats_loan_payments_hint">Fuori dalle spese: riducono un debito</string>
     <string name="stats_income_expense_title">Entrate e spese, ultimi 12 mesi</string>
     <string name="stats_balance_title">Saldo, ultimi 12 mesi</string>
     <string name="stats_total_spent_label">Totale speso nel periodo</string>
@@ -1583,7 +1587,7 @@
     <string name="guide_dashboard_forecast_body">Il saldo previsto a fine mese parte da quello di oggi e aggiunge ogni cosa nota nel giorno in cui arriva, rate dei prestiti comprese, e quanto spendi di solito in un giorno, preso dai tuoi ultimi mesi completi. È una stima e lo dice: compare dopo una settimana di spese registrate, e una ricorrenza a importo variabile resta fuori.</string>
 
     <string name="guide_stats_title">Statistiche</string>
-    <string name="guide_stats_p1">Le Statistiche mostrano dove vanno i soldi: per categoria, mese per mese, entrate contro uscite. Contano spese ed entrate e niente altro: trasferimenti e rettifiche non ci entrano mai.</string>
+    <string name="guide_stats_p1">Le Statistiche mostrano dove vanno i soldi: per categoria, mese per mese, entrate contro uscite. Contano spese ed entrate e niente altro: trasferimenti e rettifiche non ci entrano mai. Le rate dei prestiti che segui come conto sono dette a parte, sotto entrate e spese.</string>
     <string name="guide_stats_refunds_title">I rimborsi</string>
     <string name="guide_stats_refunds_body">Un\'entrata segnata come rimborso non conta come entrata: riduce la spesa della sua categoria nel mese in cui arriva. Se ti restituiscono metà di una cena, hai speso l\'altra metà.</string>
     <string name="guide_stats_recap_title">Il racconto del mese</string>

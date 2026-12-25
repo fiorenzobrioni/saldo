@@ -225,7 +225,8 @@ data object DashboardCardsRoute : NavKey
  * agrees with the tapped figure, in Statistics and on the dashboard's today and month cards alike.
  * [uncategorizedOnly] narrows to movements without a category (the ring's
  * uncategorized slice). [counterparty] narrows to one person (ADR 34),
- * [tagId] to one tag.
+ * [tagId] to one tag. [loanPayments] lists the transfers into the loan
+ * accounts instead, which no statistics figure holds (ADR 33).
  */
 @Serializable
 data class FilteredTransactionsRoute(
@@ -237,6 +238,7 @@ data class FilteredTransactionsRoute(
     val tagId: Long? = null,
     val statsScope: Boolean = false,
     val uncategorizedOnly: Boolean = false,
+    val loanPayments: Boolean = false,
     /** Which currencies a [statsScope] list holds; ignored without it. */
     val currencies: StatsCurrencies = StatsCurrencies.COUNTED,
 ) : NavKey

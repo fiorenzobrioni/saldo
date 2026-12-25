@@ -88,6 +88,7 @@ fun FilteredTransactionsScreen(
                             uiState.title ?: stringResource(
                                 when {
                                     uiState.isUncategorized -> R.string.transaction_uncategorized
+                                    uiState.isLoanPayments -> R.string.stats_loan_payments_title
                                     uiState.isOtherCurrencies -> R.string.stats_other_currencies_title
                                     else -> R.string.nav_transactions
                                 },

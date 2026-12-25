@@ -40,10 +40,13 @@ data class MonthlyRecap(
     /** Number of statistics movements in the month. */
     val movementCount: Int,
     /**
-     * Share of the income kept as net savings, floor-rounded percent; null
-     * unless both income and net are positive.
+     * Share of the income put aside, floor-rounded percent: what neither the
+     * spend nor the loans took (ADR 33). Null unless there is some.
      */
     val savingsRatePercent: Int?,
+    /** Paid into the loan accounts; in neither [expenseTotal] nor [net]. */
+    val loanPayments: BigDecimal = BigDecimal.ZERO,
+    val isLoanPaymentsEstimated: Boolean = false,
     /** Whether [expenseTotal] (and the average on it) includes converted amounts. */
     val isExpenseEstimated: Boolean = false,
     val isIncomeEstimated: Boolean = false,

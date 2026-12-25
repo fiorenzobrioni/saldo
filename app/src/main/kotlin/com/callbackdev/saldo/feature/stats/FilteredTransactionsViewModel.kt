@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.common.di.DefaultDispatcher
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
+import com.callbackdev.saldo.core.domain.budget.BudgetProgressCalculator
+import com.callbackdev.saldo.core.domain.model.Account
+import com.callbackdev.saldo.core.domain.model.AccountType
+import com.callbackdev.saldo.core.domain.model.SpendDayTotal
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
@@ -37,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import java.math.BigDecimal
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -50,6 +55,8 @@ data class FilteredTransactionsUiState(
     /** True when the list shows the uncategorized bucket (title resolved by the screen). */
     val isUncategorized: Boolean = false,
     /** True when the list shows only movements in another currency (converted, or left out). */
+    /** The installments paid into the loan accounts (ADR 33), for the screen's title. */
+    val isLoanPayments: Boolean = false,
     val isOtherCurrencies: Boolean = false,
     val today: LocalDate = LocalDate.ofEpochDay(0),
     val days: List<TransactionDayGroup> = emptyList(),
@@ -141,7 +148,8 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         val compiled = TransactionFilterEngine.compile(filters, today, DayOfWeek.MONDAY)
         val filtered = transactions
             .filter { transaction ->
-                matchesStatsScope(transaction, currency, rates) &&
+                (!route.loanPayments || transaction.isLoanPayment(accountById, currency, rates)) &&
+                    matchesStatsScope(transaction, currency, rates) &&
                     compiled.matches(
                         transaction = transaction,
                         localDate = transaction.localDate,
@@ -165,15 +173,17 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
                 ?: route.accountId?.let { accountById[it]?.name }
                 ?: route.tagId?.let { id -> tags.firstOrNull { it.id == id }?.name },
             isUncategorized = route.uncategorizedOnly,
+            isLoanPayments = route.loanPayments,
             isOtherCurrencies = route.currencies != StatsCurrencies.COUNTED,
             today = today,
             days = buildDayGroups(filtered),
             // One total in the primary currency where a statistics figure was
             // tapped; the other lists keep each currency on its own.
-            totals = if (route.statsScope && route.currencies == StatsCurrencies.COUNTED) {
-                convertedTotals(filtered, currency, rates)
-            } else {
-                filteredTotals(filtered)
+            totals = when {
+                route.loanPayments -> listOf(loanTotal(filtered, currency, rates))
+                route.statsScope && route.currencies == StatsCurrencies.COUNTED ->
+                    convertedTotals(filtered, currency, rates)
+                else -> filteredTotals(filtered)
             },
             count = filtered.size,
         )
@@ -184,6 +194,27 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
             initialValue = FilteredTransactionsUiState(),
         )
+
+    /** The predicate of the installments' own query, with the currencies its figure counts. */
+    private fun Transaction.isLoanPayment(accounts: Map<Long, Account>, currency: Currency, rates: RateTable): Boolean =
+        type == TransactionType.TRANSFER &&
+            accounts[transferAccountId]?.type == AccountType.LOAN && accounts[accountId]?.type != AccountType.LOAN &&
+            CurrencyConverter.canConvert(this.currency.currencyCode, currency.currencyCode, rates)
+
+    /** What the installments add up to, the way the figure that was tapped does. */
+    private fun loanTotal(items: List<TransactionListItem>, currency: Currency, rates: RateTable): FilteredTotal {
+        val days = items.map { it.transaction }
+            .groupBy { it.currency to it.localDate }
+            .map { (key, paid) -> SpendDayTotal(key.first, key.second, paid.sumOf { it.amount }) }
+        val paid = BudgetProgressCalculator.spendIn(currency, days, rates)
+        return FilteredTotal(
+            currency = currency,
+            expenses = paid.amount.negate(),
+            incomes = BigDecimal.ZERO,
+            isEstimated = paid.includesConverted,
+            isSplit = false,
+        )
+    }
 
     /**
      * Mirrors the statistics queries when the route is stats-scoped: the

@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-25 - Le rate dei prestiti nelle Statistiche (2.4.34)
+
+**Fatto:** Fase 64. Le Statistiche dicono quanto è andato ai prestiti accanto a entrate e spese, il recap pure.
+
+**Decisioni:** la riga segue la sua card, che copre 12 mesi, e il mese toccato nel grafico, invece del periodo scelto in alto come diceva il piano: accanto a due colonne di 12 mesi una cifra di un altro periodo si sarebbe letta male.
+
+**Problemi:** il recap diceva "Hai messo da parte il X% delle entrate" senza togliere le rate: con 2.450 € di entrate, 1.234 € di spese e 700 € di rata dava 49% invece di 21%. Corretto.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa. Statistiche, elenco delle rate e pagina del recap guardati in Robolectric a 360 dp in italiano. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi da 61 a 64 e della 66.
+
+---
+
 ## 2026-12-25 - Saldo nel backup di Android, per scelta (2.4.33)
 
 **Fatto:** Fase 66, ADR 68. Un interruttore spento di default fa entrare una copia di Saldo nel backup cifrato del telefono; su un telefono nuovo la copia viene proposta al primo avvio.

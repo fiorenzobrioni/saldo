@@ -159,6 +159,34 @@ class FilteredTransactionsViewModelTest {
     }
 
     @Test
+    fun `the installments open on the transfers into a loan, with their sum`() = runTest {
+        val day = LocalDate.of(2026, 7, 5)
+        val loan = checking.copy(id = 2L, name = "Mortgage", type = AccountType.LOAN, isArchived = true)
+        val other = checking.copy(id = 3L, name = "Car", type = AccountType.LOAN)
+        val savings = checking.copy(id = 4L, name = "Savings", type = AccountType.SAVINGS)
+        fun transfer(id: Long, from: Long, to: Long, amount: String) =
+            transaction(id = id, day = day, amount = amount, accountId = from, categoryId = null)
+                .copy(type = TransactionType.TRANSFER, transferAccountId = to)
+        val state = viewModel(
+            route = julyRoute().copy(loanPayments = true),
+            transactions = listOf(
+                transfer(1L, from = checking.id, to = loan.id, amount = "-700.00"),
+                transfer(2L, from = checking.id, to = savings.id, amount = "-200.00"),
+                transfer(3L, from = other.id, to = loan.id, amount = "-900.00"),
+                transfer(4L, from = savings.id, to = other.id, amount = "-50.00"),
+                transaction(id = 5L, day = day),
+            ),
+            accounts = listOf(checking, loan, other, savings),
+        ).loaded()
+
+        assertEquals(setOf(1L, 4L), state.days.flatMap { it.items }.map { it.id }.toSet())
+        val total = state.totals.single()
+        assertEquals(BigDecimal("-750.00"), total.net)
+        assertFalse(total.isSplit)
+        assertTrue(state.isLoanPayments)
+    }
+
+    @Test
     fun `a tag opens on its spending, under its name`() = runTest {
         val day = LocalDate.of(2026, 7, 5)
         val state = viewModel(

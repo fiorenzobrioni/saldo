@@ -298,6 +298,33 @@ interface ForeignFlowDao {
     ): Flow<List<TagSpendCurrencyDayRow>>
 
     /**
+     * What went to a loan per (currency, local day): the transfers into an
+     * account of type LOAN, as they left the paying one (negative). In no spend
+     * figure, because an installment pays a debt off and consumes nothing (ADR
+     * 33); the statistics say it apart. Moving a debt from a loan to another is
+     * no payment. An archived loan keeps the ones it had.
+     */
+    @Query(
+        """
+        SELECT t.currency AS currency,
+            (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 AS epochDay,
+            SUM(t.amountMinor) AS totalMinor
+        FROM transactions t
+        INNER JOIN accounts source ON source.id = t.accountId
+        INNER JOIN accounts loan ON loan.id = t.transferAccountId
+        WHERE t.type = 'TRANSFER' AND t.isPending = 0
+            AND loan.type = 'LOAN' AND source.type <> 'LOAN'
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
+        GROUP BY t.currency, epochDay
+        """,
+    )
+    fun observeLoanPaymentsByCurrencyDay(
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
+    ): Flow<List<SpendCurrencyDayRow>>
+
+    /**
      * The part of [observeStatsSpendByCurrencyDay] that no rule generated and
      * that lowers the total balance: what the end-of-month estimate takes the
      * daily pace from (ADR 30). Recurring charges are left out because the

@@ -413,6 +413,12 @@ interface TransactionRepository {
     fun observeTagSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<TagSpendDayTotal>>
 
     /**
+     * What was paid into the loan accounts per (currency, local day), negative like a spend and in
+     * no spend figure (ADR 33): the statistics and the recap say it apart.
+     */
+    fun observeLoanPaymentsByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<SpendDayTotal>>
+
+    /**
      * The part of [observeStatsSpendByCurrencyDay] no rule generated, on the accounts that make
      * the total balance: what the end-of-month estimate takes the daily pace from (ADR 30).
      */

@@ -1,6 +1,7 @@
 package com.callbackdev.saldo.feature.stats
 
 import androidx.compose.ui.graphics.Color
+import com.callbackdev.saldo.core.domain.budget.ConvertedSpend
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.Category
 import com.callbackdev.saldo.core.domain.model.MonthlyBalance
@@ -59,6 +60,8 @@ data class MonthlyPoint(
     val month: YearMonth,
     val expense: BigDecimal,
     val income: BigDecimal,
+    /** Paid into the loan accounts, in neither of the two (ADR 33). */
+    val loanPayments: ConvertedSpend = ConvertedSpend(BigDecimal.ZERO, false),
 )
 
 /** One column series of the bar charts: minor-unit values (one per month) and its color. */
@@ -119,6 +122,9 @@ data class StatsUiState(
      * foreign movements (ADR 40: a countervalue is always declared).
      */
     val showsConvertedNotice: Boolean get() = !isLoading && convertedCurrencyCount > 0
+
+    /** Whether the card of income and expenses has installments to say apart. */
+    val hasLoanPayments: Boolean get() = monthlyTotals.any { it.loanPayments.amount.signum() > 0 }
 
     /** True when the last 12 months hold nothing for the trend charts. */
     val isTrendEmpty: Boolean

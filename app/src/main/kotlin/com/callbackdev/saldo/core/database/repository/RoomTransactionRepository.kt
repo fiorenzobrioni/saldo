@@ -516,6 +516,13 @@ class RoomTransactionRepository @Inject constructor(
         foreignFlowDao.observeStatsSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
             .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
 
+    override fun observeLoanPaymentsByCurrencyDay(
+        start: LocalDate,
+        endExclusive: LocalDate,
+    ): Flow<List<SpendDayTotal>> =
+        foreignFlowDao.observeLoanPaymentsByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
+            .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
+
     override fun observeTagSpendByCurrencyDay(
         start: LocalDate,
         endExclusive: LocalDate,

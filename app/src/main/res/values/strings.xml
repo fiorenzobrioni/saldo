@@ -335,6 +335,10 @@
         <item quantity="one">Show one more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="stats_loan_payments_title">Loan installments</string>
+    <string name="stats_loan_payments">Loan installments, 12 months</string>
+    <string name="stats_loan_payments_month">Loan installments, %1$s</string>
+    <string name="stats_loan_payments_hint">Not in the expenses: they pay a debt off</string>
     <string name="stats_income_expense_title">Income and expenses, last 12 months</string>
     <string name="stats_balance_title">Balance, last 12 months</string>
     <string name="stats_total_spent_label">Total spent in the period</string>
@@ -1559,7 +1563,7 @@
     <string name="guide_dashboard_forecast_body">The balance expected at the end of the month starts from today\'s and adds everything known on the day it arrives, loan installments included, and what you usually spend in a day, taken from your last complete months. It is an estimate and says so: it appears after a week of recorded spending, and a recurrence with a variable amount stays out.</string>
 
     <string name="guide_stats_title">Statistics</string>
-    <string name="guide_stats_p1">The Statistics show where the money goes: by category, month by month, income against expenses. They count expenses and income and nothing else: transfers and adjustments never enter.</string>
+    <string name="guide_stats_p1">The Statistics show where the money goes: by category, month by month, income against expenses. They count expenses and income and nothing else: transfers and adjustments never enter. The installments of the loans you keep as an account are said apart, under income and expenses.</string>
     <string name="guide_stats_refunds_title">Refunds</string>
     <string name="guide_stats_refunds_body">An income marked as a refund does not count as income: it lowers the spending of its category in the month it arrives. If half a dinner comes back to you, you spent the other half.</string>
     <string name="guide_stats_recap_title">The month, told</string>
