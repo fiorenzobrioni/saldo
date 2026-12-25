@@ -44,15 +44,23 @@ backup_and_reinstall() {
     open_app
     adb shell input keyevent KEYCODE_HOME
     adb shell settings put secure backup_local_transport_parameters "is_encrypted=$1"
-    adb shell bmgr backupnow "$PKG" | tee "$WORK/backup.log"
+    adb shell bmgr backupnow --monitor-verbose "$PKG" 2>&1 | tee "$WORK/backup.log"
     # A backup that was refused proves nothing about what it would have taken.
-    grep "Package $PKG" "$WORK/backup.log" | grep -q "not allowed" && fail "Android refused to back the app up"
+    grep -q "not allowed\|Unable to run" "$WORK/backup.log" && fail "Android refused to back the app up"
     adb uninstall "$PKG" >/dev/null
     adb install "$APK" >/dev/null
 }
 
+adb shell settings put secure user_setup_complete 1
 adb shell bmgr enable true
-adb shell bmgr transport "$TRANSPORT"
+# The backup service starts well after the boot is over.
+for _ in $(seq 1 30); do
+    adb shell bmgr list transports 2>/dev/null | grep -q "$TRANSPORT" && break
+    sleep 2
+done
+adb shell bmgr transport "$TRANSPORT" | tee "$WORK/transport.log"
+grep -q "Selected transport" "$WORK/transport.log" || fail "the local transport is not there"
+adb shell bmgr init "$TRANSPORT" || true
 adb uninstall "$PKG" >/dev/null 2>&1 || true
 
 echo "== without encryption nothing leaves"
