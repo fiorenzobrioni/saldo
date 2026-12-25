@@ -42,7 +42,7 @@ Alcune cose sono escluse di proposito, per restare un'app semplice e focalizzata
 Questi principi guidano ogni scelta dell'app e non vengono derogati:
 
 - **Funziona offline**: tutte le funzioni principali funzionano senza connessione. L'unica cosa che l'app scarica sono i tassi di cambio, e solo se hai conti in valuta diversa dalla principale: quella richiesta non porta con sé nessun tuo dato, i tassi restano in cache e senza rete vale l'ultimo tasso noto. Si può disattivare (vedi [Multi-valuta](multi-valuta.md)).
-- **Privacy prima di tutto**: nessun dato lascia il dispositivo senza un'azione esplicita da parte tua. Nessuna telemetria, nessun account, nessun servizio di terze parti.
+- **Privacy prima di tutto**: nessun dato lascia il dispositivo senza un'azione esplicita da parte tua. Anche nel backup di Android Saldo entra solo se lo accendi. Nessuna telemetria, nessun account, nessun servizio di terze parti.
 - **Nessun account obbligatorio**: non serve registrarsi, e non esiste nessuna registrazione da fare. Il backup è un file che scegli tu dove salvare.
 - **Poca frizione**: registrare una spesa richiede pochi tap, con il tastierino numerico che si apre da subito.
 - **Affidabile nel tempo**: quando il saldo dell'app si discosta da quello reale (capita di dimenticare movimenti), la rettifica saldo lo riallinea senza sporcare le statistiche.

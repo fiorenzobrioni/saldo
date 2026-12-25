@@ -465,6 +465,15 @@ L'utente sceglie una volta una cartella e l'app ci scrive da sola una copia quan
 
 Sostituisce il backup su Google Drive (App Data Folder) previsto in origine, che avrebbe chiesto un account Google.
 
+## Saldo nel backup di Android
+
+Un interruttore, spento di default, fa entrare una copia di Saldo nel backup che Android fa del telefono nell'account Google dell'utente (ADR 68 in PLANNING.md):
+
+- la copia è lo stesso documento del backup manuale, l'unica cosa che Android può prendere
+- va nel cloud solo cifrata con il blocco schermo
+- Saldo non usa la rete e non conosce l'account: il backup è del sistema
+- su un telefono nuovo la copia viene proposta al primo avvio, mai applicata da sola
+
 ## Backup manuale su file (v1.0)
 
 L'utente può esportare in qualsiasi momento un **backup completo su file**, senza alcun account:
@@ -503,7 +512,7 @@ L'export rispetta i filtri attivi ("esporta questa vista").
 
 # Sicurezza e privacy
 
-- dati solo in locale; nessuna telemetria di terze parti nel MVP (eventuali crash report solo opt-in)
+- dati solo in locale, e nel backup di Android solo se l'utente lo accende (ADR 68); nessuna telemetria di terze parti nel MVP (eventuali crash report solo opt-in)
 - la lettura dei cambi BCE per la conversione multi-valuta (ADR 40) è l'unico traffico di rete dell'app oltre a backup ed export opzionali: traffico in entrata, nessun account, nessun dato dell'utente in uscita (esce solo la richiesta dei tassi, cioè un IP e il fatto che qualcuno ha chiesto i cambi). Con la conversione disattivata, o senza dati in valuta estera, l'app non fa alcuna richiesta di rete
 - **PIN lock** (consegnato, PIN a 6 cifre opzionale)
 - **sblocco biometrico** via `BiometricPrompt` (consegnato)
@@ -632,6 +641,7 @@ Rimasto fuori rispetto al piano iniziale dell'MVP: il backup su Google Drive, sp
 - Spesa divisa su più categorie
 - Ricerca con suggerimenti (chip di categorie, tag e descrizioni frequenti sotto il campo di ricerca)
 - Backup automatico in una cartella scelta dall'utente (implementato)
+- Saldo nel backup di Android, per scelta (implementato)
 - Rate dei prestiti dichiarate nelle Statistiche
 - Baseline profile e giro di QA su più dispositivi, rinviati dalla v2.0 e da chiudere prima del rilascio
 

@@ -54,11 +54,12 @@ internal data class AutoBackupActions(
  * on, it says where the copies go and when the last one was made, or plainly
  * what is wrong. A folder on this phone is told apart from one that is not:
  * believing in a copy that would be lost with the phone is worse than knowing
- * there is none.
+ * there is none. Not said to who has Saldo in the phone's own backup.
  */
 @Composable
 internal fun AutoBackupCard(
     uiState: AutoBackupUiState,
+    isInSystemBackup: Boolean,
     actions: AutoBackupActions,
     modifier: Modifier = Modifier,
 ) {
@@ -82,7 +83,12 @@ internal fun AutoBackupCard(
             }
             when {
                 !uiState.isLoaded -> Unit
-                uiState.backup.isOn -> OnContent(uiState.backup, enabled = !uiState.isWorking, actions = actions)
+                uiState.backup.isOn -> OnContent(
+                    backup = uiState.backup,
+                    warnsOfPhone = !isInSystemBackup,
+                    enabled = !uiState.isWorking,
+                    actions = actions,
+                )
                 else -> OffContent(enabled = !uiState.isWorking, onTurnOn = actions.onTurnOn)
             }
         }
@@ -113,7 +119,12 @@ private fun OffContent(enabled: Boolean, onTurnOn: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun OnContent(backup: AutoBackupState, enabled: Boolean, actions: AutoBackupActions) {
+private fun OnContent(
+    backup: AutoBackupState,
+    warnsOfPhone: Boolean,
+    enabled: Boolean,
+    actions: AutoBackupActions,
+) {
     val folder = backup.folder ?: return
     Column(modifier = Modifier.padding(horizontal = SaldoDimens.cardPadding)) {
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -135,7 +146,7 @@ private fun OnContent(backup: AutoBackupState, enabled: Boolean, actions: AutoBa
         if (backup.isEncrypted) {
             StatusLine(Icons.Outlined.Lock, muted, stringResource(R.string.auto_backup_encrypted))
         }
-        if (folder.isOnPhone) {
+        if (folder.isOnPhone && warnsOfPhone) {
             StatusLine(Icons.Outlined.PhoneAndroid, muted, stringResource(R.string.auto_backup_on_phone))
         }
     }

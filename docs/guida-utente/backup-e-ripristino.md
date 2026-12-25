@@ -2,7 +2,7 @@
 
 # 💾 Backup e ripristino
 
-Il backup di Saldo è un file che scegli tu dove salvare. Non serve nessun account, non serve la rete e non c'è nessun cloud in mezzo: l'app scrive il file dove indichi (memoria del telefono, Drive, qualsiasi provider di documenti) e il resto è tuo. Tutto avviene da Impostazioni > Backup.
+Il backup di Saldo è un file che scegli tu dove salvare. Non serve nessun account, non serve la rete e non c'è nessun cloud in mezzo, a meno che non lo scegli tu: l'app scrive il file dove indichi (memoria del telefono, Drive, qualsiasi provider di documenti) e il resto è tuo. Tutto avviene da Impostazioni > Backup.
 
 ## Cosa c'è dentro un backup
 
@@ -36,6 +36,7 @@ Da quel momento Saldo salva una copia ogni giorno in cui qualcosa è cambiato, a
 
 - scegli una cartella di un servizio che si sincronizza, se compare nella finestra di sistema (per esempio Nextcloud);
 - oppure scegli una cartella del telefono e falla sincronizzare da un'altra app (per esempio Syncthing);
+- oppure accendi [il backup del telefono](#saldo-nel-backup-del-telefono), qui sotto;
 - oppure continua a esportare ogni tanto un backup altrove, a mano. **Google Drive** accetta un file esportato, ma non offre le sue cartelle alle altre app: per la copia automatica non si può scegliere.
 
 La schermata dice sempre se la cartella è sul telefono.
@@ -49,6 +50,27 @@ Per scrivere una copia cifrata senza chiederti nulla, Saldo conserva la passphra
 Se la cartella viene cancellata o Saldo perde il permesso di usarla, una notifica te lo dice lo stesso giorno. Se la scrittura non riesce per un motivo che può passare da solo (memoria piena, servizio non raggiungibile) Saldo riprova ogni giorno e ti avvisa dopo tre. In Backup lo stato è sempre visibile.
 
 "Disattiva" ferma le copie nuove e lascia quelle già scritte.
+
+## Saldo nel backup del telefono
+
+Android fa già il backup del telefono nel tuo account Google, se è attivo nelle impostazioni del telefono. Saldo di solito ne resta fuori. In Impostazioni > Backup, **Includi nel backup del telefono** ci fa entrare una copia, ed è il modo più semplice per non perdere niente se perdi il telefono.
+
+- **È una tua scelta.** L'interruttore è spento finché non lo accendi, e finché è spento Android non prende nulla di Saldo.
+- **È cifrata.** La copia va nel cloud solo se Android la cifra con il blocco schermo (PIN, sequenza o password). Senza blocco schermo non parte, e la schermata te lo dice.
+- **La fa Android, non Saldo.** Di solito di notte, con il telefono in carica e connesso al Wi-Fi. Saldo aggiorna la sua copia una volta al giorno e ti mostra quando Android l'ha presa. Non può chiedergli di farlo prima.
+- **Contiene quello che contiene un backup**: dati e impostazioni, non il PIN del blocco app.
+
+### Su un telefono nuovo
+
+1. Configurando il telefono nuovo, scegli di ripristinare il backup di quello vecchio. È Android a chiederlo: se salti quel passo, la copia non arriva.
+2. Installa Saldo.
+3. Al primo avvio Saldo trova la copia e ti chiede se riportare tutto com'era.
+
+Se rispondi di no, la copia resta in Backup finché non la ripristini o la scarti. Anche disinstallando e reinstallando Saldo sullo stesso telefono la copia torna.
+
+### Spegnerlo
+
+Spegnendo l'interruttore la copia viene svuotata, e al backup successivo quella vuota sostituisce quella che Android aveva. Lo stesso succede con "Cancella tutti i dati".
 
 ## Esportare un backup
 
@@ -85,5 +107,5 @@ Il ripristino è disponibile anche al primo avvio: nella schermata di benvenuto,
 - I backup esportati da versioni precedenti di Saldo restano importabili, anche se non contengono le impostazioni: in quel caso i dati tornano al loro posto e le impostazioni di questo telefono non vengono cambiate.
 - La cifratura è una scelta per file: puoi tenerla spenta per il backup che archivi in casa e accenderla per quello che carichi su un servizio online.
 - Cambiare telefono: esporta un backup, copia il file sul telefono nuovo, installa Saldo e ripristina dal primo avvio.
-- **Promemoria di backup**: tace quando la copia automatica funziona in una cartella fuori dal telefono. In Impostazioni > Notifiche puoi attivare un avviso quando l'ultimo backup è più vecchio di 7, 14 o 30 giorni (o se non ne hai mai fatto uno). L'avviso arriva una volta per scadenza e si ripete a ogni intervallo finché non esporti un nuovo backup; il tap apre direttamente questa schermata. È spento di default, come tutte le notifiche di Saldo.
+- **Promemoria di backup**: tace quando la copia automatica funziona in una cartella fuori dal telefono, o quando Android ha preso la copia nell'ultima settimana. In Impostazioni > Notifiche puoi attivare un avviso quando l'ultimo backup è più vecchio di 7, 14 o 30 giorni (o se non ne hai mai fatto uno). L'avviso arriva una volta per scadenza e si ripete a ogni intervallo finché non esporti un nuovo backup; il tap apre direttamente questa schermata. È spento di default, come tutte le notifiche di Saldo.
 - Nella stessa schermata c'è anche **Cancella tutti i dati**, che riporta l'app a com'era il primo giorno. La conferma ricorda quando hai fatto l'ultimo backup, proprio perché è l'unico modo di tornare indietro.

@@ -778,7 +778,7 @@
     <string name="auto_backup_last_copy">Last copy: %1$s</string>
     <string name="auto_backup_no_copy">No copy yet</string>
     <string name="auto_backup_encrypted">Copies encrypted with your passphrase</string>
-    <string name="auto_backup_on_phone">The folder is on this phone: lose it and the copies go too. Have another app sync it, or export a backup elsewhere now and then.</string>
+    <string name="auto_backup_on_phone">The folder is on this phone: lose it and the copies go too. Turn on the phone\'s backup below, or have another app sync the folder.</string>
     <string name="auto_backup_copy_now">Copy now</string>
     <string name="auto_backup_change_folder">Change folder</string>
     <string name="auto_backup_turn_off">Turn off</string>
@@ -801,7 +801,7 @@
     <string name="notif_auto_backup_write_failed">For some days Saldo has not been able to write in the folder of the copies. Tap to check.</string>
     <string name="notif_auto_backup_passphrase_lost">The phone no longer has the passphrase of the copies. Tap to turn them on again.</string>
     <string name="system_backup_title">Include in the phone\'s backup</string>
-    <string name="system_backup_hint">When Android backs the phone up to your Google account it takes a copy of Saldo too, encrypted with the screen lock. You find it on the new phone.</string>
+    <string name="system_backup_hint">Android saves a copy of Saldo in your Google account, encrypted with the screen lock. You find it on a new phone.</string>
     <string name="system_backup_taken">Android took the copy: %1$s</string>
     <string name="system_backup_transferred">Copy passed to another phone: %1$s</string>
     <string name="system_backup_not_yet">Android has not taken the copy yet. It usually does at night, charging and on Wi-Fi, if backup is on in the phone\'s settings.</string>

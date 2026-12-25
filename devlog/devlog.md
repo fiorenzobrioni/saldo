@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-25 - Saldo nel backup di Android, per scelta (2.4.33)
+
+**Fatto:** Fase 66, ADR 68. Un interruttore spento di default fa entrare una copia di Saldo nel backup cifrato del telefono; su un telefono nuovo la copia viene proposta al primo avvio.
+
+**Decisioni:** Android prende un documento solo e non il database, così il ripristino è quello di sempre e lo stato del telefono vecchio non viaggia. Spegnendo, la copia si svuota invece di sparire, perché quella nel cloud venga sostituita. Una copia arrivata da un altro telefono non viene mai sovrascritta senza una risposta.
+
+**Problemi:** nella prova sull'emulatore Android rifiutava il backup di un'app installata e mai aperta, e poi il servizio non era ancora partito: lo script apre l'app, aspetta il servizio e fallisce se il backup non avviene, altrimenti "non è uscito niente" sarebbe stato vero per il motivo sbagliato. `lint` insieme al resto si ferma a volte per un errore interno dell'analizzatore sui test strumentati; rilanciato passa.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1411 test di cui 5 saltati. `tools/check_system_backup.sh` su un emulatore API 34 col trasporto locale di Android: senza cifratura non parte niente; con la cifratura, dopo disinstallazione e reinstallazione, torna la copia identica e nient'altro; il primo avvio la propone; spenta, la copia vuota sostituisce quella presa. Non provato con un account Google né su un telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi da 61 a 63 e della 66, poi la Fase 64.
+
+---
+
 ## 2026-12-25 - Backup automatico in una cartella (2.4.32)
 
 **Fatto:** Fase 63. Copia giornaliera nella cartella scelta dall'utente, facoltativamente cifrata, con avvisi quando si ferma e una proposta sola in Dashboard.

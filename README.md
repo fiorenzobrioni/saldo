@@ -75,7 +75,7 @@ Italian). The phone's status bar is not in the pictures. The command that redraw
 - ✨ **Saldo Wrapped**: the story of the month just closed, shareable as an image.
 - 🌍 **Multi-currency**: every transaction in its own currency, converted with the ECB reference rates.
 - 🏠 **Widgets and Quick Settings**: three cards that change form with their size: the month against your usual, a budget with what is left, what you can still spend and the charges ahead; an expense recorded without opening the app, from a budget's card or the Quick Settings tile, even typed in one line ("12.50 pizza yesterday"); every card in seven colours or light or dark, flat or with a finish (Glow, Glass, Aurora).
-- 💾 **Backup**: automatic, to a folder of yours, or to a file whenever you want; optionally encrypted with a passphrase.
+- 💾 **Backup**: automatic, to a folder of yours, or to a file whenever you want, optionally encrypted with a passphrase; and, if you turn it on, inside Android's own encrypted backup, to find everything on a new phone.
 - 📥 **CSV**: export of the filtered transactions, import of a bank statement with column mapping, likely duplicates pointed out and categories suggested from your own past ones.
 - 🔒 **App lock**: PIN, fingerprint or face, content hidden in recent apps.
 - 🔔 **Notifications**: recurring transactions, budgets, card statements, due dates, silent between 22:00 and 7:00.

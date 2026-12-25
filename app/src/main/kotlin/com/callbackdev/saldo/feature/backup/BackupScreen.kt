@@ -216,6 +216,7 @@ fun BackupScreen(
             Spacer(Modifier.height(SaldoDimens.cardSpacing))
             AutoBackupCard(
                 uiState = autoBackup,
+                isInSystemBackup = systemBackup.isOn,
                 actions = AutoBackupActions(
                     onTurnOn = autoBackupViewModel::onTurnOnRequested,
                     onChangeFolder = autoBackupViewModel::onChangeFolderRequested,
