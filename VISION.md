@@ -58,7 +58,7 @@ L'app è un **Expense Tracker evoluto**, non un sistema bancario.
 - **Offline-first**: ogni funzione core funziona senza rete
 - **Privacy-first**: nessun dato lascia il dispositivo senza azione esplicita dell'utente
 - **Zero backend obbligatorio**: nessun server proprietario
-- **Nessun account obbligatorio**: l'account Google serve solo per backup/export opzionali
+- **Nessun account obbligatorio**: nessuna funzione prevista ne chiede uno
 - **Zero frizione**: registrare una spesa deve richiedere 2-3 tap
 
 ---
@@ -241,6 +241,8 @@ Spese mese:    -1.230,00 €
 Entrate mese:  +2.000,00 €
 Saldo mese:      +770,00 €
 ```
+
+Spese ed entrate sono quelle delle Statistiche: prestiti a persone e movimenti esclusi restano fuori, un rimborso riduce le spese (ADR 66 in PLANNING.md).
 
 Con mini-indicatore di confronto rispetto allo stesso giorno del mese precedente ("a questo punto del mese scorso avevi speso 1.410 €").
 
@@ -447,40 +449,25 @@ Supporto completo dal MVP a livello di **dato**: ogni movimento conserva importo
 
 # Backup e sincronizzazione
 
-Il backup della v1.0 è quello **manuale su file**, descritto più sotto: non richiede account e non richiede rete. Il backup su Google Drive resta la strategia automatica desiderata, ma è stato rimandato a una fase da valutare a fine roadmap (ADR 17 in PLANNING.md), fuori dal percorso di rilascio della v1.0.
+Il backup della v1.0 è quello **manuale su file**, descritto più sotto: non richiede account e non richiede rete. La copia automatica usa lo stesso file e la stessa strada.
 
-## Backup automatico su Google Drive (App Data Folder) - rimandato
+## Backup automatico in una cartella (deciso, non ancora implementato)
 
-Backup automatico su **Google Drive → App Data Folder** (spazio nascosto e privato dell'app):
+L'utente sceglie una volta una cartella e l'app ci scrive da sola una copia quando i dati cambiano (Fase 63 e ADR 17 in PLANNING.md):
 
-```text
-Drive
-└── App Data
-    ├── saldo-backup-2026-07-03.json   (ultimo)
-    └── saldo-backup-2026-06-26.json   (precedente, rotazione)
-```
+- stesso file del backup manuale, con rotazione delle ultime copie
+- nessun account e nessuna rete da parte dell'app: se la cartella è di un servizio che sincronizza (Drive, Syncthing, un NAS), la copia fuori dal telefono la fa quel servizio
+- cifratura facoltativa: la passphrase scelta all'attivazione resta sul telefono, protetta dal Keystore di Android, e serve solo a scrivere le copie (ADR 44)
+- modello **single-device con ripristino**, non sincronizzazione fra dispositivi
+- se la copia non riesce l'app lo dice
 
-Caratteristiche:
-
-- invisibile all'utente nel suo Drive, privato dell'app
-- backup automatico periodico via WorkManager (solo Wi-Fi, configurabile)
-- restore guidato al primo avvio su nuovo device
-- rotazione: mantieni gli ultimi N backup (default 5)
-- nessun backend proprietario
-
-Note tecniche importanti:
-
-- la vecchia Drive Android API è deprecata: si usa la **Google Drive REST API** con **Credential Manager / Google Sign-In** e scope `drive.appdata`
-- richiede un account Google, **ma resta 100% opzionale**: l'app è pienamente funzionante senza (coerente con "nessun account obbligatorio")
-- formato: **export JSON versionato** (decisione già presa, ADR 5 in PLANNING.md) - più robusto di uno snapshot del file `.db` tra versioni diverse dello schema Room; il restore è un import
-- modello **single-device con restore**, non sync multi-device in tempo reale (fuori scope: eviterebbe di dover risolvere conflitti)
-- **cifratura del backup** con passphrase utente: consegnata con la v2.0, e vale per il file esportato di qualunque destinazione (il contenitore cifrato avvolge lo stesso JSON, ADR 44)
+Sostituisce il backup su Google Drive (App Data Folder) previsto in origine, che avrebbe chiesto un account Google.
 
 ## Backup manuale su file (v1.0)
 
-L'utente può esportare in qualsiasi momento un **backup completo su file**, senza alcun account. È il backup della v1.0, e resta valido anche se un domani arriverà quello automatico su Drive:
+L'utente può esportare in qualsiasi momento un **backup completo su file**, senza alcun account:
 
-- **stesso formato JSON versionato** del backup Drive: un solo code path, e il restore funziona indistintamente da entrambe le fonti
+- **formato JSON versionato**, lo stesso della copia automatica: un solo code path di export e ripristino
 - salvataggio tramite **Storage Access Framework** (`ACTION_CREATE_DOCUMENT`): l'utente sceglie la destinazione dal picker di sistema (memoria locale, Drive, qualunque provider di documenti) e l'app **non richiede permessi di storage**
 - nome file con data: `saldo-backup-2026-07-05.json`
 - quando esistono **allegati** il backup diventa un archivio `saldo-backup-2026-07-05.zip` con dentro lo stesso JSON più i file: il formato JSON e il suo numero di versione non cambiano, e il ripristino accetta indistintamente l'archivio o il JSON nudo. Chi non usa allegati continua a esportare un file di testo leggibile
@@ -508,7 +495,6 @@ L'export rispetta i filtri attivi ("esporta questa vista").
 # Import
 
 - restore da file di backup manuale (`.json`) con anteprima del contenuto e conferma esplicita
-- restore da backup Google Drive (insieme al backup automatico, rimandato)
 - **import CSV** (v1.0) con riconoscimento automatico di separatore, decimali e colonne, anteprima e rilevazione dei duplicati (fondamentale per chi migra da altre app: Money Manager, Wallet, fogli Excel personali)
 
 ---
@@ -566,7 +552,7 @@ UI (Compose + Navigation 3)
         ↓
    Repository (interfacce nel dominio, implementazioni nel data layer)
         ↓
- Room DB  -  DataStore  -  Backup/Export layer (Drive, CSV, Sheets)
+ Room DB  -  DataStore  -  Backup/Export layer (JSON, CSV)
 ```
 
 Linee guida:
@@ -587,7 +573,6 @@ Linee guida:
 - WorkManager
 - **Vico** (grafici Compose-native)
 - kotlinx-serialization (export/backup JSON)
-- Google Drive REST API + Credential Manager (solo feature backup)
 - Test: JUnit5 per gli unit test JVM, JUnit4 per test strumentati e Compose UI Test (requisito delle rule Compose), Turbine (Flow), MockK, Room in-memory
 
 Nota sulle immagini: le icone dell'app sono e restano risorse vettoriali locali, renderizzate nativamente da Compose, mai caricate da una libreria. Gli allegati fotografici ai movimenti si acquisiscono con il photo picker e la fotocamera di sistema e si decodificano con le API della piattaforma (`ImageDecoder`, decodifica con sample size per le miniature): per qualche foto locale per movimento non serve una libreria di image loading, e la scelta resta confinata in un componente condiviso, così un domani è rivedibile in un punto solo. Come ogni altra dipendenza, l'eventuale aggiunta passa da una decisione esplicita, non da una comodità.
@@ -636,7 +621,7 @@ Rimasto fuori rispetto al piano iniziale dell'MVP: il backup su Google Drive, sp
 - Cifratura backup (opzionale, con passphrase) e backup che include anche le impostazioni
 - Miglioramenti UX dal feedback della v1.0
 - Spostata alla roadmap v3.0 il 31 luglio 2026, per decisione esplicita alla preparazione del rilascio: la **ricerca con suggerimenti** (chip di categorie, tag e descrizioni frequenti sotto il campo di ricerca del registro), che non era stata implementata e non blocca nulla di quanto consegnato
-- Da valutare, fuori dal piano: allegati fotografici ai movimenti, rimborsi collegati alla spesa originale, commissioni sui trasferimenti, analisi avanzate, export PDF/Excel/Google Sheets, pagamento parziale dell'estratto carta, arrotondamento degli spiccioli, riepilogo settimanale, backup automatico su Google Drive
+- Da valutare, fuori dal piano: allegati fotografici ai movimenti, rimborsi collegati alla spesa originale, commissioni sui trasferimenti, analisi avanzate, export PDF/Excel/Google Sheets, pagamento parziale dell'estratto carta, arrotondamento degli spiccioli, riepilogo settimanale
 
 ## v3.0 (roadmap attiva)
 
@@ -644,6 +629,8 @@ Rimasto fuori rispetto al piano iniziale dell'MVP: il backup su Google Drive, sp
 - Acquisti a rate e regole ricorrenti con numero di ripetizioni ("rata 3 di 12")
 - Spesa divisa su più categorie
 - Ricerca con suggerimenti (chip di categorie, tag e descrizioni frequenti sotto il campo di ricerca)
+- Backup automatico in una cartella scelta dall'utente
+- Rate dei prestiti dichiarate nelle Statistiche
 - Baseline profile e giro di QA su più dispositivi, rinviati dalla v2.0 e da chiudere prima del rilascio
 
 ---

@@ -49,6 +49,9 @@ class WidgetDataLoaderTest {
         SpendDayTotal(eur, LocalDate.of(2026, 7, 2), BigDecimal("-400.00")),
         SpendDayTotal(usd, LocalDate.of(2026, 7, 14), BigDecimal("-80.00")),
     )
+
+    /** Spent on an account left out of the budget. */
+    private val outOfBudget = SpendDayTotal(eur, LocalDate.of(2026, 7, 14), BigDecimal("-5.00"))
     private val rates = RateTable.of(listOf(ExchangeRate("USD", LocalDate.of(2026, 7, 1), BigDecimal("2"))))
 
     private fun loader(budgetCurrency: Currency): WidgetDataLoader {
@@ -77,6 +80,8 @@ class WidgetDataLoaderTest {
         every { accounts.observeAccountsWithBalance() } returns
             flowOf(listOf(AccountWithBalance(checking, BigDecimal.ZERO)))
         every { transactions.observeSpendByCurrencyDay(any(), any()) } returns flowOf(spend)
+        // The month counts what the statistics do, an account out of the budget included (ADR 66).
+        every { transactions.observeStatsSpendByCurrencyDay(any(), any()) } returns flowOf(spend + outOfBudget)
         every { transactions.observePendingTransactions() } returns flowOf(emptyList())
         every { transactions.observeTransactionsFrom(any()) } returns flowOf(emptyList())
         every { rules.observeRulesInForce() } returns flowOf(emptyList())
@@ -105,7 +110,7 @@ class WidgetDataLoaderTest {
         assertEquals(LocalDate.of(2026, 7, 13), data.overall?.period?.start)
         assertEquals(0, BigDecimal("40").compareTo(data.overall?.spent))
         assertEquals(0, BigDecimal("60").compareTo(data.safe?.remaining))
-        assertEquals(0, BigDecimal("440").compareTo(data.month.spent.amount))
+        assertEquals(0, BigDecimal("445").compareTo(data.month.spent.amount))
         assertTrue(data.month.spent.estimated)
     }
 
@@ -115,7 +120,7 @@ class WidgetDataLoaderTest {
 
         assertEquals(15, days.size)
         assertEquals(0, BigDecimal("400").compareTo(days[1]))
-        assertEquals(0, BigDecimal("40").compareTo(days[13]))
+        assertEquals(0, BigDecimal("45").compareTo(days[13]))
         assertEquals(0, BigDecimal.ZERO.compareTo(days[14]))
     }
 
@@ -123,11 +128,11 @@ class WidgetDataLoaderTest {
     fun `an overall budget in another currency keeps its own, and is not safe to spend in the card's`() = runTest {
         val data = loader(budgetCurrency = usd).load()
 
-        // 80.00 $ this week, never the month's 440 with a $ sign.
+        // 80.00 $ this week, never the month's 445 with a $ sign.
         assertEquals(usd, data.overall?.currency)
         assertEquals(0, BigDecimal("80").compareTo(data.overall?.spent))
         assertNull(data.safe)
         assertEquals(eur, data.currency)
-        assertEquals(0, BigDecimal("440").compareTo(data.month.spent.amount))
+        assertEquals(0, BigDecimal("445").compareTo(data.month.spent.amount))
     }
 }

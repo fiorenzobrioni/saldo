@@ -1481,12 +1481,12 @@
 
     <string name="guide_dashboard_title">Dashboard</string>
     <string name="guide_dashboard_p1">The Dashboard answers in five seconds: how much you have in all, what went out and came in today and this month, what is about to arrive. Its cards are chosen in Settings.</string>
-    <string name="guide_dashboard_two_readings_title">Two readings of the same month</string>
-    <string name="guide_dashboard_two_readings_body">The Today and Month cards say how much money really went out and came in, and the Monthly comparison counts the spending the same way. The Statistics and the budgets say how much you consumed: they leave out loans and excluded movements, and a refund lowers the spending instead of being an income. When the two figures differ it is not a mistake: they answer two different questions.</string>
+    <string name="guide_dashboard_one_figure_title">One figure for what you spend</string>
+    <string name="guide_dashboard_one_figure_body">The Today and Month cards, the Monthly comparison, the Statistics and the widgets count the same way: money lent and excluded movements stay out, and a refund lowers the spending instead of being an income. Budgets count the same spending, minus the accounts you leave out of them. In Transactions the totals add up the rows you see, loans included.</string>
     <string name="guide_dashboard_spendable_title">Safe to spend today</string>
     <string name="guide_dashboard_spendable_body">With an overall budget, it is what is left of its period once the spending, the movements to confirm, those already dated ahead and the coming recurrences are taken out. The arithmetic opens under the figure, line by line.</string>
     <string name="guide_dashboard_forecast_title">The end of the month</string>
-    <string name="guide_dashboard_forecast_body">The balance expected at the end of the month starts from today\'s and adds everything known on the day it arrives. It is an estimate and says so: a recurrence with a variable amount has no figure to forecast and stays out.</string>
+    <string name="guide_dashboard_forecast_body">The balance expected at the end of the month starts from today\'s and adds everything known on the day it arrives, loan installments included, and what you usually spend in a day, taken from your last complete months. It is an estimate and says so: it appears after a week of recorded spending, and a recurrence with a variable amount stays out.</string>
 
     <string name="guide_stats_title">Statistics</string>
     <string name="guide_stats_p1">The Statistics show where the money goes: by category, month by month, income against expenses. They count expenses and income and nothing else: transfers and adjustments never enter.</string>

@@ -22,7 +22,6 @@ data class ForeignDashboardDayFlows(
     val month: PeriodTotals,
     /** Positive magnitude, like [DashboardTotals.monthToDateSpend]. */
     val monthToDateSpend: BigDecimal,
-    val monthToDateNonRecurringSpend: BigDecimal,
     val previousToDateSpend: BigDecimal,
 )
 

@@ -66,8 +66,7 @@ data class FilteredTransactionsUiState(
  * predicate mirrors the statistics queries (primary currency plus the foreign
  * movements a rate converts, ADR 40; excluded and pending skipped, spend-only
  * rows for an account drill-down) and the total is converted like theirs, so
- * the list and its total always agree with the tapped figure; the dashboard
- * drill-downs keep the cash view. Loading is windowed in SQL on the movements' own local
+ * the list and its total always agree with the tapped figure. Loading is windowed in SQL on the movements' own local
  * day, the same day the engine and the statistics go by (ADR 7).
  */
 @Suppress("LongParameterList") // The route plus the DI graph of the aggregates the list resolves.
@@ -141,8 +140,7 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         val compiled = TransactionFilterEngine.compile(filters, today, DayOfWeek.MONDAY)
         val filtered = transactions
             .filter { transaction ->
-                (!route.activeAccountsOnly || accountById[transaction.accountId]?.isArchived != true) &&
-                    matchesStatsScope(transaction, currency, rates) &&
+                matchesStatsScope(transaction, currency, rates) &&
                     compiled.matches(
                         transaction = transaction,
                         localDate = transaction.localDate,

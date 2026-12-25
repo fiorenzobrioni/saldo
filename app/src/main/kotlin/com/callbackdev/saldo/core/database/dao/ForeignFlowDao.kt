@@ -20,14 +20,14 @@ import kotlinx.coroutines.flow.Flow
  * movement's own date. Their own DAO rather than more rows in
  * [TransactionDao]: the family is cohesive and the twins stay untouched, so the
  * single-currency case never even runs these. The exception is the spend by
- * currency and day at the bottom, which has no twin: every budget reads it, with
- * conversion or without (ADR 59).
+ * currency and day at the bottom, which has no twin: the budgets, the month
+ * comparison and the widgets read it with conversion or without (ADR 59, 66).
  */
 @Dao
 interface ForeignFlowDao {
 
     /**
-     * Foreign twin of [TransactionDao.observeDashboardTotals]: the same seven window sums,
+     * Foreign twin of [TransactionDao.observeDashboardTotals]: the same six window sums,
      * broken down per (currency, local day). Bounded by the widest window
      * (the previous month's start through today: every month figure is month-to-date, a
      * future-dated movement waits for its day); a bucket outside a given
@@ -39,52 +39,44 @@ interface ForeignFlowDao {
         SELECT t.currency AS currency,
             (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 AS epochDay,
             SUM(
-                CASE WHEN t.type = 'EXPENSE'
+                CASE WHEN (t.type = 'EXPENSE' OR t.isRefund = 1)
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :todayStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS todaySpendMinor,
             SUM(
-                CASE WHEN t.type = 'INCOME'
+                CASE WHEN t.type = 'INCOME' AND t.isRefund = 0
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :todayStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS todayIncomeMinor,
             SUM(
-                CASE WHEN t.type = 'EXPENSE'
+                CASE WHEN (t.type = 'EXPENSE' OR t.isRefund = 1)
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthSpendMinor,
             SUM(
-                CASE WHEN t.type = 'INCOME'
+                CASE WHEN t.type = 'INCOME' AND t.isRefund = 0
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthIncomeMinor,
             SUM(
-                CASE WHEN t.type = 'EXPENSE'
+                CASE WHEN (t.type = 'EXPENSE' OR t.isRefund = 1)
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthToDateSpendMinor,
             SUM(
-                CASE WHEN t.type = 'EXPENSE' AND t.recurringRuleId IS NULL
-                    AND a.isIncludedInTotal = 1
-                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
-                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
-                THEN t.amountMinor ELSE 0 END
-            ) AS monthToDateNonRecurringSpendMinor,
-            SUM(
-                CASE WHEN t.type = 'EXPENSE'
+                CASE WHEN (t.type = 'EXPENSE' OR t.isRefund = 1)
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :previousStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :previousEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS previousToDateSpendMinor
         FROM transactions t
-        INNER JOIN accounts a ON a.id = t.accountId
         WHERE t.isPending = 0 AND t.currency <> :currency AND t.type IN ('EXPENSE', 'INCOME')
-            AND a.isArchived = 0
+            AND t.isExcludedFromStats = 0
             AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :previousStartEpochDay
             AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
         GROUP BY t.currency, epochDay
@@ -254,10 +246,38 @@ interface ForeignFlowDao {
     ): Flow<List<SpendCurrencyDayRow>>
 
     /**
-     * Cash spend per (currency, local day), every currency included: the days behind the
-     * dashboard's month-to-date spend, with the predicate of
-     * [TransactionDao.observeDashboardTotals] and of [observeForeignDashboardFlows]. Every
-     * confirmed expense of an account in use counts, and a refund does not lower it.
+     * Statistics spend per (currency, local day), every currency included: the
+     * days behind the dashboard's month-to-date spend and the "At a glance"
+     * card, with the predicate of [TransactionDao.observeMonthlyTotals] and
+     * [TransactionDao.observeDashboardTotals] (ADR 66). Unlike
+     * [observeSpendByCurrencyDay] it knows nothing of budgets: an account left
+     * out of them still spends.
+     */
+    @Query(
+        """
+        SELECT currency AS currency,
+            (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 AS epochDay,
+            SUM(amountMinor) AS totalMinor
+        FROM transactions
+        WHERE (type = 'EXPENSE' OR (type = 'INCOME' AND isRefund = 1))
+            AND isExcludedFromStats = 0
+            AND isPending = 0
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 >= :startEpochDay
+            AND (timestampEpochMilli / 1000 + zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
+        GROUP BY currency, epochDay
+        """,
+    )
+    fun observeStatsSpendByCurrencyDay(
+        startEpochDay: Long,
+        endEpochDayExclusive: Long,
+    ): Flow<List<SpendCurrencyDayRow>>
+
+    /**
+     * The part of [observeStatsSpendByCurrencyDay] that no rule generated and
+     * that lowers the total balance: what the end-of-month estimate takes the
+     * daily pace from (ADR 30). Recurring charges are left out because the
+     * estimate counts them on their own dates, accounts out of the total
+     * because their spend never reaches it.
      */
     @Query(
         """
@@ -266,13 +286,17 @@ interface ForeignFlowDao {
             SUM(t.amountMinor) AS totalMinor
         FROM transactions t
         INNER JOIN accounts a ON a.id = t.accountId
-        WHERE t.type = 'EXPENSE' AND t.isPending = 0 AND a.isArchived = 0
+        WHERE (t.type = 'EXPENSE' OR (t.type = 'INCOME' AND t.isRefund = 1))
+            AND t.isExcludedFromStats = 0
+            AND t.isPending = 0
+            AND t.recurringRuleId IS NULL
+            AND a.isIncludedInTotal = 1 AND a.isArchived = 0
             AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :startEpochDay
             AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :endEpochDayExclusive
         GROUP BY t.currency, epochDay
         """,
     )
-    fun observeCashSpendByCurrencyDay(
+    fun observeOccasionalSpendByCurrencyDay(
         startEpochDay: Long,
         endEpochDayExclusive: Long,
     ): Flow<List<SpendCurrencyDayRow>>

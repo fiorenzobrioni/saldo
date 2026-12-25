@@ -51,7 +51,7 @@ class WidgetDataLoader @Inject constructor(
         val rates = if (conversion.active) conversion.rates else RateTable.EMPTY
         val balance = ConvertedAggregates.convertTotalBalance(accounts, currency, rates)
         val days = transactionRepository
-            .observeSpendByCurrencyDay(UsualSpendCalculator.firstDay(today), today.plusDays(1))
+            .observeStatsSpendByCurrencyDay(UsualSpendCalculator.firstDay(today), today.plusDays(1))
             .first()
         val safe = observeSafeToSpend(currency, conversion).first()
         return WidgetData(

@@ -392,7 +392,7 @@ private fun DashboardContent(
                         FilteredTransactionsRoute(
                             startEpochDay = uiState.date.toEpochDay(),
                             endEpochDayExclusive = uiState.date.plusDays(1).toEpochDay(),
-                            activeAccountsOnly = true,
+                            statsScope = true,
                         ),
                     )
                 },
@@ -404,7 +404,7 @@ private fun DashboardContent(
                         FilteredTransactionsRoute(
                             startEpochDay = firstOfMonth.toEpochDay(),
                             endEpochDayExclusive = uiState.date.plusDays(1).toEpochDay(),
-                            activeAccountsOnly = true,
+                            statsScope = true,
                         ),
                     )
                 },

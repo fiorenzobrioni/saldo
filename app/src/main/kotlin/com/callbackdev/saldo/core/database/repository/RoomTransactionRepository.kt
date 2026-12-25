@@ -418,9 +418,6 @@ class RoomTransactionRepository @Inject constructor(
                     monthToDateSpend = MoneyMapper
                         .toAmount(row.monthToDateSpendMinor ?: 0L, rowCurrency)
                         .negate(),
-                    monthToDateNonRecurringSpend = MoneyMapper
-                        .toAmount(row.monthToDateNonRecurringSpendMinor ?: 0L, rowCurrency)
-                        .negate(),
                     previousToDateSpend = MoneyMapper
                         .toAmount(row.previousToDateSpendMinor ?: 0L, rowCurrency)
                         .negate(),
@@ -511,11 +508,18 @@ class RoomTransactionRepository @Inject constructor(
         foreignFlowDao.observeSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
             .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
 
-    override fun observeCashSpendByCurrencyDay(
+    override fun observeStatsSpendByCurrencyDay(
         start: LocalDate,
         endExclusive: LocalDate,
     ): Flow<List<SpendDayTotal>> =
-        foreignFlowDao.observeCashSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
+        foreignFlowDao.observeStatsSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
+            .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
+
+    override fun observeOccasionalSpendByCurrencyDay(
+        start: LocalDate,
+        endExclusive: LocalDate,
+    ): Flow<List<SpendDayTotal>> =
+        foreignFlowDao.observeOccasionalSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
             .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
 
     override suspend fun getSpendByCurrencyDay(

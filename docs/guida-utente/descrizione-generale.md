@@ -60,13 +60,19 @@ Ogni movimento è di uno di questi quattro tipi. La differenza sta in come incid
 
 I trasferimenti e le rettifiche non sono spese né entrate: spostano o correggono denaro, quindi restano fuori dalle statistiche per non falsare i totali.
 
-## Due letture dello stesso mese: cassa e statistiche
+## Una cifra sola per quanto spendi
 
-Le schede **Oggi** e **Mese** della Dashboard rispondono a "quanto denaro è uscito ed entrato": sono cifre di cassa. Contano ogni spesa ed entrata confermata fino a oggi, anche quelle che hai escluso dalle statistiche o segnato come prestito a una persona, e un rimborso ricevuto vi compare come entrata.
+Le schede **Oggi** e **Mese** della Dashboard, il **Confronto mensile**, le **Statistiche**, il **Recap mensile** e i widget contano le spese allo stesso modo, quindi il mese è lo stesso numero ovunque:
 
-Le **Statistiche**, il **Recap mensile**, i **budget** e lo **Spendibile** rispondono invece a "quanto ho consumato": sono cifre statistiche. Lasciano fuori i movimenti esclusi e i prestiti (prestare non è spendere), e un rimborso riduce la spesa della sua categoria invece di essere un'entrata.
+- restano fuori i movimenti esclusi dalle statistiche e i prestiti a una persona (prestare non è spendere), con le loro restituzioni;
+- un **rimborso** riduce la spesa della sua categoria invece di essere un'entrata;
+- contano anche le spese di un conto che poi hai archiviato: archiviarlo non riscrive il mese.
 
-Per questo, in un mese con un rimborso o con un prestito, la scheda Mese e il mese nelle Statistiche mostrano due cifre diverse: non è un errore, sono due domande diverse. In entrambe le letture un movimento con data futura entra solo nel giorno in cui cade.
+I **budget** e lo **Spendibile** contano le stesse spese, meno quelle dei conti che hai lasciato fuori dal budget.
+
+I totali della schermata **Movimenti** e quelli del dettaglio di un conto rispondono invece a un'altra domanda, "quanto fanno queste righe": sommano ciò che la lista mostra, prestiti compresi, perché quel denaro ha davvero lasciato il conto o ci è rientrato.
+
+Un movimento con data futura entra nelle cifre del mese solo nel giorno in cui cade.
 
 La card **Confronto mensile** usa le spese della scheda Mese: dice quanto hai speso in più o in meno rispetto allo stesso giorno del mese scorso, e disegna le spese dei due mesi giorno per giorno.
 

@@ -159,7 +159,7 @@ private fun GuideContent(modifier: Modifier) {
 
         Chapter(Icons.Outlined.SpaceDashboard, R.string.guide_dashboard_title) {
             Paragraph(R.string.guide_dashboard_p1)
-            Feature(R.string.guide_dashboard_two_readings_title, R.string.guide_dashboard_two_readings_body)
+            Feature(R.string.guide_dashboard_one_figure_title, R.string.guide_dashboard_one_figure_body)
             Feature(R.string.guide_dashboard_spendable_title, R.string.guide_dashboard_spendable_body)
             Feature(R.string.guide_dashboard_forecast_title, R.string.guide_dashboard_forecast_body)
         }

@@ -59,6 +59,8 @@ Nel dettaglio:
 - **entra** nel saldo del conto, perché è un movimento registrato. Quando il saldo totale corre avanti rispetto a ciò che hai davvero disponibile oggi, la card del saldo mostra anche la riga **"ad oggi"** con la cifra reale;
 - **compare** nella coda tratteggiata della sparkline, nel giorno in cui cadrà.
 
-La stima di fine mese parte proprio dal saldo "ad oggi", cioè dal punto in cui finisce la linea continua, e applica ogni cosa nota nel giorno in cui arriva: le ricorrenze a importo fisso, i movimenti futuri confermati e le occorrenze da confermare del mese. Così ogni voce viene contata una volta sola, e un movimento futuro generato da una regola non finisce contato due volte (una come movimento e una come occorrenza della regola).
+La stima di fine mese parte proprio dal saldo "ad oggi", cioè dal punto in cui finisce la linea continua, e applica ogni cosa nota nel giorno in cui arriva: le ricorrenze a importo fisso, compresi i trasferimenti verso un conto fuori dal saldo totale (la rata di un prestito), i movimenti futuri confermati e le occorrenze da confermare del mese. Così ogni voce viene contata una volta sola, e un movimento futuro generato da una regola non finisce contato due volte (una come movimento e una come occorrenza della regola).
+
+A questo si aggiunge quanto spendi di solito in un giorno, fuori dalle ricorrenze: è la media dei tuoi ultimi tre mesi completi, oppure dei giorni registrati finché un mese completo non c'è. Una spesa eccezionale di questo mese, quindi, abbassa il saldo ma non viene ripetuta ogni giorno fino a fine mese. La stima compare dopo una settimana di spese registrate.
 
 Come sempre, la coda tratteggiata è una **stima**: le regole a importo variabile non hanno una cifra prevedibile e restano fuori.

@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-25 - «Speso» è una cifra sola, la stima di fine mese corretta (2.4.30)
+
+**Fatto:** Fase 61, dalla review di regole e funzionalità chiesta dal committente. Dashboard, Confronto mensile e widget «A colpo d'occhio» contano le spese come le Statistiche. La stima di fine mese conta le rate dei prestiti e usa il ritmo dei mesi completi. ADR 66 nuovo, dieci ADR emendati, Fasi 63, 64 e 65 scritte e non iniziate.
+
+**Decisioni:** i totali di Movimenti e del dettaglio di un conto restano la somma delle righe mostrate: cercando «Marco» un totale a zero sopra i suoi prestiti sarebbe assurdo. Senza una settimana di spese registrate la stima non compare, invece di mostrare una cifra presa da due giorni. Il backup automatico va in una cartella scelta dall'utente e non su Google Drive.
+
+**Problemi:** il primo giro di `lint` si è fermato per un errore interno dell'analizzatore sui test strumentati; rilanciato da solo passa.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa. Screenshot della Dashboard rigenerati e guardati: il mese (1.704,65 €) ora coincide con lo speso del budget, prima erano 1.764,65 € per una cena prestata. Non provato su telefono; i test strumentati compilano ma non sono stati eseguiti.
+
+**Prossimo:** Fase 62, l'import CSV e i tag nelle Statistiche.
+
+---
+
 ## 2026-12-25 - Impostazioni riordinate e Guida a capitoli (2.4.29)
 
 **Fatto:** Fase 60, secondo passaggio. "Gestione" è il primo gruppo delle Impostazioni, gli interruttori delle schede della Dashboard hanno una pagina propria, "Sicurezza" e "Dati" sono un gruppo solo. La Guida nell'app si apre sui titoli dei capitoli.

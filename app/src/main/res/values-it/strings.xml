@@ -1505,12 +1505,12 @@
 
     <string name="guide_dashboard_title">Dashboard</string>
     <string name="guide_dashboard_p1">La Dashboard risponde in cinque secondi: quanto hai in tutto, cosa è uscito ed entrato oggi e nel mese, cosa sta per arrivare. Le schede si scelgono dalle Impostazioni.</string>
-    <string name="guide_dashboard_two_readings_title">Due letture dello stesso mese</string>
-    <string name="guide_dashboard_two_readings_body">Le schede Oggi e Mese dicono quanto denaro è uscito ed entrato davvero, e il Confronto mensile conta le spese allo stesso modo. Le Statistiche e i budget dicono quanto hai consumato: lasciano fuori i prestiti e i movimenti esclusi, e un rimborso riduce la spesa invece di essere un\'entrata. Quando le due cifre differiscono non è un errore: sono due domande diverse.</string>
+    <string name="guide_dashboard_one_figure_title">Una cifra sola per quanto spendi</string>
+    <string name="guide_dashboard_one_figure_body">Le schede Oggi e Mese, il Confronto mensile, le Statistiche e i widget contano allo stesso modo: i soldi prestati e i movimenti esclusi restano fuori, e un rimborso riduce la spesa invece di essere un\'entrata. I budget contano le stesse spese, meno i conti che lasci fuori. In Movimenti i totali sommano le righe che vedi, prestiti compresi.</string>
     <string name="guide_dashboard_spendable_title">Spendibile oggi</string>
     <string name="guide_dashboard_spendable_body">Con un budget complessivo, è quanto resta del suo periodo una volta tolti lo speso, i movimenti da confermare, quelli già datati più avanti e le ricorrenze in arrivo. Il calcolo si apre sotto la cifra, voce per voce.</string>
     <string name="guide_dashboard_forecast_title">La fine del mese</string>
-    <string name="guide_dashboard_forecast_body">Il saldo previsto a fine mese parte da quello di oggi e aggiunge ogni cosa nota nel giorno in cui arriva. È una stima e lo dice: una ricorrenza a importo variabile non ha una cifra da prevedere e resta fuori.</string>
+    <string name="guide_dashboard_forecast_body">Il saldo previsto a fine mese parte da quello di oggi e aggiunge ogni cosa nota nel giorno in cui arriva, rate dei prestiti comprese, e quanto spendi di solito in un giorno, preso dai tuoi ultimi mesi completi. È una stima e lo dice: compare dopo una settimana di spese registrate, e una ricorrenza a importo variabile resta fuori.</string>
 
     <string name="guide_stats_title">Statistiche</string>
     <string name="guide_stats_p1">Le Statistiche mostrano dove vanno i soldi: per categoria, mese per mese, entrate contro uscite. Contano spese ed entrate e niente altro: trasferimenti e rettifiche non ci entrano mai.</string>

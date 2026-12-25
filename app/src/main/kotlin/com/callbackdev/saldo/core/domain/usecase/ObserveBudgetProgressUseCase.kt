@@ -26,8 +26,8 @@ import javax.inject.Inject
 /**
  * Joins every budget with the statistics spend of its current period (refunds
  * netted, transfers/adjustments/excluded/pending never counted, like the
- * statistics screens; the dashboard's month card is a cash figure and can
- * legitimately differ). Pending recurring movements are money already
+ * statistics and the dashboard, minus the accounts left out of the budget,
+ * ADR 66). Pending recurring movements are money already
  * committed but not yet confirmed: they stay out of budget progress on
  * purpose and are accounted for by the safe-to-spend figure instead.
  *

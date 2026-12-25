@@ -94,4 +94,37 @@ class UsualSpendCalculatorTest {
     fun `the days it needs reach a month past the ones it averages`() {
         assertEquals(LocalDate.of(2026, 5, 1), UsualSpendCalculator.firstDay(today))
     }
+
+    // --- The pace of a day, which the end-of-month estimate subtracts (ADR 30) ---
+
+    private fun pace(vararg days: SpendDayTotal, on: LocalDate = today, rates: RateTable = RateTable.EMPTY) =
+        UsualSpendCalculator.dailyPace(eur, days.toList(), on, rates)
+
+    @Test
+    fun `the pace is that of the complete months, over their own days`() {
+        // July and August, 62 days: the fridge of September is not a habit.
+        val pace = pace(
+            spent("2026-07-02", "310.00"), spent("2026-08-15", "310.00"), spent("2026-09-03", "900.00"),
+        )
+        assertAmount("10.00", pace)
+    }
+
+    @Test
+    fun `before a complete month the pace is that of the days since the ledger began`() {
+        // From the 20th of August to the 24th of September: 36 days.
+        assertAmount("5.00", pace(spent("2026-08-20", "100.00"), spent("2026-09-10", "80.00")))
+    }
+
+    @Test
+    fun `less than a week recorded has no pace`() {
+        assertNull(pace())
+        assertNull(pace(spent("2026-09-19", "900.00")))
+        assertAmount("10.00", pace(spent("2026-09-18", "70.00")))
+    }
+
+    @Test
+    fun `refunds lower the pace, never below zero`() {
+        assertAmount("2.00", pace(spent("2026-08-01", "100.00"), spent("2026-08-09", "-38.00")))
+        assertAmount("0.00", pace(spent("2026-08-01", "10.00"), spent("2026-08-09", "-38.00")))
+    }
 }

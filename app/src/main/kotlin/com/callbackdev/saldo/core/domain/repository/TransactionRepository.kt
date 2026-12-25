@@ -209,8 +209,8 @@ interface TransactionRepository {
 
     /**
      * The dashboard's aggregate figures for [windows], restricted to [currency],
-     * computed by the database in a single query. Cash figures: movements
-     * flagged out of statistics still count (unlike [observeCategoryTotals]).
+     * computed by the database in a single query. The statistics' own figures:
+     * the month here and the month in Statistics are one number (ADR 66).
      */
     fun observeDashboardTotals(
         windows: DashboardWindows,
@@ -402,10 +402,17 @@ interface TransactionRepository {
     fun observeSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<SpendDayTotal>>
 
     /**
-     * Cash spend per (currency, local day), every currency included: the days that
-     * [observeDashboardTotals] adds up in its month-to-date spend, under the same rules.
+     * Statistics spend per (currency, local day), every currency included: the days that
+     * [observeDashboardTotals] adds up in its month-to-date spend, under the same rules. An
+     * account left out of the budget counts here, unlike in [observeSpendByCurrencyDay].
      */
-    fun observeCashSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<SpendDayTotal>>
+    fun observeStatsSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<SpendDayTotal>>
+
+    /**
+     * The part of [observeStatsSpendByCurrencyDay] no rule generated, on the accounts that make
+     * the total balance: what the end-of-month estimate takes the daily pace from (ADR 30).
+     */
+    fun observeOccasionalSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): Flow<List<SpendDayTotal>>
 
     /** One-shot variant of [observeSpendByCurrencyDay] for the budget threshold check. */
     suspend fun getSpendByCurrencyDay(start: LocalDate, endExclusive: LocalDate): List<SpendDayTotal>

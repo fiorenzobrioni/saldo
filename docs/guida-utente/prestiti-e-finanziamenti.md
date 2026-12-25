@@ -42,4 +42,4 @@ A residuo azzerato la scheda mostra lo stato **estinto** e suggerisce di **archi
 
 Chi preferisce vedere la rata **dentro** le statistiche di spesa può continuare a non tracciare il prestito come conto: registra la rata come spesa ricorrente nella categoria "Prestiti & Finanziamenti". In cambio rinuncia al residuo e alle rate mancanti. Le due modalità **non si mescolano** sullo stesso prestito: conto più categoria conterebbero due volte lo stesso denaro.
 
-Un prestito **ricevuto da una persona** (non da una banca), senza piano né rata fissa, non ha bisogno di un conto: se ne occuperà la gestione di crediti e debiti verso persone, prevista dalla roadmap.
+Un prestito **ricevuto da una persona** (non da una banca), senza piano né rata fissa, non ha bisogno di un conto: si traccia in [Crediti e debiti](crediti-e-debiti.md).
