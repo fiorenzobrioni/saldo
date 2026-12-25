@@ -55,6 +55,7 @@ class CheckBackupReminderUseCaseTest {
         alreadyNotifiedOn: LocalDate? = null,
         hasAccounts: Boolean = true,
         autoBackup: AutoBackupState = AutoBackupState(),
+        isTakenByAndroid: Boolean = false,
     ): CheckBackupReminderUseCase {
         notifiedOn.value = alreadyNotifiedOn
         every { userPreferences.backupReminderPreferences } returns
@@ -64,8 +65,9 @@ class CheckBackupReminderUseCaseTest {
         every { userPreferences.backupReminderNotifiedOn } returns notifiedOn
         coEvery { userPreferences.setBackupReminderNotifiedOn(any()) } coAnswers { notifiedOn.value = firstArg() }
         every { accountRepository.observeAccounts() } returns flowOf(if (hasAccounts) listOf(account) else emptyList())
+        val systemBackup = mockk<SystemBackupUseCase> { coEvery { isCovering() } returns isTakenByAndroid }
         val autoBackupStore = mockk<AutoBackupStore> { every { state } returns flowOf(autoBackup) }
-        return CheckBackupReminderUseCase(userPreferences, accountRepository, autoBackupStore, clock)
+        return CheckBackupReminderUseCase(userPreferences, accountRepository, autoBackupStore, systemBackup, clock)
     }
 
     @Test
@@ -89,6 +91,7 @@ class CheckBackupReminderUseCaseTest {
         )
         assertNull(useCase(autoBackup = copying(isOnPhone = false))())
         assertNotNull(useCase(autoBackup = copying(isOnPhone = true))())
+        assertNull(useCase(isTakenByAndroid = true)())
         val stuck = AutoBackupFailure(AutoBackupFailureReason.FOLDER_LOST, clock.instant())
         assertNotNull(useCase(autoBackup = copying(isOnPhone = false, failure = stuck))())
     }

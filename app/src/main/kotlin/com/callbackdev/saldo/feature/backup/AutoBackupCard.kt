@@ -158,8 +158,9 @@ private fun AutoBackupFailureReason.message(): Int = when (this) {
     AutoBackupFailureReason.PASSPHRASE_LOST -> R.string.auto_backup_error_passphrase_lost
 }
 
+/** One fact about a copy, with its sign. */
 @Composable
-private fun StatusLine(
+internal fun StatusLine(
     icon: ImageVector,
     tint: Color,
     text: String,

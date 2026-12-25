@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.callbackdev.saldo.core.domain.backup.BackupFolder
 import com.callbackdev.saldo.core.domain.backup.PassphraseVault
+import com.callbackdev.saldo.core.domain.backup.SystemBackupCopy
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -36,6 +37,9 @@ interface AutoBackupModule {
 
     @Binds
     fun bindPassphraseVault(vault: KeystorePassphraseVault): PassphraseVault
+
+    @Binds
+    fun bindSystemBackupCopy(copy: FileSystemBackupCopy): SystemBackupCopy
 
     companion object {
         @Provides

@@ -1,42 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Privacy-first: financial data never leaves the device through system
-    backups. Restore across devices is handled by the app's own explicit
-    backup/export feature (see PLANNING.md, Fase 8).
+    What Android's own backup may take (ADR 68): one file, the copy Saldo writes only while the
+    user keeps "Include in the phone's backup" on. An <include> makes everything else stay out:
+    the database, the preferences, the PIN. Without the switch the file does not exist, and there
+    is nothing to take.
+
+    To the cloud only when the backup is encrypted with the screen lock; the direct transfer to
+    another phone never passes through a server.
 -->
-<data-extraction-rules xmlns:tools="http://schemas.android.com/tools">
-    <cloud-backup>
-        <exclude
-            domain="root"
-            path="." />
-        <exclude
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include
             domain="file"
-            path="." />
-        <exclude
-            domain="database"
-            path="." />
-        <exclude
-            domain="sharedpref"
-            path="." />
-        <exclude
-            domain="external"
-            path="." />
+            path="system_backup/" />
     </cloud-backup>
     <device-transfer>
-        <exclude
-            domain="root"
-            path="." />
-        <exclude
+        <include
             domain="file"
-            path="." />
-        <exclude
-            domain="database"
-            path="." />
-        <exclude
-            domain="sharedpref"
-            path="." />
-        <exclude
-            domain="external"
-            path="." />
+            path="system_backup/" />
     </device-transfer>
 </data-extraction-rules>

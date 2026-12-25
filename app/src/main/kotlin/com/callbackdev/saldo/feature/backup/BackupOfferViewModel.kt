@@ -30,12 +30,12 @@ class BackupOfferViewModel @Inject constructor(
 
     val isOffered: StateFlow<Boolean> = combine(
         store.state,
-        store.isOfferDismissed,
+        combine(store.isOfferDismissed, store.isInSystemBackup) { dismissed, included -> dismissed || included },
         userPreferences.lastBackupAtEpochMilli,
         accountRepository.observeAccounts(),
-    ) { backup, isDismissed, lastBackup, accounts ->
+    ) { backup, isAnswered, lastBackup, accounts ->
         val since = accounts.minOfOrNull { it.createdAt }
-        !backup.isOn && !isDismissed && lastBackup == null &&
+        !backup.isOn && !isAnswered && lastBackup == null &&
             since != null && Duration.between(since, clock.instant()) >= Duration.ofDays(USE_DAYS)
     }.stateIn(
         scope = viewModelScope,

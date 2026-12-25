@@ -138,6 +138,9 @@ class BackupViewModel @Inject constructor(
     /** The container of a picked file, held while its passphrase is asked. */
     private var lockedEnvelope: EncryptedBackup? = null
 
+    /** What the source of the backup being restored wants done afterwards. */
+    private var afterRestore: suspend () -> Unit = {}
+
     /** The export passphrase, alive only across the destination picker. */
     private var exportPassphrase: CharArray? = null
 
@@ -249,11 +252,18 @@ class BackupViewModel @Inject constructor(
      * Validates the picked file: a plain backup goes straight to the
      * confirmation step, a container asks for its passphrase first.
      */
-    fun onRestoreFilePicked(uri: Uri) {
+    fun onRestoreFilePicked(uri: Uri) = onRestoreFrom(onRestored = {}) { readDocument(uri) }
+
+    /**
+     * The same steps for a backup that is not a picked file: the copy Android
+     * brought from another phone (ADR 68). [onRestored] runs once its data is in.
+     */
+    fun onRestoreFrom(onRestored: suspend () -> Unit, read: suspend () -> String) {
         if (!working.compareAndSet(expect = false, update = true)) return
+        afterRestore = onRestored
         viewModelScope.launch {
             val inspection = suspendRunCatching {
-                val content = readDocument(uri)
+                val content = read()
                 withContext(defaultDispatcher) { importBackup.inspect(content) }
             }
             working.value = false
@@ -303,7 +313,10 @@ class BackupViewModel @Inject constructor(
             // Catch up restored rules right away (a backup may be days old), so
             // subscriptions do not wait for the next app start; failures here do
             // not fail the restore (the regular catch-up will retry at launch).
-            result.onSuccess { suspendRunCatching { generateRecurringMovements() } }
+            result.onSuccess {
+                suspendRunCatching { generateRecurringMovements() }
+                suspendRunCatching { afterRestore() }
+            }
             working.value = false
             result
                 .onSuccess { _events.send(BackupEvent.RestoreCompleted(pending.summary)) }

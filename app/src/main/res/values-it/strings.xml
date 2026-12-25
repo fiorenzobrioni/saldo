@@ -796,7 +796,7 @@
     <!-- Backup e ripristino (Fase 8) -->
     <string name="backup_title">Backup</string>
     <string name="backup_hero_title">I tuoi dati restano tuoi</string>
-    <string name="backup_hero_body">Saldo funziona completamente offline. Il backup è un singolo file JSON salvato dove scegli tu: nessun account, nessun cloud.</string>
+    <string name="backup_hero_body">Saldo funziona offline e non ha un cloud suo. Ogni copia dei tuoi dati passa da qui, e nessuna parte senza una tua scelta.</string>
     <string name="auto_backup_title">Copia automatica</string>
     <string name="auto_backup_body">Ogni giorno in cui qualcosa cambia, Saldo salva da sola un backup nella cartella che scegli. Tiene le copie degli ultimi giorni e una per ciascuno degli ultimi mesi.</string>
     <string name="auto_backup_choose_folder">Scegli la cartella</string>
@@ -827,6 +827,17 @@
     <string name="notif_auto_backup_folder_lost">La cartella delle copie non c\'è più o Saldo non può più usarla. Tocca per sceglierne un\'altra.</string>
     <string name="notif_auto_backup_write_failed">Da qualche giorno Saldo non riesce a scrivere nella cartella delle copie. Tocca per controllare.</string>
     <string name="notif_auto_backup_passphrase_lost">Il telefono non ha più la passphrase delle copie. Tocca per attivarle di nuovo.</string>
+    <string name="system_backup_title">Includi nel backup del telefono</string>
+    <string name="system_backup_hint">Quando Android fa il backup del telefono nel tuo account Google, prende anche una copia di Saldo, cifrata con il blocco schermo. La ritrovi sul telefono nuovo.</string>
+    <string name="system_backup_taken">Android ha preso la copia: %1$s</string>
+    <string name="system_backup_transferred">Copia passata a un altro telefono: %1$s</string>
+    <string name="system_backup_not_yet">Android non ha ancora preso la copia. Di solito lo fa di notte, in carica e con il Wi-Fi, se il backup è attivo nelle impostazioni del telefono.</string>
+    <string name="system_backup_no_lock">Questo telefono non ha un blocco schermo. Senza, Android non può cifrare il backup, e Saldo non gli dà i tuoi dati.</string>
+    <string name="system_backup_waiting_title">Una copia dal tuo altro telefono</string>
+    <string name="system_backup_waiting_body">È arrivata con il backup di Android, con i dati del %1$s.</string>
+    <string name="system_backup_discard">Scarta</string>
+    <string name="system_backup_discard_title">Scartare questa copia?</string>
+    <string name="system_backup_discard_body">Potrebbe essere l\'unica che esiste. I dati di questo telefono non cambiano.</string>
     <string name="backup_export_title">Esporta backup</string>
     <string name="backup_export_body">Salva conti, movimenti, categorie, ricorrenze, tag e le tue impostazioni in un file.</string>
     <string name="backup_last_backup">Ultimo backup: %1$s</string>
@@ -1026,7 +1037,7 @@
     <!-- Informazioni, in fondo alle Impostazioni (ADR 56) -->
     <string name="about_privacy_title">Niente account, pubblicità o tracciamento</string>
     <string name="about_privacy_summary">I tuoi dati restano sul telefono.</string>
-    <string name="about_privacy_body">Dalla rete arrivano solo i tassi di cambio, e la richiesta non contiene niente di tuo. Backup ed export vanno dove scegli tu.</string>
+    <string name="about_privacy_body">Dalla rete arrivano solo i tassi di cambio, e la richiesta non contiene niente di tuo. Backup ed export vanno dove scegli tu. Nel backup di Android Saldo entra solo se lo decidi tu.</string>
     <string-array name="about_library_roles">
         <item>Linguaggio, coroutine e serializzazione JSON (JetBrains)</item>
         <item>Grafici</item>

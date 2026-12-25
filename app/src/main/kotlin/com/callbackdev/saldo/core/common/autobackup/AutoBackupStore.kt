@@ -42,6 +42,27 @@ class AutoBackupStore @Inject constructor(
         .map { preferences -> preferences[OFFER_DISMISSED] ?: false }
         .distinctUntilChanged()
 
+    /** Whether the user lets Android's own backup take a copy of Saldo (ADR 68). */
+    val isInSystemBackup: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[IN_SYSTEM_BACKUP] ?: false }
+        .distinctUntilChanged()
+
+    /** What the copy for Android's backup holds; null when it is to be written again. */
+    val systemBackupFingerprint: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[SYSTEM_BACKUP_FINGERPRINT] }
+        .distinctUntilChanged()
+
+    suspend fun setInSystemBackup(isIncluded: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[IN_SYSTEM_BACKUP] = isIncluded
+            preferences.remove(SYSTEM_BACKUP_FINGERPRINT)
+        }
+    }
+
+    suspend fun setSystemBackupFingerprint(fingerprint: String) {
+        dataStore.edit { preferences -> preferences[SYSTEM_BACKUP_FINGERPRINT] = fingerprint }
+    }
+
     suspend fun update(change: (AutoBackupState) -> AutoBackupState) {
         dataStore.edit { preferences ->
             preferences[STATE] = json.encodeToString(Stored.serializer(), change(decode(preferences[STATE])).toStored())
@@ -105,6 +126,8 @@ class AutoBackupStore @Inject constructor(
     private companion object {
         val STATE = stringPreferencesKey("state")
         val OFFER_DISMISSED = booleanPreferencesKey("offer_dismissed")
+        val IN_SYSTEM_BACKUP = booleanPreferencesKey("in_system_backup")
+        val SYSTEM_BACKUP_FINGERPRINT = stringPreferencesKey("system_backup_fingerprint")
         val json = Json { ignoreUnknownKeys = true }
     }
 }

@@ -12,6 +12,7 @@ import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.usecase.GenerateRecurringMovementsUseCase
 import com.callbackdev.saldo.core.domain.usecase.ImportBackupUseCase
+import com.callbackdev.saldo.core.domain.usecase.SystemBackupUseCase
 import com.callbackdev.saldo.testing.MainDispatcherExtension
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -55,12 +56,18 @@ class OnboardingViewModelTest {
         coEvery { this@mockk.invoke(any()) } returns emptyList()
     }
 
+    private val systemBackup = mockk<SystemBackupUseCase> {
+        coEvery { waitingCopy() } returns null
+        coEvery { turnOn(any()) } returns true
+    }
+
     private fun viewModel(): OnboardingViewModel = OnboardingViewModel(
         context = context,
         accountRepository = accountRepository,
         userPreferences = userPreferences,
         importBackup = importBackup,
         generateRecurringMovements = generateRecurringMovements,
+        systemBackup = systemBackup,
         clock = clock,
         ioDispatcher = UnconfinedTestDispatcher(),
         defaultDispatcher = UnconfinedTestDispatcher(),
@@ -75,6 +82,39 @@ class OnboardingViewModelTest {
         recurringRules = 3,
         tags = 4,
     )
+
+    @Test
+    fun `a copy from another phone is offered at once and goes on being kept`() = runTest {
+        val file = mockk<BackupFile>()
+        coEvery { systemBackup.waitingCopy() } returns "copy"
+        every { importBackup.inspect("copy") } returns ImportBackupUseCase.Inspection.Valid(file, summary)
+        coEvery { importBackup.restore(file) } returns Unit
+        val viewModel = viewModel()
+
+        assertEquals(summary, viewModel.uiState.value.pendingRestore)
+        assertEquals(OnboardingPage.WELCOME, viewModel.uiState.value.page)
+        viewModel.onRestoreConfirmed()
+
+        coVerify { importBackup.restore(file) }
+        coVerify { systemBackup.turnOn(any()) }
+        assertTrue(viewModel.uiState.value.isSetUp)
+    }
+
+    @Test
+    fun `a copy turned down or unreadable changes nothing`() = runTest {
+        coEvery { systemBackup.waitingCopy() } returns "copy"
+        every { importBackup.inspect("copy") } returns ImportBackupUseCase.Inspection.Valid(mockk(), summary)
+        viewModel().run {
+            onRestoreDismissed()
+            assertNull(uiState.value.pendingRestore)
+            assertEquals(OnboardingPage.WELCOME, uiState.value.page)
+        }
+        every { importBackup.inspect("copy") } returns
+            ImportBackupUseCase.Inspection.Invalid(ImportBackupUseCase.Error.CORRUPTED)
+        assertNull(viewModel().uiState.value.pendingRestore)
+        coVerify(exactly = 0) { systemBackup.turnOn(any()) }
+        coVerify(exactly = 0) { systemBackup.turnOff() }
+    }
 
     @Test
     fun `account name is prefilled and pages advance in order`() = runTest {

@@ -769,7 +769,7 @@
     <!-- Backup and restore (Phase 8) -->
     <string name="backup_title">Backup</string>
     <string name="backup_hero_title">Your data stays yours</string>
-    <string name="backup_hero_body">Saldo works entirely offline. A backup is a single JSON file saved where you choose: no account, no cloud.</string>
+    <string name="backup_hero_body">Saldo works offline and has no cloud of its own. Every copy of your data goes through here, and none leaves without your choice.</string>
     <string name="auto_backup_title">Automatic copy</string>
     <string name="auto_backup_body">On every day something changes, Saldo saves a backup by itself in the folder you choose. It keeps the copies of the last days and one for each of the last months.</string>
     <string name="auto_backup_choose_folder">Choose the folder</string>
@@ -800,6 +800,17 @@
     <string name="notif_auto_backup_folder_lost">The folder of the copies is gone, or Saldo can no longer use it. Tap to choose another.</string>
     <string name="notif_auto_backup_write_failed">For some days Saldo has not been able to write in the folder of the copies. Tap to check.</string>
     <string name="notif_auto_backup_passphrase_lost">The phone no longer has the passphrase of the copies. Tap to turn them on again.</string>
+    <string name="system_backup_title">Include in the phone\'s backup</string>
+    <string name="system_backup_hint">When Android backs the phone up to your Google account it takes a copy of Saldo too, encrypted with the screen lock. You find it on the new phone.</string>
+    <string name="system_backup_taken">Android took the copy: %1$s</string>
+    <string name="system_backup_transferred">Copy passed to another phone: %1$s</string>
+    <string name="system_backup_not_yet">Android has not taken the copy yet. It usually does at night, charging and on Wi-Fi, if backup is on in the phone\'s settings.</string>
+    <string name="system_backup_no_lock">This phone has no screen lock. Without one Android cannot encrypt the backup, and Saldo does not give it your data.</string>
+    <string name="system_backup_waiting_title">A copy from your other phone</string>
+    <string name="system_backup_waiting_body">It came with Android\'s backup, with the data of %1$s.</string>
+    <string name="system_backup_discard">Discard</string>
+    <string name="system_backup_discard_title">Discard this copy?</string>
+    <string name="system_backup_discard_body">It may be the only one there is. The data on this phone does not change.</string>
     <string name="backup_export_title">Export backup</string>
     <string name="backup_export_body">Saves accounts, transactions, categories, recurring rules, tags and your settings to a file.</string>
     <string name="backup_last_backup">Last backup: %1$s</string>
@@ -1000,7 +1011,7 @@
     <string name="about_copyright" translatable="false">© 2026 Fiorenzo Brioni · Callback Dev</string>
     <string name="about_privacy_title">No account, ads or tracking</string>
     <string name="about_privacy_summary">Your data stays on the phone.</string>
-    <string name="about_privacy_body">Only the exchange rates come from the network, and the request carries nothing of yours. Backups and exports go where you choose.</string>
+    <string name="about_privacy_body">Only the exchange rates come from the network, and the request carries nothing of yours. Backups and exports go where you choose. Saldo is part of Android\'s backup only if you say so.</string>
     <!-- The two arrays below are parallel: names[i] is described by roles[i].
          Only non-Google libraries are itemized; Google's stack is credited as
          a whole by about_libraries_footer. -->

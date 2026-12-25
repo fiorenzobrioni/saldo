@@ -61,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.date.withLocaleDateCasing
@@ -101,9 +102,11 @@ fun BackupScreen(
     modifier: Modifier = Modifier,
     viewModel: BackupViewModel = hiltViewModel(),
     autoBackupViewModel: AutoBackupViewModel = hiltViewModel(),
+    systemBackupViewModel: SystemBackupViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val autoBackup by autoBackupViewModel.uiState.collectAsStateWithLifecycle()
+    val systemBackup by systemBackupViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
 
@@ -172,6 +175,15 @@ fun BackupScreen(
     }
 
     AutoBackupEvents(autoBackupViewModel, snackbarHostState)
+    LifecycleResumeEffect(systemBackupViewModel) {
+        systemBackupViewModel.refresh()
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(systemBackupViewModel, resources) {
+        systemBackupViewModel.writeFailed.collect {
+            snackbarHostState.showSnackbar(resources.getString(R.string.auto_backup_snackbar_failed))
+        }
+    }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
@@ -210,6 +222,19 @@ fun BackupScreen(
                     onCopyNow = autoBackupViewModel::onCopyNow,
                     onTurnOff = autoBackupViewModel::onTurnOff,
                 ),
+            )
+            Spacer(Modifier.height(SaldoDimens.cardSpacing))
+            SystemBackupCard(
+                uiState = systemBackup,
+                enabled = !uiState.isWorking,
+                onIncludedChange = systemBackupViewModel::onIncludedChange,
+                onRestoreWaiting = {
+                    viewModel.onRestoreFrom(
+                        onRestored = systemBackupViewModel::onWaitingCopyRestored,
+                        read = systemBackupViewModel::readWaitingCopy,
+                    )
+                },
+                onDiscardWaiting = systemBackupViewModel::onWaitingCopyDiscarded,
             )
             Spacer(Modifier.height(SaldoDimens.cardSpacing))
             ExportCard(

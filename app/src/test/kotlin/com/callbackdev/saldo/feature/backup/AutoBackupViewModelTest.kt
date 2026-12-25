@@ -90,6 +90,7 @@ class AutoBackupViewModelTest {
             createdAt: String = "2026-12-18T09:00:00Z",
             lastBackup: Long? = null,
             isDismissed: Boolean = false,
+            isInSystemBackup: Boolean = false,
             state: AutoBackupState = AutoBackupState(),
         ): Boolean {
             val account = mockk<Account> { every { this@mockk.createdAt } returns Instant.parse(createdAt) }
@@ -97,6 +98,7 @@ class AutoBackupViewModelTest {
                 store = mockk<AutoBackupStore> {
                     every { this@mockk.state } returns flowOf(state)
                     every { isOfferDismissed } returns flowOf(isDismissed)
+                    every { this@mockk.isInSystemBackup } returns flowOf(isInSystemBackup)
                 },
                 userPreferences = mockk<UserPreferencesRepository> {
                     every { lastBackupAtEpochMilli } returns flowOf(lastBackup)
@@ -112,6 +114,7 @@ class AutoBackupViewModelTest {
         assertEquals(false, isOffered(createdAt = "2026-12-19T09:00:00Z"))
         assertEquals(false, isOffered(lastBackup = 1L))
         assertEquals(false, isOffered(isDismissed = true))
+        assertEquals(false, isOffered(isInSystemBackup = true))
         assertEquals(false, isOffered(state = AutoBackupState(BackupFolderRef("tree", "Copies", true))))
     }
 }

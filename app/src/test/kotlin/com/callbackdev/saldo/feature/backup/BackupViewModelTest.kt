@@ -7,8 +7,10 @@ import android.provider.DocumentsContract
 import androidx.lifecycle.ViewModelStore
 import app.cash.turbine.test
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
+import com.callbackdev.saldo.core.domain.backup.BackupFile
 import com.callbackdev.saldo.core.domain.backup.BackupSummary
 import com.callbackdev.saldo.core.domain.usecase.ExportBackupUseCase
+import com.callbackdev.saldo.core.domain.usecase.ImportBackupUseCase
 import com.callbackdev.saldo.testing.MainDispatcherExtension
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -71,12 +73,14 @@ class BackupViewModelTest {
         }
     }
 
+    private val importBackup = mockk<ImportBackupUseCase>(relaxUnitFun = true)
+
     private fun viewModel() = BackupViewModel(
         context = mockk<Context> { every { contentResolver } returns resolver },
         exportBackup = exportBackup,
-        importBackup = mockk(),
+        importBackup = importBackup,
         eraseAllData = mockk(),
-        generateRecurringMovements = mockk(),
+        generateRecurringMovements = mockk { coEvery { this@mockk.invoke(any()) } returns emptyList() },
         userPreferences = preferences,
         clock = clock,
         ioDispatcher = UnconfinedTestDispatcher(),
@@ -176,5 +180,26 @@ class BackupViewModelTest {
             assertEquals(BackupEvent.ExportCompleted(summary), awaitItem())
         }
         assertEquals("plain", written.toString())
+    }
+
+    /** The copy of another phone is answered only once its data is in: before that it may be the only one. */
+    @Test
+    fun `what follows a restore waits for the confirmation, and belongs to its source`() = runTest {
+        val file = mockk<BackupFile>()
+        every { importBackup.inspect(any()) } returns ImportBackupUseCase.Inspection.Valid(file, summary)
+        var adopted = 0
+        val viewModel = viewModel()
+        viewModel.events.test {
+            viewModel.onRestoreFrom(onRestored = { adopted++ }) { "from the phone's backup" }
+            assertEquals(0, adopted)
+            viewModel.onRestoreConfirmed()
+            assertEquals(BackupEvent.RestoreCompleted(summary), awaitItem())
+            assertEquals(1, adopted)
+            // A file picked afterwards says nothing about that copy.
+            viewModel.onRestoreFilePicked(uri)
+            viewModel.onRestoreConfirmed()
+            assertEquals(BackupEvent.RestoreCompleted(summary), awaitItem())
+        }
+        assertEquals(1, adopted)
     }
 }

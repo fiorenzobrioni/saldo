@@ -19,6 +19,13 @@ on:
         type: string
         required: false
         default: ""
+      suite:
+        description: "androidTest, or the phone's own backup tried for real (tools/check_system_backup.sh)"
+        type: choice
+        default: "androidTest"
+        options:
+          - "androidTest"
+          - "system-backup"
 
 concurrency:
   group: instrumented-${{ github.ref }}
@@ -29,7 +36,7 @@ permissions:
 
 jobs:
   connected:
-    name: androidTest on API ${{ inputs.api-level }}
+    name: ${{ inputs.suite }} on API ${{ inputs.api-level }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -83,6 +90,7 @@ jobs:
       # x86_64 only, which is one reason this job runs on Linux and not on the
       # arm64 macOS runners.
       - name: Run instrumented tests
+        if: inputs.suite != 'system-backup'
         uses: reactivecircus/android-emulator-runner@v2
         env:
           EXTRA_ARGS: ${{ steps.args.outputs.extra }}
@@ -93,8 +101,24 @@ jobs:
           disable-animations: true
           script: ./gradlew :app:connectedDebugAndroidTest $EXTRA_ARGS
 
+      # Built before the emulator starts, so it does not idle through the build. The full image and
+      # not the test-only one: that has the system's backup stripped down.
+      - name: Build the debug APK
+        if: inputs.suite == 'system-backup'
+        run: ./gradlew :app:assembleDebug
+
+      - name: Try the phone's own backup
+        if: inputs.suite == 'system-backup'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api-level }}
+          target: default
+          arch: x86_64
+          disable-animations: true
+          script: tools/check_system_backup.sh app/build/outputs/apk/debug/app-debug.apk
+
       - name: Upload test reports
-        if: always()
+        if: always() && inputs.suite != 'system-backup'
         uses: actions/upload-artifact@v7
         with:
           name: androidtest-reports-api${{ inputs.api-level }}

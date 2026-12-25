@@ -15,6 +15,7 @@ import com.callbackdev.saldo.core.domain.usecase.GenerateRecurringMovementsUseCa
 import com.callbackdev.saldo.core.domain.usecase.ProcessDueCreditCardStatementsUseCase
 import com.callbackdev.saldo.core.domain.usecase.RunAutoBackupUseCase
 import com.callbackdev.saldo.core.domain.usecase.SelectStatementsToAnnounceUseCase
+import com.callbackdev.saldo.core.domain.usecase.SystemBackupUseCase
 import com.callbackdev.saldo.creditcard.CreditCardNotifier
 import com.callbackdev.saldo.feature.widget.WidgetUpdater
 import dagger.assisted.Assisted
@@ -43,6 +44,7 @@ class RecurringGenerationWorker @AssistedInject constructor(
     private val selectStatementsToAnnounce: SelectStatementsToAnnounceUseCase,
     private val creditCardNotifier: CreditCardNotifier,
     private val runAutoBackup: RunAutoBackupUseCase,
+    private val systemBackup: SystemBackupUseCase,
     private val checkBackupReminder: CheckBackupReminderUseCase,
     private val backupReminderNotifier: BackupReminderNotifier,
     private val widgetUpdater: WidgetUpdater,
@@ -70,6 +72,8 @@ class RecurringGenerationWorker @AssistedInject constructor(
         // After the ledger work, so today's charges are in the copy (Fase 63).
         // It answers for its own failures and never makes the run repeat.
         backupReminderNotifier.notify(runAutoBackup(BuildConfig.VERSION_NAME))
+        // The copy Android's own backup takes, for who let it (Fase 66).
+        systemBackup.sync(BuildConfig.VERSION_NAME)
         // Last, and independent of the ledger work above: the opt-in reminder
         // that the last backup export is getting old (Fase 39, F4).
         backupReminderNotifier.notify(checkBackupReminder())

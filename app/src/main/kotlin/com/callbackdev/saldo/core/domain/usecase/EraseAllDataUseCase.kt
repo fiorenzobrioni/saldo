@@ -50,6 +50,7 @@ class EraseAllDataUseCase @Inject constructor(
     private val appLockRepository: AppLockRepository,
     private val recurrenceScanStore: RecurrenceScanStore,
     private val configureAutoBackup: ConfigureAutoBackupUseCase,
+    private val systemBackup: SystemBackupUseCase,
     private val autoBackupStore: AutoBackupStore,
     private val resetCoordinator: AppResetCoordinator,
 ) {
@@ -67,6 +68,7 @@ class EraseAllDataUseCase @Inject constructor(
         // The copies already written stay in the user's folder: they are the way
         // back. What stops is writing new ones, of an app that is now empty.
         configureAutoBackup.turnOff()
+        systemBackup.turnOff()
         autoBackupStore.clear()
         resetCoordinator.publish()
     }
