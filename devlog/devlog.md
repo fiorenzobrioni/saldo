@@ -14,6 +14,18 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-25 - Impostazioni più brevi (2.4.28)
+
+**Fatto:** Fase 60, primo passaggio. La privacy è una riga che si apre, Informazioni ha tre righe, i riconoscimenti hanno una pagina propria, i testi accanto agli interruttori sono più corti e le schede della Dashboard hanno un nome solo.
+
+**Decisioni:** il testo di "Conversione automatica" continua a dichiarare l'uso della rete, come chiede l'ADR 40: si accorcia, non si toglie. Lo stato della riga che si apre passa a TalkBack con le azioni apri e chiudi, non con una frase in più.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1356 test di cui 5 saltati. Impostazioni e Riconoscimenti guardati in Robolectric a 360 dp, tema chiaro, in italiano. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono e il secondo passaggio (disposizione delle Impostazioni, Guida).
+
+---
+
 ## 2026-12-24 - Testi della Guida e del Backup (2.4.27)
 
 **Fatto:** Guida nell'app riletta dopo le Fasi da 56 a 59. Nulla era diventato falso; corretto un testo sui prestiti che si leggeva al contrario, aggiunti il confronto mensile e la ricerca su tutto lo storico. Nella schermata Backup l'indicazione per esportare in CSV nomina il menu di Movimenti e non più un'icona che non c'è. La Guida in inglese chiama «Credits and debts» la schermata, come l'app.

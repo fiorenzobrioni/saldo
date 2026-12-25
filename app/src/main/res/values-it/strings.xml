@@ -718,7 +718,7 @@
     <string name="settings_primary_currency">Valuta principale</string>
     <string name="settings_primary_currency_auto">Automatica (in base ai tuoi conti)</string>
     <string name="settings_currency_conversion">Conversione automatica</string>
-    <string name="settings_currency_conversion_hint">Conta conti e movimenti in altre valute come controvalori stimati con i tassi di riferimento BCE, sempre indicati con ≈. I tassi vengono scaricati da internet quando serve: la richiesta non contiene alcun tuo dato, e se tutto è in una sola valuta non viene scaricato nulla. Da spenta, le altre valute restano fuori dai totali e l\'app non fa alcuna richiesta di rete.</string>
+    <string name="settings_currency_conversion_hint">Conta le altre valute come stime (≈), con i tassi BCE: si scaricano senza inviare niente di tuo. Da spenta, quelle valute restano fuori dai totali.</string>
     <string name="settings_default_account">Conto predefinito</string>
     <string name="settings_default_account_auto">Automatico (ultimo usato)</string>
     <string name="settings_first_day_of_week">Primo giorno della settimana</string>
@@ -736,7 +736,7 @@
         <item quantity="other">%1$d giorni</item>
     </plurals>
     <string name="settings_backup_reminder">Promemoria backup</string>
-    <string name="settings_backup_reminder_hint">Avvisa quando l\'ultimo backup è più vecchio dell\'intervallo scelto, o se non ne hai mai fatto uno</string>
+    <string name="settings_backup_reminder_hint">Quando l\'ultimo backup supera l\'intervallo, o non ce n\'è nessuno</string>
     <plurals name="settings_backup_interval_option">
         <item quantity="one">Ogni giorno</item>
         <item quantity="many">Ogni %1$d giorni</item>
@@ -749,7 +749,7 @@
     <string name="settings_font_google_sans">Google Sans</string>
     <string name="settings_font_inter">Inter</string>
     <string name="settings_font_system">Di sistema</string>
-    <string name="settings_font_note">Google Sans e Inter vengono con l\'app: si vedono uguali su ogni telefono e allineano gli importi in colonna. Di sistema prende il carattere impostato sul telefono.</string>
+    <string name="settings_font_note">Google Sans e Inter sono uguali su ogni telefono e allineano gli importi in colonna.</string>
     <string name="settings_credit_font_inuse">in uso: %1$s</string>
     <string name="settings_credit_font_inuse_system">in uso: il carattere impostato sul telefono</string>
     <string name="settings_dynamic_color">Colori dinamici</string>
@@ -762,7 +762,7 @@
     <string name="settings_backup">Backup</string>
     <string name="settings_backup_hint">Esporta, ripristina o cancella i tuoi dati</string>
     <string name="settings_csv_mappings">Mappature CSV salvate</string>
-    <string name="settings_csv_mappings_hint_none">Nessuna: si creano importando un file con un\'intestazione non riconosciuta</string>
+    <string name="settings_csv_mappings_hint_none">Nessuna: si creano importando un file</string>
     <plurals name="settings_csv_mappings_hint">
         <item quantity="one">%1$d mappatura salvata</item>
         <item quantity="many">%1$d mappature salvate</item>
@@ -776,14 +776,11 @@
     <string name="settings_csv_mappings_delete">Elimina la mappatura %1$s</string>
     <string name="settings_section_about">Informazioni</string>
     <string name="settings_section_privacy">Privacy</string>
-    <string name="settings_version">Versione</string>
-    <string name="settings_developer">Sviluppo</string>
-    <string name="settings_copyright">Copyright</string>
-    <string name="settings_license">Licenza</string>
-    <string name="settings_license_note">GPL-3.0: libera di usare, studiare, modificare e condividere, senza garanzia</string>
-    <string name="settings_source_code">Codice sorgente</string>
+    <string name="settings_version">Versione %1$s</string>
+    <string name="settings_source_code">Codice sorgente e licenza</string>
     <string name="settings_source_code_note">Software libero, GPL-3.0, su GitHub</string>
     <string name="settings_section_credits">Riconoscimenti</string>
+    <string name="settings_credits_note">Caratteri, tassi di cambio e librerie</string>
     <string name="settings_credit_font">Caratteri</string>
     <string name="settings_credit_font_note">Inter di Rasmus Andersson e Google Sans di Google, entrambi SIL Open Font License 1.1</string>
     <string name="settings_credit_rates">Tassi di cambio</string>
@@ -969,8 +966,9 @@
     <string name="csv_mapping_continue">Continua</string>
 
     <!-- Informazioni, in fondo alle Impostazioni (ADR 56) -->
-    <string name="about_privacy_title">Privacy e rete</string>
-    <string name="about_privacy_body">I tuoi dati vivono solo su questo dispositivo. La lettura dei cambi BCE per la conversione delle valute è l\'unico traffico di rete dell\'app oltre a backup ed export opzionali, e non porta fuori alcun tuo dato: dal dispositivo esce solo la richiesta dei tassi. La conversione si può disattivare nelle Impostazioni.</string>
+    <string name="about_privacy_title">Niente account, pubblicità o tracciamento</string>
+    <string name="about_privacy_summary">I tuoi dati restano sul telefono.</string>
+    <string name="about_privacy_body">Dalla rete arrivano solo i tassi di cambio, e la richiesta non contiene niente di tuo. Backup ed export vanno dove scegli tu.</string>
     <string-array name="about_library_roles">
         <item>Linguaggio, coroutine e serializzazione JSON (JetBrains)</item>
         <item>Grafici</item>
@@ -1144,25 +1142,25 @@
     <!-- Dashboard visibility settings -->
     <string name="settings_section_dashboard">Dashboard</string>
     <string name="settings_dashboard_accounts_expanded">Dettaglio conti aperto</string>
-    <string name="settings_dashboard_accounts_expanded_hint">All\'avvio mostra l\'elenco dei conti nella card Saldo totale</string>
+    <string name="settings_dashboard_accounts_expanded_hint">All\'avvio mostra l\'elenco dei conti</string>
     <string name="settings_dashboard_show_sts">Scheda spendibile oggi</string>
-    <string name="settings_dashboard_show_sts_hint">Mostra quanto puoi ancora spendere oggi (richiede un budget complessivo)</string>
+    <string name="settings_dashboard_show_sts_hint">Quanto puoi ancora spendere, con un budget complessivo</string>
     <string name="settings_dashboard_show_budget">Scheda budget</string>
     <string name="settings_dashboard_show_budget_hint">Mostra i progressi dei budget</string>
-    <string name="settings_dashboard_show_comparison">Card Confronto mensile</string>
-    <string name="settings_dashboard_show_comparison_hint">Quanto hai speso giorno per giorno rispetto al mese scorso (serve un mese di confronto)</string>
-    <string name="settings_dashboard_show_recurring">Card movimenti ricorrenti</string>
-    <string name="settings_dashboard_show_recurring_hint">Totali mensili di spese ed entrate ricorrenti e il prossimo addebito</string>
+    <string name="settings_dashboard_show_comparison">Scheda confronto mensile</string>
+    <string name="settings_dashboard_show_comparison_hint">La spesa giorno per giorno contro il mese scorso, quando c\'è</string>
+    <string name="settings_dashboard_show_recurring">Scheda movimenti ricorrenti</string>
+    <string name="settings_dashboard_show_recurring_hint">Totali mensili e prossimo addebito</string>
     <string name="settings_dashboard_show_recent">Scheda ultimi movimenti</string>
     <string name="settings_dashboard_show_recent_hint">Mostra i movimenti più recenti</string>
     <string name="settings_dashboard_show_recap_teaser">Invito al recap mensile</string>
-    <string name="settings_dashboard_show_recap_teaser_hint">Nei primi giorni del mese, invita al recap del mese concluso</string>
+    <string name="settings_dashboard_show_recap_teaser_hint">Nei primi giorni del mese</string>
     <string name="settings_dashboard_show_savings">Scheda obiettivi di risparmio</string>
-    <string name="settings_dashboard_show_savings_hint">Mostra i progressi verso i tuoi obiettivi di risparmio</string>
+    <string name="settings_dashboard_show_savings_hint">I progressi verso i tuoi obiettivi</string>
     <string name="settings_dashboard_show_counterparties">Scheda crediti e debiti</string>
-    <string name="settings_dashboard_show_counterparties_hint">Mostra quanto ti devono e quanto devi (solo quando c\'è qualcosa di aperto)</string>
-    <string name="settings_dashboard_show_upcoming">Card In arrivo</string>
-    <string name="settings_dashboard_show_upcoming_hint">Anticipa i prossimi movimenti in programma (solo quando c\'è qualcosa in arrivo)</string>
+    <string name="settings_dashboard_show_counterparties_hint">Quanto ti devono e quanto devi, se c\'è qualcosa di aperto</string>
+    <string name="settings_dashboard_show_upcoming">Scheda in arrivo</string>
+    <string name="settings_dashboard_show_upcoming_hint">I prossimi movimenti in programma, quando ce ne sono</string>
 
     <!-- Obiettivi di risparmio -->
     <string name="settings_savings">Obiettivi di risparmio</string>

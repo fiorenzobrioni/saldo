@@ -40,7 +40,6 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
-import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,7 +72,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -90,6 +88,7 @@ import com.callbackdev.saldo.core.common.prefs.ThemeMode
 import com.callbackdev.saldo.core.designsystem.component.SaldoAlertDialog
 import com.callbackdev.saldo.core.designsystem.component.SaldoCardDefaults
 import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
+import com.callbackdev.saldo.core.designsystem.component.SettingsDisclosureRow
 import com.callbackdev.saldo.core.designsystem.component.SettingsEntry
 import com.callbackdev.saldo.core.designsystem.component.SettingsGroup
 import com.callbackdev.saldo.core.designsystem.component.SettingsInfoRow
@@ -122,6 +121,7 @@ fun SettingsScreen(
     onNavigateToBackup: () -> Unit,
     onNavigateToRates: () -> Unit,
     onNavigateToGuide: () -> Unit,
+    onNavigateToCredits: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -454,7 +454,7 @@ fun SettingsScreen(
                 )
             }
 
-            AboutSections(themePreferences.font)
+            AboutSections(onNavigateToCredits)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -521,104 +521,48 @@ private val WidgetPins = listOf(
 )
 
 /**
- * What the app is and whose work it rests on (ADR 56): at the foot of Settings, in the order and
- * the words the family's apps share, where it was a page of its own with the app's icon on top.
- * Privacy first, because it is the promise; then the facts (version, developer, copyright, license,
- * source); then the credits (the typeface, the ECB's rates, the libraries).
+ * Privacy and about, last: the privacy statement with its detail one tap away, then the version with who
+ * made the app, the code with its license, and the door to the credits ([CreditsScreen]).
  */
 @Composable
-private fun AboutSections(font: AppFont) {
+private fun AboutSections(onNavigateToCredits: () -> Unit) {
     val uriHandler = LocalUriHandler.current
-    val open = { url: String -> runCatching { uriHandler.openUri(url) } }
 
     SettingsSectionHeader(stringResource(R.string.settings_section_privacy))
-    PrivacyCard()
+    // What travels over the network and what never does (ADR 40): the ECB rates are the app's only
+    // traffic besides the optional backup and export, and the request carries no user data.
+    SettingsGroup {
+        SettingsDisclosureRow(
+            title = stringResource(R.string.about_privacy_title),
+            hint = stringResource(R.string.about_privacy_summary),
+            body = stringResource(R.string.about_privacy_body),
+        )
+    }
 
     SettingsSectionHeader(stringResource(R.string.settings_section_about))
     SettingsGroup {
-        SettingsInfoRow(stringResource(R.string.settings_version), BuildConfig.VERSION_NAME)
-        SettingsInfoRow(stringResource(R.string.settings_developer), stringResource(R.string.settings_developer_note))
-        SettingsInfoRow(stringResource(R.string.settings_copyright), stringResource(R.string.about_copyright))
-        SettingsLinkRow(
-            title = stringResource(R.string.settings_license),
-            value = stringResource(R.string.settings_license_note),
-            onClick = { open(LICENSE_URL) },
+        SettingsInfoRow(
+            stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+            stringResource(R.string.about_copyright),
         )
         SettingsLinkRow(
             title = stringResource(R.string.settings_source_code),
             value = stringResource(R.string.settings_source_code_note),
-            onClick = { open(SOURCE_URL) },
-        )
-    }
-
-    SettingsSectionHeader(stringResource(R.string.settings_section_credits))
-    SettingsGroup {
-        SettingsLinkRow(
-            title = stringResource(R.string.settings_credit_font),
-            value = fontCreditNote(font),
-            onClick = { open(fontCreditUrl(font)) },
+            onClick = { runCatching { uriHandler.openUri(SOURCE_URL) } },
         )
         SettingsLinkRow(
-            title = stringResource(R.string.settings_credit_rates),
-            value = stringResource(R.string.settings_credit_rates_note),
-            onClick = { open(ECB_RATES_URL) },
-        )
-        // Only the libraries that are not Google's are itemized: a credit, not an inventory.
-        val names = stringArrayResource(R.array.about_library_names)
-        val roles = stringArrayResource(R.array.about_library_roles)
-        names.forEachIndexed { index, name -> SettingsInfoRow(name, roles.getOrElse(index) { "" }) }
-        SettingsInfoRow(
-            stringResource(R.string.settings_credit_platform),
-            stringResource(R.string.settings_credit_platform_note),
+            title = stringResource(R.string.settings_section_credits),
+            value = stringResource(R.string.settings_credits_note),
+            onClick = onNavigateToCredits,
+            leavesApp = false,
         )
     }
 }
 
-/**
- * What travels over the network and what never does (ADR 40): reading the ECB rates is the app's
- * only traffic besides the optional backup and export, and it carries no user data.
- */
-@Composable
-private fun PrivacyCard() {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        shape = SaldoCardDefaults.shape,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(16.dp)) {
-            Icon(Icons.Outlined.VerifiedUser, contentDescription = null, modifier = Modifier.size(24.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.about_privacy_title), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.about_privacy_body), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    }
-}
-
-private const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 private const val SOURCE_URL = "https://github.com/fiorenzobrioni/saldo"
 
-/** Both bundled faces travel in the APK, so both are credited; the note says which one is on screen. */
 @Composable
-private fun fontCreditNote(font: AppFont): String {
-    val inUse = when (font) {
-        AppFont.SYSTEM -> stringResource(R.string.settings_credit_font_inuse_system)
-        else -> stringResource(R.string.settings_credit_font_inuse, fontLabel(font))
-    }
-    return stringResource(R.string.settings_credit_font_note) + " · " + inUse
-}
-
-private fun fontCreditUrl(font: AppFont): String = when (font) {
-    AppFont.INTER -> "https://rsms.me/inter/"
-    AppFont.GOOGLE_SANS -> "https://fonts.google.com/specimen/Google+Sans"
-    AppFont.SYSTEM -> "https://openfontlicense.org"
-}
-
-@Composable
-private fun fontLabel(font: AppFont): String = when (font) {
+internal fun fontLabel(font: AppFont): String = when (font) {
     AppFont.GOOGLE_SANS -> stringResource(R.string.settings_font_google_sans)
     AppFont.INTER -> stringResource(R.string.settings_font_inter)
     AppFont.SYSTEM -> stringResource(R.string.settings_font_system)
@@ -668,9 +612,6 @@ private fun FontSelector(
 
 /** The largest a typeface's name gets in its button: "Google Sans" in a third of a 360 dp screen. */
 private val FontLabelMax = 15.dp
-
-private const val ECB_RATES_URL =
-    "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"
 
 /**
  * Radio-list picker for the editor's preselected account: "Automatic" (the

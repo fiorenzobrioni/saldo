@@ -18,7 +18,7 @@
 - **Rilasciata**: 2.4.0 (9 dicembre 2026, `v2.4.0`, tag su `main` al merge della PR #103), dopo la 2.3.0 (1 ottobre 2026), la 2.0.0 (5 agosto 2026) e la 1.0.0 (28 luglio 2026). Le note di ogni versione sono in `docs/release-notes/`.
 - **Archiviate** (archivio 01, 1 dicembre 2026, [`docs/planning/01-fasi-0-48.md`](./docs/planning/01-fasi-0-48.md)): le roadmap v1.0 e v2.0 intere, dalla Fase 0 alla Fase 23 con le fasi anticipate 10.x e 11.x, e le fasi della v3.0 chiuse fino a quel giorno (dalla 36 alla 40, la 42, dalla 46 alla 48).
 - **Archiviate** (archivio 02, 9 dicembre 2026, alla release 2.4.0, [`docs/planning/02-fasi-41-49.md`](./docs/planning/02-fasi-41-49.md)): le fasi della v3.0 chiuse con la verifica su device confermata quel giorno (la 41, dalla 43 alla 45, la 49).
-- **Roadmap attiva**: la v3.0. Implementate, in attesa della verifica su device: la Fase 24 (21 dicembre 2026), le Fasi 50, 51 e 52 (22 dicembre 2026) e le Fasi 53, 54 e 55 (23 dicembre 2026). Implementate e confermate su device: le Fasi da 56 a 59 (24 dicembre 2026; restano da guardare il testo grande e TalkBack). Non iniziate: le Fasi 25, 26, 34 e 35.
+- **Roadmap attiva**: la v3.0. Implementate, in attesa della verifica su device: la Fase 24 (21 dicembre 2026), le Fasi 50, 51 e 52 (22 dicembre 2026) le Fasi 53, 54 e 55 (23 dicembre 2026) e il primo passaggio della Fase 60 (25 dicembre 2026). Implementate e confermate su device: le Fasi da 56 a 59 (24 dicembre 2026; restano da guardare il testo grande e TalkBack). Non iniziate: le Fasi 25, 26, 34 e 35.
 - **Play Store**: non percorso. La procedura da rileggere alla prima release che lo adotta è nell'archivio 01, Fase 23, «Strada B».
 - **Fuori dalle roadmap**: le fasi da valutare, le note e i bug conosciuti, in fondo a questo file.
 
@@ -325,6 +325,19 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 # Fasi da valutare
 
 > Fasi analizzate nel dettaglio ma fuori dalle roadmap: nessuna di queste blocca una release. Ognuna dichiara in testa perché non è pianificata; se viene ripresa, torna al suo posto in roadmap.
+
+## Fase 60 - Impostazioni più brevi (25 dicembre 2026)
+
+> Su richiesta del committente: una review delle Impostazioni delle app di famiglia, "soprattutto il testo della privacy che è troppo lungo". Primo di due passaggi: il secondo riguarda la disposizione della schermata e la Guida, con le immagini prima e dopo.
+
+- [x] La privacy è una riga che si apre (`SettingsDisclosureRow`): il titolo e una frase, il resto a un tocco. Era un riquadro sempre aperto sul fondo più acceso della pagina
+- [x] Informazioni in tre righe: la versione con l'autore, il codice con la licenza, i riconoscimenti. Erano cinque, con la GPL nominata due volte
+- [x] I riconoscimenti in una pagina propria (`CreditsScreen`, `CreditsRoute`), con le stesse voci e gli stessi link
+- [x] La freccia verso l'esterno su ciò che esce dall'app; la freccia semplice resta alle pagine di Saldo
+- [x] Testi più corti: "Conversione automatica" (dice ancora che i tassi si scaricano e che non parte alcun dato, ADR 40), gli interruttori della Dashboard, il promemoria del backup, il carattere
+- [x] Un nome solo, "Scheda", per le schede della Dashboard: tre interruttori dicevano "Card"
+- [ ] Verifica su device: la riga della privacy aperta e chiusa, anche con TalkBack; la pagina dei riconoscimenti e i suoi link
+- [ ] Secondo passaggio: gli interruttori della Dashboard in una pagina propria, "Gestione" più in alto, la Guida a capitoli
 
 ## Fase 18 - Commissioni sui trasferimenti
 

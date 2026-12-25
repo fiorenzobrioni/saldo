@@ -695,7 +695,7 @@
     <string name="settings_primary_currency">Main currency</string>
     <string name="settings_primary_currency_auto">Automatic (based on your accounts)</string>
     <string name="settings_currency_conversion">Automatic conversion</string>
-    <string name="settings_currency_conversion_hint">Counts accounts and transactions in other currencies as countervalues estimated with the ECB reference rates, always marked with ≈. Rates are downloaded over the internet when needed: the request carries no data of yours, and nothing is downloaded if everything is in one currency. Off, foreign currencies stay out of the totals and the app makes no network requests.</string>
+    <string name="settings_currency_conversion_hint">Counts other currencies as estimates (≈), with the ECB rates: they are downloaded without sending anything of yours. Off, those currencies stay out of the totals.</string>
     <string name="settings_default_account">Default account</string>
     <string name="settings_default_account_auto">Automatic (last used)</string>
     <string name="settings_first_day_of_week">First day of the week</string>
@@ -712,7 +712,7 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="settings_backup_reminder">Backup reminder</string>
-    <string name="settings_backup_reminder_hint">Get notified when your last backup is older than the chosen interval, or if you never made one</string>
+    <string name="settings_backup_reminder_hint">When the last backup is older than the interval, or there is none</string>
     <plurals name="settings_backup_interval_option">
         <item quantity="one">Every day</item>
         <item quantity="other">Every %1$d days</item>
@@ -724,7 +724,7 @@
     <string name="settings_font_google_sans">Google Sans</string>
     <string name="settings_font_inter">Inter</string>
     <string name="settings_font_system">System</string>
-    <string name="settings_font_note">Google Sans and Inter come with the app: they look the same on every phone and line amounts up in columns. System takes the font your phone is set in.</string>
+    <string name="settings_font_note">Google Sans and Inter look the same on every phone and line amounts up in columns.</string>
     <string name="settings_credit_font_inuse">in use: %1$s</string>
     <string name="settings_credit_font_inuse_system">in use: the font your phone is set in</string>
     <string name="settings_dynamic_color">Dynamic colors</string>
@@ -737,7 +737,7 @@
     <string name="settings_backup">Backup</string>
     <string name="settings_backup_hint">Export, restore or erase your data</string>
     <string name="settings_csv_mappings">Saved CSV mappings</string>
-    <string name="settings_csv_mappings_hint_none">None yet: created while importing a file whose header is not recognized</string>
+    <string name="settings_csv_mappings_hint_none">None yet: created while importing a file</string>
     <plurals name="settings_csv_mappings_hint">
         <item quantity="one">%1$d saved mapping</item>
         <item quantity="other">%1$d saved mappings</item>
@@ -749,21 +749,17 @@
     <string name="settings_csv_mappings_delete">Delete the mapping %1$s</string>
     <string name="settings_section_about">About</string>
     <string name="settings_section_privacy">Privacy</string>
-    <string name="settings_version">Version</string>
-    <string name="settings_developer">Developer</string>
-    <string name="settings_copyright">Copyright</string>
-    <string name="settings_license">License</string>
-    <string name="settings_license_note">GPL-3.0: free to use, study, change and share, with no warranty</string>
-    <string name="settings_source_code">Source code</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_source_code">Source code and license</string>
     <string name="settings_source_code_note">Free software, GPL-3.0, on GitHub</string>
     <string name="settings_section_credits">Credits</string>
+    <string name="settings_credits_note">Typefaces, exchange rates and libraries</string>
     <string name="settings_credit_font">Typefaces</string>
     <string name="settings_credit_font_note">Inter by Rasmus Andersson and Google Sans by Google, both SIL Open Font License 1.1</string>
     <string name="settings_credit_rates">Exchange rates</string>
     <string name="settings_credit_rates_note">Euro foreign exchange reference rates of the European Central Bank</string>
     <string name="settings_credit_platform">Android Jetpack and Material Design</string>
     <string name="settings_credit_platform_note">Google</string>
-    <string name="settings_developer_note" translatable="false">Callback Dev</string>
 
     <!-- Backup and restore (Phase 8) -->
     <string name="backup_title">Backup</string>
@@ -943,9 +939,10 @@
 
     <!-- About, at the foot of Settings (ADR 56) -->
     <!-- Author line: a name and a year, identical in every language. -->
-    <string name="about_copyright" translatable="false">© 2026 Fiorenzo Brioni</string>
-    <string name="about_privacy_title">Privacy and network</string>
-    <string name="about_privacy_body">Your data lives only on this device. Reading the ECB exchange rates for the currency conversion is the app\'s only network traffic besides the optional backup and export, and it sends none of your data: only the request for the rates leaves the device. Conversion can be turned off in Settings.</string>
+    <string name="about_copyright" translatable="false">© 2026 Fiorenzo Brioni · Callback Dev</string>
+    <string name="about_privacy_title">No account, ads or tracking</string>
+    <string name="about_privacy_summary">Your data stays on the phone.</string>
+    <string name="about_privacy_body">Only the exchange rates come from the network, and the request carries nothing of yours. Backups and exports go where you choose.</string>
     <!-- The two arrays below are parallel: names[i] is described by roles[i].
          Only non-Google libraries are itemized; Google's stack is credited as
          a whole by about_libraries_footer. -->
@@ -1121,25 +1118,25 @@
     <!-- Dashboard visibility settings -->
     <string name="settings_section_dashboard">Dashboard</string>
     <string name="settings_dashboard_accounts_expanded">Accounts expanded by default</string>
-    <string name="settings_dashboard_accounts_expanded_hint">Open the accounts list in the Total balance card when the app starts</string>
+    <string name="settings_dashboard_accounts_expanded_hint">Open the accounts list when the app starts</string>
     <string name="settings_dashboard_show_sts">Safe to spend card</string>
-    <string name="settings_dashboard_show_sts_hint">Show what you can still spend today (needs an overall budget)</string>
+    <string name="settings_dashboard_show_sts_hint">What you can still spend today, with an overall budget</string>
     <string name="settings_dashboard_show_budget">Budgets card</string>
     <string name="settings_dashboard_show_budget_hint">Show the progress of your budgets</string>
     <string name="settings_dashboard_show_comparison">Monthly comparison card</string>
-    <string name="settings_dashboard_show_comparison_hint">What you have spent, day by day, against last month (needs a month to compare against)</string>
+    <string name="settings_dashboard_show_comparison_hint">Spending day by day against last month, when there is one</string>
     <string name="settings_dashboard_show_recurring">Recurring movements card</string>
-    <string name="settings_dashboard_show_recurring_hint">Monthly totals of recurring expenses and incomes, and the next charge</string>
+    <string name="settings_dashboard_show_recurring_hint">Monthly totals and the next charge</string>
     <string name="settings_dashboard_show_recent">Latest transactions card</string>
     <string name="settings_dashboard_show_recent_hint">Show the most recent transactions</string>
     <string name="settings_dashboard_show_recap_teaser">Monthly recap invite</string>
-    <string name="settings_dashboard_show_recap_teaser_hint">In the first days of the month, invites you to last month\'s recap</string>
+    <string name="settings_dashboard_show_recap_teaser_hint">In the first days of the month</string>
     <string name="settings_dashboard_show_savings">Savings goals card</string>
-    <string name="settings_dashboard_show_savings_hint">Show progress toward your savings goals</string>
+    <string name="settings_dashboard_show_savings_hint">Progress toward your goals</string>
     <string name="settings_dashboard_show_counterparties">Credits and debts card</string>
-    <string name="settings_dashboard_show_counterparties_hint">Show what people owe you and what you owe them (only when something is open)</string>
+    <string name="settings_dashboard_show_counterparties_hint">What people owe you and you owe them, when something is open</string>
     <string name="settings_dashboard_show_upcoming">Upcoming card</string>
-    <string name="settings_dashboard_show_upcoming_hint">Preview the next scheduled movements (only when something is ahead)</string>
+    <string name="settings_dashboard_show_upcoming_hint">The next scheduled movements, when there are any</string>
 
     <!-- Savings goals -->
     <string name="settings_savings">Savings goals</string>
