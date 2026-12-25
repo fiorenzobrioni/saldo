@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.MoneyOff
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -426,7 +427,43 @@ internal fun RecapTeaserCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val monthTitle = recapMonthTitle(month)
+    TeaserCard(
+        icon = Icons.Outlined.AutoAwesome,
+        title = stringResource(R.string.recap_teaser_title, recapMonthTitle(month)),
+        subtitle = stringResource(R.string.recap_teaser_subtitle),
+        dismissLabel = stringResource(R.string.recap_teaser_dismiss),
+        onClick = onClick,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    )
+}
+
+/** The one offer of the automatic copy (Fase 63): a tap opens Backup, the close ends it for good. */
+@Composable
+internal fun BackupOfferCard(onClick: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    TeaserCard(
+        icon = Icons.Outlined.SettingsBackupRestore,
+        title = stringResource(R.string.auto_backup_offer_title),
+        subtitle = stringResource(R.string.auto_backup_offer_body),
+        dismissLabel = stringResource(R.string.auto_backup_offer_dismiss),
+        onClick = onClick,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    )
+}
+
+/** A card that asks for one tap and leaves for good when closed. */
+@Suppress("LongParameterList") // The texts and the two actions of a teaser.
+@Composable
+private fun TeaserCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    dismissLabel: String,
+    onClick: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     SaldoCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -442,7 +479,7 @@ internal fun RecapTeaserCard(
             ),
         ) {
             Icon(
-                imageVector = Icons.Outlined.AutoAwesome,
+                imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
@@ -452,12 +489,12 @@ internal fun RecapTeaserCard(
                     .padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.recap_teaser_title, monthTitle),
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = stringResource(R.string.recap_teaser_subtitle),
+                    text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -465,7 +502,7 @@ internal fun RecapTeaserCard(
             IconButton(onClick = onDismiss) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.recap_teaser_dismiss),
+                    contentDescription = dismissLabel,
                 )
             }
         }

@@ -6,6 +6,8 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
 import com.callbackdev.saldo.MainActivity
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.domain.backup.AutoBackupFailureReason
+import com.callbackdev.saldo.core.domain.usecase.AutoBackupOutcome
 import com.callbackdev.saldo.core.domain.usecase.BackupReminder
 import com.callbackdev.saldo.notifications.SaldoNotifications
 import com.callbackdev.saldo.notifications.SaldoNotifications.quietAtNight
@@ -64,11 +66,34 @@ class BackupReminderNotifier @Inject constructor(
         NotificationManagerCompat.from(context).notify(ID_REMINDER, notification)
     }
 
+    /** Says that the automatic copy is not working (Fase 63), when [outcome] is one to announce today. */
+    @SuppressLint("MissingPermission")
+    fun notify(outcome: AutoBackupOutcome) {
+        val failure = outcome as? AutoBackupOutcome.Failed
+        if (failure?.isAlertDue != true || !SaldoNotifications.hasPermission(context)) return
+        val body = when (failure.reason) {
+            AutoBackupFailureReason.FOLDER_LOST -> R.string.notif_auto_backup_folder_lost
+            AutoBackupFailureReason.WRITE_FAILED -> R.string.notif_auto_backup_write_failed
+            AutoBackupFailureReason.PASSPHRASE_LOST -> R.string.notif_auto_backup_passphrase_lost
+        }
+        val notification = SaldoNotifications.builder(
+            context = context,
+            channelId = CHANNEL_REMINDER,
+            contentIntent = SaldoNotifications.openApp(context, REQUEST_OPEN_BACKUP, MainActivity.ACTION_OPEN_BACKUP),
+        )
+            .setContentTitle(context.getString(R.string.notif_auto_backup_title))
+            .story(context.getString(body), emptyList())
+            .quietAtNight()
+            .build()
+        NotificationManagerCompat.from(context).notify(ID_AUTO_BACKUP, notification)
+    }
+
     private companion object {
         const val CHANNEL_REMINDER = "backup_reminder"
 
         /** Distinct from every other notifier's ids (1001..1008), so nothing replaces it. */
         const val ID_REMINDER = 1009
+        const val ID_AUTO_BACKUP = 1010
         const val REQUEST_OPEN_BACKUP = 1
         const val DAY_PATTERN = "d MMMM yyyy"
     }

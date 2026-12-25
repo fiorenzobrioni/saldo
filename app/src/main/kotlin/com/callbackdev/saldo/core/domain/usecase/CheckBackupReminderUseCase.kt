@@ -1,5 +1,6 @@
 package com.callbackdev.saldo.core.domain.usecase
 
+import com.callbackdev.saldo.core.common.autobackup.AutoBackupStore
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import kotlinx.coroutines.flow.first
@@ -33,16 +34,20 @@ data class BackupReminder(
  * there is.
  *
  * An install without accounts has nothing to protect (no account, no
- * movements), so it is never reminded.
+ * movements), so it is never reminded. Nor is one whose automatic copy works in
+ * a folder outside this phone (Fase 63); with a folder on the phone the reminder
+ * goes on, because an export elsewhere is still the only copy that would survive it.
  */
 class CheckBackupReminderUseCase @Inject constructor(
     private val userPreferences: UserPreferencesRepository,
     private val accountRepository: AccountRepository,
+    private val autoBackupStore: AutoBackupStore,
     private val clock: Clock,
 ) {
     suspend operator fun invoke(today: LocalDate = LocalDate.now(clock)): BackupReminder? {
         val prefs = userPreferences.backupReminderPreferences.first()
-        if (!prefs.enabled || accountRepository.observeAccounts().first().isEmpty()) return null
+        val isCovered = autoBackupStore.state.first().protectsElsewhere
+        if (!prefs.enabled || isCovered || accountRepository.observeAccounts().first().isEmpty()) return null
 
         val lastBackup = userPreferences.lastBackupAtEpochMilli.first()
             ?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDate() }

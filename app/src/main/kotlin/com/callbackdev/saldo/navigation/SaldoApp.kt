@@ -196,6 +196,7 @@ fun SaldoApp(
                     nav.navigate(MonthlyRecapRoute(month.year, month.monthValue))
                 },
                 onNavigateToRates = { nav.navigate(ExchangeRatesRoute) },
+                onNavigateToBackup = { nav.navigate(BackupRoute) },
             )
         }
         entry<TransactionsRoute> {

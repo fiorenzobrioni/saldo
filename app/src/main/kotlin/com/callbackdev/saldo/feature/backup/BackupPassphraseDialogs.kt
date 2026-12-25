@@ -43,7 +43,9 @@ private const val MIN_PASSPHRASE_LENGTH = 8
 private val ButtonSpinnerSize = 18.dp
 
 /**
- * Asks for a new passphrase before an encrypted export (Fase 22).
+ * Asks for a new passphrase before an encrypted export (Fase 22), or before the
+ * automatic copy is turned on with one (Fase 63), with its own [body] and
+ * [confirmLabel].
  *
  * Typed twice, because a typo in the only copy of a passphrase that cannot be
  * recovered would be found out on the day the backup is needed. The dialog says
@@ -59,6 +61,8 @@ internal fun ExportPassphraseDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    body: String = stringResource(R.string.backup_passphrase_dialog_body),
+    confirmLabel: String = stringResource(R.string.backup_passphrase_confirm_action),
 ) {
     var passphrase by remember { mutableStateOf("") }
     var repeated by remember { mutableStateOf("") }
@@ -78,7 +82,7 @@ internal fun ExportPassphraseDialog(
         text = {
             Column {
                 Text(
-                    text = stringResource(R.string.backup_passphrase_dialog_body),
+                    text = body,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(16.dp))
@@ -124,7 +128,7 @@ internal fun ExportPassphraseDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(passphrase) }, enabled = canConfirm) {
-                Text(stringResource(R.string.backup_passphrase_confirm_action))
+                Text(confirmLabel)
             }
         },
         dismissButton = {

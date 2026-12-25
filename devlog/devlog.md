@@ -14,6 +14,20 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-25 - Backup automatico in una cartella (2.4.32)
+
+**Fatto:** Fase 63. Copia giornaliera nella cartella scelta dall'utente, facoltativamente cifrata, con avvisi quando si ferma e una proposta sola in Dashboard.
+
+**Decisioni:** oltre agli ultimi cinque giorni si tiene una copia per mese, perché cinque giorni d'uso basterebbero a sostituire tutte le copie precedenti a un errore. L'elenco delle copie scritte sta nell'app, così un telefono nuovo non sfoltisce quelle del vecchio. Il promemoria manuale continua se la cartella è sul telefono.
+
+**Problemi:** il piano dava per possibile una cartella di Google Drive. Drive non risulta offrire le sue cartelle alle altre app, e la wiki di KeePassDX segnala link che scadono e perdite di dati scrivendo più volte su un suo file: il caso è dichiarato nella schermata e nella guida, e una strada per coprirlo è nelle note di PLANNING. In Robolectric la vecchia forma di `ContentResolver.query` non arriva a un `DocumentsProvider`: si usa quella attuale.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa. La card guardata in Robolectric in tutti gli stati, chiaro e scuro. Non provato su telefono, né con un servizio che sincronizza.
+
+**Prossimo:** la verifica su telefono delle Fasi 61, 62 e 63.
+
+---
+
 ## 2026-12-25 - Import dell'estratto conto e spese per tag (2.4.31)
 
 **Fatto:** Fase 62, ADR 67. L'import CSV riconosce i movimenti già registrati con altre parole e propone le categorie dalle descrizioni passate. Le Statistiche hanno le spese per tag.

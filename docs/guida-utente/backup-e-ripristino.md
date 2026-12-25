@@ -21,6 +21,35 @@ Restano fuori due cose, di proposito:
 - il **PIN del blocco app** e le sue opzioni: un file di backup può finire in mille posti, e un PIN di sei cifre dentro un file si indovina in fretta. Dopo un ripristino il blocco si riattiva da Impostazioni > Sicurezza, in trenta secondi.
 - la **cache dei tassi di cambio** e l'esito della ricerca ricorrenze: non sono dati tuoi, si ricostruiscono da soli.
 
+## La copia automatica
+
+Un backup che dipende dalla memoria prima o poi non c'è. In Impostazioni > Backup, "Copia automatica" lo fa al posto tuo:
+
+1. Se vuoi le copie cifrate, attiva "Proteggi con una passphrase".
+2. Tocca "Scegli la cartella" e indicane una nella finestra di sistema (puoi crearla lì).
+
+Da quel momento Saldo salva una copia ogni giorno in cui qualcosa è cambiato, anche ad app chiusa. Restano la copia di ciascuno degli ultimi cinque giorni e quella di ciascuno degli ultimi quattro mesi: le prime per un errore visto subito, le altre per uno visto tardi. Saldo cancella solo le copie che ha scritto lei, gli altri file della cartella non li tocca. Ogni copia è un normale file di backup: si ripristina come gli altri.
+
+### Dove metterla
+
+**Una cartella sul telefono non ti protegge se perdi il telefono.** Ti protegge da un errore o da una disinstallazione. Per una copia che sopravviva al telefono:
+
+- scegli una cartella di un servizio che si sincronizza, se compare nella finestra di sistema (per esempio Nextcloud);
+- oppure scegli una cartella del telefono e falla sincronizzare da un'altra app (per esempio Syncthing);
+- oppure continua a esportare ogni tanto un backup altrove, a mano. **Google Drive** accetta un file esportato, ma non offre le sue cartelle alle altre app: per la copia automatica non si può scegliere.
+
+La schermata dice sempre se la cartella è sul telefono.
+
+### La passphrase delle copie
+
+Per scrivere una copia cifrata senza chiederti nulla, Saldo conserva la passphrase su questo telefono, protetta dal sistema, e da nessun'altra parte: non entra nel backup. **Annotala altrove.** Su un telefono nuovo il ripristino la chiede, e senza le copie non si aprono. Per cambiarla disattiva la copia automatica e riattivala.
+
+### Se si ferma
+
+Se la cartella viene cancellata o Saldo perde il permesso di usarla, una notifica te lo dice lo stesso giorno. Se la scrittura non riesce per un motivo che può passare da solo (memoria piena, servizio non raggiungibile) Saldo riprova ogni giorno e ti avvisa dopo tre. In Backup lo stato è sempre visibile.
+
+"Disattiva" ferma le copie nuove e lascia quelle già scritte.
+
 ## Esportare un backup
 
 1. Apri Impostazioni > Backup.
@@ -35,7 +64,7 @@ Sotto il bottone di export c'è l'interruttore "Proteggi con una passphrase". Sp
 
 Con la protezione attiva il bottone diventa "Cifra ed esporta" e l'app chiede la passphrase **prima** di farti scegliere la destinazione, due volte, per essere sicura che non ci sia un errore di battitura nell'unica copia che esiste. Se Android chiude Saldo mentre scegli la destinazione, la passphrase non c'è più: l'app non scrive nulla e ti chiede di esportare di nuovo, non salva mai in chiaro un file che volevi cifrato.
 
-**Non c'è modo di recuperare la passphrase.** Saldo funziona offline e non la salva da nessuna parte: se la perdi, quel file non è più ripristinabile. I dati sul telefono non sono toccati, e puoi esportare un backup nuovo in qualsiasi momento. Vale lo stesso patto del PIN: nessuna email di recupero, nessuna domanda di sicurezza.
+**Non c'è modo di recuperare la passphrase.** Saldo funziona offline e quella di un file esportato non la salva da nessuna parte: se la perdi, quel file non è più ripristinabile. I dati sul telefono non sono toccati, e puoi esportare un backup nuovo in qualsiasi momento. Vale lo stesso patto del PIN: nessuna email di recupero, nessuna domanda di sicurezza.
 
 Il file cifrato resta un `.json` e continua a dichiarare in testa che cosa è (un backup di Saldo, cifrato): ciò che non si legge è il contenuto. Il nome proposto porta un `-enc` in coda (`saldo-backup-2026-07-31-enc.json`), solo per riconoscerlo a occhio in una cartella: al momento del ripristino Saldo guarda il contenuto del file, non il nome, quindi puoi rinominarlo come vuoi.
 
@@ -56,5 +85,5 @@ Il ripristino è disponibile anche al primo avvio: nella schermata di benvenuto,
 - I backup esportati da versioni precedenti di Saldo restano importabili, anche se non contengono le impostazioni: in quel caso i dati tornano al loro posto e le impostazioni di questo telefono non vengono cambiate.
 - La cifratura è una scelta per file: puoi tenerla spenta per il backup che archivi in casa e accenderla per quello che carichi su un servizio online.
 - Cambiare telefono: esporta un backup, copia il file sul telefono nuovo, installa Saldo e ripristina dal primo avvio.
-- **Promemoria di backup**: in Impostazioni > Notifiche puoi attivare un avviso quando l'ultimo backup è più vecchio di 7, 14 o 30 giorni (o se non ne hai mai fatto uno). L'avviso arriva una volta per scadenza e si ripete a ogni intervallo finché non esporti un nuovo backup; il tap apre direttamente questa schermata. È spento di default, come tutte le notifiche di Saldo.
+- **Promemoria di backup**: tace quando la copia automatica funziona in una cartella fuori dal telefono. In Impostazioni > Notifiche puoi attivare un avviso quando l'ultimo backup è più vecchio di 7, 14 o 30 giorni (o se non ne hai mai fatto uno). L'avviso arriva una volta per scadenza e si ripete a ogni intervallo finché non esporti un nuovo backup; il tap apre direttamente questa schermata. È spento di default, come tutte le notifiche di Saldo.
 - Nella stessa schermata c'è anche **Cancella tutti i dati**, che riporta l'app a com'era il primo giorno. La conferma ricorda quando hai fatto l'ultimo backup, proprio perché è l'unico modo di tornare indietro.

@@ -452,12 +452,13 @@ Supporto completo dal MVP a livello di **dato**: ogni movimento conserva importo
 
 Il backup della v1.0 è quello **manuale su file**, descritto più sotto: non richiede account e non richiede rete. La copia automatica usa lo stesso file e la stessa strada.
 
-## Backup automatico in una cartella (deciso, non ancora implementato)
+## Backup automatico in una cartella
 
 L'utente sceglie una volta una cartella e l'app ci scrive da sola una copia quando i dati cambiano (Fase 63 e ADR 17 in PLANNING.md):
 
-- stesso file del backup manuale, con rotazione delle ultime copie
-- nessun account e nessuna rete da parte dell'app: se la cartella è di un servizio che sincronizza (Drive, Syncthing, un NAS), la copia fuori dal telefono la fa quel servizio
+- stesso file del backup manuale; restano la copia di ciascuno degli ultimi giorni e di ciascuno degli ultimi mesi
+- nessun account e nessuna rete da parte dell'app: se la cartella è di un servizio che sincronizza (Nextcloud, Syncthing, un NAS), la copia fuori dal telefono la fa quel servizio. Google Drive non offre le sue cartelle alle altre app
+- quando la cartella è sul telefono l'app dice che non protegge dalla sua perdita
 - cifratura facoltativa: la passphrase scelta all'attivazione resta sul telefono, protetta dal Keystore di Android, e serve solo a scrivere le copie (ADR 44)
 - modello **single-device con ripristino**, non sincronizzazione fra dispositivi
 - se la copia non riesce l'app lo dice
@@ -630,7 +631,7 @@ Rimasto fuori rispetto al piano iniziale dell'MVP: il backup su Google Drive, sp
 - Acquisti a rate e regole ricorrenti con numero di ripetizioni ("rata 3 di 12")
 - Spesa divisa su più categorie
 - Ricerca con suggerimenti (chip di categorie, tag e descrizioni frequenti sotto il campo di ricerca)
-- Backup automatico in una cartella scelta dall'utente
+- Backup automatico in una cartella scelta dall'utente (implementato)
 - Rate dei prestiti dichiarate nelle Statistiche
 - Baseline profile e giro di QA su più dispositivi, rinviati dalla v2.0 e da chiudere prima del rilascio
 
