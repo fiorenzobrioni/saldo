@@ -20,7 +20,7 @@ Un'occorrenza da confermare resta in elenco anche quando la sua data è passata:
 
 ## Dove si trova
 
-- **Dashboard**: la card "In arrivo" con i prossimi movimenti e quanti sono in tutto. Si disattiva da Impostazioni > Dashboard; come la card dei crediti non compare quando non c'è niente in arrivo.
+- **Dashboard**: la card "In arrivo" con i prossimi movimenti e quanti sono in tutto. Si disattiva da Impostazioni > Schede della Dashboard; come la card dei crediti non compare quando non c'è niente in arrivo.
 - **Dashboard, card "Da confermare"**: apre la stessa schermata già filtrata sulle occorrenze da confermare.
 - **Impostazioni > Gestione > Ricorrenze**: una riga in cima all'hub porta qui. L'hub amministra le regole, "In arrivo" mostra cosa quelle regole (e ogni movimento datato) stanno per produrre.
 

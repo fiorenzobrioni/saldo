@@ -70,7 +70,7 @@ Quando l'intestazione del file non basta a trovare la colonna della data e quell
 - l'anteprima delle prime righe lette con la mappatura corrente, per controllare prima di continuare;
 - un nome facoltativo per **salvare la mappatura** (es. "Estratto Banca X"): al prossimo file con la stessa intestazione viene applicata da sola, e l'anteprima lo dice. Dall'anteprima, "Modifica colonne" riapre la mappatura anche quando il riconoscimento è andato a buon fine.
 
-Le mappature salvate si vedono e si eliminano da Impostazioni > Dati > Mappature CSV salvate, e viaggiano nel backup insieme alle altre impostazioni.
+Le mappature salvate si vedono e si eliminano da Impostazioni > Sicurezza e dati > Mappature CSV salvate, e viaggiano nel backup insieme alle altre impostazioni.
 
 ### Regole intelligenti sulle righe
 

@@ -56,6 +56,8 @@ import com.callbackdev.saldo.feature.recurring.RecurrencesScreen
 import com.callbackdev.saldo.feature.recurring.toEditorRoute
 import com.callbackdev.saldo.feature.savings.SavingsGoalEditorScreen
 import com.callbackdev.saldo.feature.savings.SavingsGoalsScreen
+import com.callbackdev.saldo.feature.settings.CreditsScreen
+import com.callbackdev.saldo.feature.settings.DashboardCardsScreen
 import com.callbackdev.saldo.feature.settings.SettingsScreen
 import com.callbackdev.saldo.feature.stats.FilteredTransactionsScreen
 import com.callbackdev.saldo.feature.stats.StatsScreen
@@ -233,6 +235,8 @@ fun SaldoApp(
                 onNavigateToSecurity = { nav.navigate(SecurityRoute) },
                 onNavigateToBackup = { nav.navigate(BackupRoute) },
                 onNavigateToGuide = { nav.navigate(GuideRoute) },
+                onNavigateToCredits = { nav.navigate(CreditsRoute) },
+                onNavigateToDashboardCards = { nav.navigate(DashboardCardsRoute) },
                 onNavigateToRates = { nav.navigate(ExchangeRatesRoute) },
             )
         }
@@ -378,6 +382,12 @@ fun SaldoApp(
         }
         entry<GuideRoute> {
             GuideScreen(onNavigateBack = { nav.goBackFrom(it) })
+        }
+        entry<CreditsRoute> {
+            CreditsScreen(onNavigateBack = { nav.goBackFrom(it) })
+        }
+        entry<DashboardCardsRoute> {
+            DashboardCardsScreen(onNavigateBack = { nav.goBackFrom(it) })
         }
     }
 

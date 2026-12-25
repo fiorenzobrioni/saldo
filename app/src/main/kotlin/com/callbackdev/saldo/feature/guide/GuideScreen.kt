@@ -3,11 +3,18 @@
 package com.callbackdev.saldo.feature.guide
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.TrendingDown
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.filled.Insights
@@ -37,20 +45,32 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.money.MoneyFormatter
+import com.callbackdev.saldo.core.designsystem.component.AnimatedSection
 import com.callbackdev.saldo.core.designsystem.component.SaldoCard
 import com.callbackdev.saldo.core.designsystem.component.SaldoTopAppBar
 import com.callbackdev.saldo.core.designsystem.component.ThresholdProgressBar
+import com.callbackdev.saldo.core.designsystem.component.rememberMotionEnabled
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import java.math.BigDecimal
@@ -107,94 +127,162 @@ private fun GuideContent(modifier: Modifier) {
             .testTag(GuideTags.CONTENT)
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Paragraph(R.string.guide_intro)
 
         // The map first: the four glyphs of the bottom bar, so every chapter is
         // placed before it starts.
-        Chapter(null, R.string.guide_map_title)
+        MapTitle(R.string.guide_map_title)
         TabMap()
         Paragraph(R.string.guide_map_note)
 
-        Chapter(Icons.Outlined.SwapHoriz, R.string.guide_movements_title)
-        Paragraph(R.string.guide_movements_p1)
-        MovementsSample(currency)
-        Caption(R.string.guide_movements_caption)
-        Feature(R.string.guide_movements_transfer_title, R.string.guide_movements_transfer_body)
-        Feature(R.string.guide_movements_adjustment_title, R.string.guide_movements_adjustment_body)
-        Feature(R.string.guide_movements_future_title, R.string.guide_movements_future_body)
-        Feature(R.string.guide_movements_people_title, R.string.guide_movements_people_body)
-        Feature(R.string.guide_movements_search_title, R.string.guide_movements_search_body)
+        Spacer(Modifier.height(8.dp))
+        Chapter(Icons.Outlined.SwapHoriz, R.string.guide_movements_title) {
+            Paragraph(R.string.guide_movements_p1)
+            MovementsSample(currency)
+            Caption(R.string.guide_movements_caption)
+            Feature(R.string.guide_movements_transfer_title, R.string.guide_movements_transfer_body)
+            Feature(R.string.guide_movements_adjustment_title, R.string.guide_movements_adjustment_body)
+            Feature(R.string.guide_movements_future_title, R.string.guide_movements_future_body)
+            Feature(R.string.guide_movements_people_title, R.string.guide_movements_people_body)
+            Feature(R.string.guide_movements_search_title, R.string.guide_movements_search_body)
+        }
 
-        Chapter(Icons.Outlined.AccountBalanceWallet, R.string.guide_balance_title)
-        Paragraph(R.string.guide_balance_p1)
-        Feature(R.string.guide_balance_today_title, R.string.guide_balance_today_body)
-        Feature(R.string.guide_balance_debts_title, R.string.guide_balance_debts_body)
-        Feature(R.string.guide_balance_switches_title, R.string.guide_balance_switches_body)
-        Feature(R.string.guide_balance_currencies_title, R.string.guide_balance_currencies_body)
+        Chapter(Icons.Outlined.AccountBalanceWallet, R.string.guide_balance_title) {
+            Paragraph(R.string.guide_balance_p1)
+            Feature(R.string.guide_balance_today_title, R.string.guide_balance_today_body)
+            Feature(R.string.guide_balance_debts_title, R.string.guide_balance_debts_body)
+            Feature(R.string.guide_balance_switches_title, R.string.guide_balance_switches_body)
+            Feature(R.string.guide_balance_currencies_title, R.string.guide_balance_currencies_body)
+        }
 
-        Chapter(Icons.Outlined.SpaceDashboard, R.string.guide_dashboard_title)
-        Paragraph(R.string.guide_dashboard_p1)
-        Feature(R.string.guide_dashboard_two_readings_title, R.string.guide_dashboard_two_readings_body)
-        Feature(R.string.guide_dashboard_spendable_title, R.string.guide_dashboard_spendable_body)
-        Feature(R.string.guide_dashboard_forecast_title, R.string.guide_dashboard_forecast_body)
+        Chapter(Icons.Outlined.SpaceDashboard, R.string.guide_dashboard_title) {
+            Paragraph(R.string.guide_dashboard_p1)
+            Feature(R.string.guide_dashboard_two_readings_title, R.string.guide_dashboard_two_readings_body)
+            Feature(R.string.guide_dashboard_spendable_title, R.string.guide_dashboard_spendable_body)
+            Feature(R.string.guide_dashboard_forecast_title, R.string.guide_dashboard_forecast_body)
+        }
 
-        Chapter(Icons.Outlined.Insights, R.string.guide_stats_title)
-        Paragraph(R.string.guide_stats_p1)
-        Feature(R.string.guide_stats_refunds_title, R.string.guide_stats_refunds_body)
-        Feature(R.string.guide_stats_recap_title, R.string.guide_stats_recap_body)
+        Chapter(Icons.Outlined.Insights, R.string.guide_stats_title) {
+            Paragraph(R.string.guide_stats_p1)
+            Feature(R.string.guide_stats_refunds_title, R.string.guide_stats_refunds_body)
+            Feature(R.string.guide_stats_recap_title, R.string.guide_stats_recap_body)
+        }
 
-        Chapter(Icons.Outlined.Flag, R.string.guide_budget_title)
-        Paragraph(R.string.guide_budget_p1)
-        BudgetSample(currency)
-        Caption(R.string.guide_budget_caption)
-        Feature(R.string.guide_budget_alerts_title, R.string.guide_budget_alerts_body)
-        Feature(R.string.guide_budget_goals_title, R.string.guide_budget_goals_body)
+        Chapter(Icons.Outlined.Flag, R.string.guide_budget_title) {
+            Paragraph(R.string.guide_budget_p1)
+            BudgetSample(currency)
+            Caption(R.string.guide_budget_caption)
+            Feature(R.string.guide_budget_alerts_title, R.string.guide_budget_alerts_body)
+            Feature(R.string.guide_budget_goals_title, R.string.guide_budget_goals_body)
+        }
 
-        Chapter(Icons.Outlined.EventRepeat, R.string.guide_recurring_title)
-        Paragraph(R.string.guide_recurring_p1)
-        Feature(R.string.guide_recurring_modes_title, R.string.guide_recurring_modes_body)
-        Feature(R.string.guide_recurring_pause_title, R.string.guide_recurring_pause_body)
-        Feature(R.string.guide_recurring_upcoming_title, R.string.guide_recurring_upcoming_body)
+        Chapter(Icons.Outlined.EventRepeat, R.string.guide_recurring_title) {
+            Paragraph(R.string.guide_recurring_p1)
+            Feature(R.string.guide_recurring_modes_title, R.string.guide_recurring_modes_body)
+            Feature(R.string.guide_recurring_pause_title, R.string.guide_recurring_pause_body)
+            Feature(R.string.guide_recurring_upcoming_title, R.string.guide_recurring_upcoming_body)
+        }
 
-        Chapter(Icons.Outlined.Widgets, R.string.guide_quick_title)
-        Paragraph(R.string.guide_quick_p1)
-        Feature(R.string.guide_quick_text_title, R.string.guide_quick_text_body)
-        Feature(R.string.guide_quick_widget_title, R.string.guide_quick_widget_body)
+        Chapter(Icons.Outlined.Widgets, R.string.guide_quick_title) {
+            Paragraph(R.string.guide_quick_p1)
+            Feature(R.string.guide_quick_text_title, R.string.guide_quick_text_body)
+            Feature(R.string.guide_quick_widget_title, R.string.guide_quick_widget_body)
+        }
 
-        Chapter(Icons.Outlined.Notifications, R.string.guide_notifications_title)
-        Paragraph(R.string.guide_notifications_p1)
-        Feature(R.string.guide_notifications_expand_title, R.string.guide_notifications_expand_body)
-        Feature(R.string.guide_notifications_night_title, R.string.guide_notifications_night_body)
+        Chapter(Icons.Outlined.Notifications, R.string.guide_notifications_title) {
+            Paragraph(R.string.guide_notifications_p1)
+            Feature(R.string.guide_notifications_expand_title, R.string.guide_notifications_expand_body)
+            Feature(R.string.guide_notifications_night_title, R.string.guide_notifications_night_body)
+        }
 
-        Chapter(Icons.Outlined.Lock, R.string.guide_data_title)
-        Paragraph(R.string.guide_data_p1)
-        Paragraph(R.string.guide_data_p2)
-        Paragraph(R.string.guide_data_p3)
+        Chapter(Icons.Outlined.Lock, R.string.guide_data_title) {
+            Paragraph(R.string.guide_data_p1)
+            Paragraph(R.string.guide_data_p2)
+            Paragraph(R.string.guide_data_p3)
+        }
     }
 }
 
 // The prose kit (ADR 52): chapters, paragraphs, features and captions.
 
+/**
+ * A chapter: its title, which a tap opens and closes, and under it, while open, what it says.
+ * Several may be open at a time, so opening one never moves the page under another. TalkBack hears
+ * a heading, whether it is open, and the action that opens or closes it.
+ */
 @Composable
-private fun Chapter(icon: ImageVector?, @StringRes text: Int) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.padding(top = 20.dp),
-    ) {
-        if (icon != null) {
-            // Decoration: the title beside it says it all.
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp),
-            )
+private fun Chapter(icon: ImageVector, @StringRes title: Int, content: @Composable () -> Unit) {
+    var opened by rememberSaveable { mutableStateOf(false) }
+    val motionEnabled = rememberMotionEnabled()
+    val turn by animateFloatAsState(
+        targetValue = if (opened) CHEVRON_UP else CHEVRON_DOWN,
+        animationSpec = if (motionEnabled) spring() else snap(),
+        label = "chevron",
+    )
+    SaldoCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { opened = !opened }
+                    .semantics {
+                        heading()
+                        if (opened) {
+                            collapse {
+                                opened = false
+                                true
+                            }
+                        } else {
+                            expand {
+                                opened = true
+                                true
+                            }
+                        }
+                    }
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                // Decoration: the title beside it says it all.
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+                Text(
+                    stringResource(title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.rotate(turn),
+                )
+            }
+            AnimatedSection(visible = opened) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
+                ) { content() }
+            }
         }
-        Text(stringResource(text), style = MaterialTheme.typography.titleLarge)
     }
+}
+
+/** The chevron's turns: down on a closed chapter, up on an open one. */
+private const val CHEVRON_DOWN = 90f
+private const val CHEVRON_UP = 270f
+
+/** The map's title: always open, it places the chapters under it. */
+@Composable
+private fun MapTitle(@StringRes text: Int) {
+    Text(stringResource(text), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
 }
 
 /** Prose to be read, not scanned: bodyLarge. */
