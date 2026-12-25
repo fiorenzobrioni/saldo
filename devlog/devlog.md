@@ -14,6 +14,18 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-25 - Impostazioni riordinate e Guida a capitoli (2.4.29)
+
+**Fatto:** Fase 60, secondo passaggio. "Gestione" è il primo gruppo delle Impostazioni, gli interruttori delle schede della Dashboard hanno una pagina propria, "Sicurezza" e "Dati" sono un gruppo solo. La Guida nell'app si apre sui titoli dei capitoli.
+
+**Decisioni:** le tavole prima e dopo sono state approvate dal committente prima di scrivere il codice. La pagina delle schede si apre da Aspetto e non da Gestione, perché dice come si presenta una schermata e non amministra dati.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1356 test di cui 5 saltati. Impostazioni, Guida e pagina delle schede guardate in Robolectric a 360 dp, nel tema scuro e con il testo al 180%. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono della Fase 60.
+
+---
+
 ## 2026-12-25 - Impostazioni più brevi (2.4.28)
 
 **Fatto:** Fase 60, primo passaggio. La privacy è una riga che si apre, Informazioni ha tre righe, i riconoscimenti hanno una pagina propria, i testi accanto agli interruttori sono più corti e le schede della Dashboard hanno un nome solo.

@@ -206,6 +206,10 @@ data object GuideRoute : NavKey
 @Serializable
 data object CreditsRoute : NavKey
 
+/** Which cards the Dashboard shows, reached from Settings. */
+@Serializable
+data object DashboardCardsRoute : NavKey
+
 /**
  * Statistics drill-down: the movements of a local-date window (`[start, end)`
  * as epoch days), optionally narrowed to one category or account. Pushed on

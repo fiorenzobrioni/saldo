@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
+import androidx.compose.material.icons.outlined.SpaceDashboard
 import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -122,15 +123,13 @@ fun SettingsScreen(
     onNavigateToRates: () -> Unit,
     onNavigateToGuide: () -> Unit,
     onNavigateToCredits: () -> Unit,
+    onNavigateToDashboardCards: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val themePreferences by viewModel.themePreferences.collectAsStateWithLifecycle()
     val renewalReminder by viewModel.renewalReminderPreferences.collectAsStateWithLifecycle()
     val backupReminder by viewModel.backupReminderPreferences.collectAsStateWithLifecycle()
-    val dashboardCards by viewModel.dashboardCardPreferences.collectAsStateWithLifecycle()
-    val balanceAccountsExpandedDefault by viewModel.balanceAccountsExpandedByDefault
-        .collectAsStateWithLifecycle()
     val primaryCurrency by viewModel.primaryCurrencyOverride.collectAsStateWithLifecycle()
     val currencyConversionEnabled by viewModel.currencyConversionEnabled.collectAsStateWithLifecycle()
     val activeAccounts by viewModel.activeAccounts.collectAsStateWithLifecycle()
@@ -157,6 +156,52 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             GuideCard(onNavigateToGuide)
+            SettingsSectionHeader(stringResource(R.string.settings_section_management))
+            SettingsGroup {
+                SettingsEntry(
+                    title = stringResource(R.string.settings_accounts),
+                    hint = stringResource(R.string.settings_accounts_hint),
+                    icon = Icons.Outlined.AccountBalanceWallet,
+                    onClick = onNavigateToAccounts,
+                )
+                SettingsEntry(
+                    title = stringResource(R.string.settings_recurrences),
+                    hint = stringResource(R.string.settings_recurrences_hint),
+                    icon = Icons.Outlined.EventRepeat,
+                    onClick = onNavigateToRecurrences,
+                )
+                SettingsEntry(
+                    title = stringResource(R.string.settings_budgets),
+                    hint = stringResource(R.string.settings_budgets_hint),
+                    icon = Icons.Outlined.Savings,
+                    onClick = onNavigateToBudgets,
+                )
+                SettingsEntry(
+                    title = stringResource(R.string.settings_savings),
+                    hint = stringResource(R.string.settings_savings_hint),
+                    icon = Icons.Outlined.Flag,
+                    onClick = onNavigateToSavingsGoals,
+                )
+                SettingsEntry(
+                    title = stringResource(R.string.settings_counterparties),
+                    hint = stringResource(R.string.settings_counterparties_hint),
+                    icon = Icons.Outlined.Handshake,
+                    onClick = onNavigateToCounterparties,
+                )
+                SettingsEntry(
+                    title = stringResource(R.string.settings_categories),
+                    hint = stringResource(R.string.settings_categories_hint),
+                    icon = Icons.Outlined.Category,
+                    onClick = onNavigateToCategories,
+                )
+                SettingsEntry(
+                    title = stringResource(R.string.settings_tags),
+                    hint = stringResource(R.string.settings_tags_hint),
+                    icon = Icons.AutoMirrored.Outlined.Label,
+                    onClick = onNavigateToTags,
+                )
+            }
+
             SettingsSectionHeader(stringResource(R.string.settings_section_preferences))
             SettingsGroup {
                 SettingsEntry(
@@ -222,70 +267,11 @@ fun SettingsScreen(
                     onSelected = viewModel::onFontSelected,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
-            }
-
-            SettingsSectionHeader(stringResource(R.string.settings_section_dashboard))
-            SettingsGroup {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_accounts_expanded),
-                    hint = stringResource(R.string.settings_dashboard_accounts_expanded_hint),
-                    checked = balanceAccountsExpandedDefault,
-                    onCheckedChange = viewModel::onBalanceAccountsExpandedDefaultChanged,
-                )
-                // In the order the cards have on the page.
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_sts),
-                    hint = stringResource(R.string.settings_dashboard_show_sts_hint),
-                    checked = dashboardCards.showSafeToSpend,
-                    onCheckedChange = viewModel::onShowSafeToSpendChanged,
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_recent),
-                    hint = stringResource(R.string.settings_dashboard_show_recent_hint),
-                    checked = dashboardCards.showRecentTransactions,
-                    onCheckedChange = viewModel::onShowRecentTransactionsChanged,
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_comparison),
-                    hint = stringResource(R.string.settings_dashboard_show_comparison_hint),
-                    checked = dashboardCards.showMonthComparison,
-                    onCheckedChange = viewModel::onShowMonthComparisonChanged,
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_recap_teaser),
-                    hint = stringResource(R.string.settings_dashboard_show_recap_teaser_hint),
-                    checked = dashboardCards.showRecapTeaser,
-                    onCheckedChange = viewModel::onShowRecapTeaserChanged,
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_budget),
-                    hint = stringResource(R.string.settings_dashboard_show_budget_hint),
-                    checked = dashboardCards.showBudget,
-                    onCheckedChange = viewModel::onShowBudgetCardChanged,
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_upcoming),
-                    hint = stringResource(R.string.settings_dashboard_show_upcoming_hint),
-                    checked = dashboardCards.showUpcoming,
-                    onCheckedChange = viewModel::onShowUpcomingChanged,
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_recurring),
-                    hint = stringResource(R.string.settings_dashboard_show_recurring_hint),
-                    checked = dashboardCards.showRecurring,
-                    onCheckedChange = viewModel::onShowRecurringChanged,
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_savings),
-                    hint = stringResource(R.string.settings_dashboard_show_savings_hint),
-                    checked = dashboardCards.showSavingsGoals,
-                    onCheckedChange = viewModel::onShowSavingsGoalsChanged,
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_dashboard_show_counterparties),
-                    hint = stringResource(R.string.settings_dashboard_show_counterparties_hint),
-                    checked = dashboardCards.showCounterparties,
-                    onCheckedChange = viewModel::onShowCounterpartiesChanged,
+                SettingsEntry(
+                    title = stringResource(R.string.settings_dashboard_cards),
+                    hint = stringResource(R.string.settings_dashboard_cards_hint),
+                    icon = Icons.Outlined.SpaceDashboard,
+                    onClick = onNavigateToDashboardCards,
                 )
             }
 
@@ -372,53 +358,7 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsSectionHeader(stringResource(R.string.settings_section_management))
-            SettingsGroup {
-                SettingsEntry(
-                    title = stringResource(R.string.settings_accounts),
-                    hint = stringResource(R.string.settings_accounts_hint),
-                    icon = Icons.Outlined.AccountBalanceWallet,
-                    onClick = onNavigateToAccounts,
-                )
-                SettingsEntry(
-                    title = stringResource(R.string.settings_recurrences),
-                    hint = stringResource(R.string.settings_recurrences_hint),
-                    icon = Icons.Outlined.EventRepeat,
-                    onClick = onNavigateToRecurrences,
-                )
-                SettingsEntry(
-                    title = stringResource(R.string.settings_budgets),
-                    hint = stringResource(R.string.settings_budgets_hint),
-                    icon = Icons.Outlined.Savings,
-                    onClick = onNavigateToBudgets,
-                )
-                SettingsEntry(
-                    title = stringResource(R.string.settings_savings),
-                    hint = stringResource(R.string.settings_savings_hint),
-                    icon = Icons.Outlined.Flag,
-                    onClick = onNavigateToSavingsGoals,
-                )
-                SettingsEntry(
-                    title = stringResource(R.string.settings_counterparties),
-                    hint = stringResource(R.string.settings_counterparties_hint),
-                    icon = Icons.Outlined.Handshake,
-                    onClick = onNavigateToCounterparties,
-                )
-                SettingsEntry(
-                    title = stringResource(R.string.settings_categories),
-                    hint = stringResource(R.string.settings_categories_hint),
-                    icon = Icons.Outlined.Category,
-                    onClick = onNavigateToCategories,
-                )
-                SettingsEntry(
-                    title = stringResource(R.string.settings_tags),
-                    hint = stringResource(R.string.settings_tags_hint),
-                    icon = Icons.AutoMirrored.Outlined.Label,
-                    onClick = onNavigateToTags,
-                )
-            }
-
-            SettingsSectionHeader(stringResource(R.string.settings_section_security))
+            SettingsSectionHeader(stringResource(R.string.settings_section_security_data))
             SettingsGroup {
                 SettingsEntry(
                     title = stringResource(R.string.settings_security),
@@ -432,10 +372,6 @@ fun SettingsScreen(
                     icon = Icons.Outlined.Lock,
                     onClick = onNavigateToSecurity,
                 )
-            }
-
-            SettingsSectionHeader(stringResource(R.string.settings_section_data))
-            SettingsGroup {
                 SettingsEntry(
                     title = stringResource(R.string.settings_backup),
                     hint = stringResource(R.string.settings_backup_hint),

@@ -7,7 +7,7 @@ Un obiettivo di risparmio è un traguardo che fissi su un conto di risparmio: un
 ## Dove si trovano
 
 - **Impostazioni > Gestione > Obiettivi di risparmio**: la schermata con tutti gli obiettivi e il pulsante per crearne di nuovi.
-- **Dashboard**: la card "Obiettivi di risparmio" mostra i progressi a colpo d'occhio. È opzionale e si attiva da Impostazioni > Dashboard; resta visibile anche senza obiettivi, come invito a crearne uno.
+- **Dashboard**: la card "Obiettivi di risparmio" mostra i progressi a colpo d'occhio. È opzionale e si attiva da Impostazioni > Schede della Dashboard; resta visibile anche senza obiettivi, come invito a crearne uno.
 
 ## Come è fatto un obiettivo
 

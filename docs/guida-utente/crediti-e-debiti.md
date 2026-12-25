@@ -9,7 +9,7 @@ Non c'è un registro separato dei prestiti: la lettura "chi deve cosa" è la som
 ## Dove si trova
 
 - **Impostazioni > Gestione > Crediti e debiti**: la schermata completa.
-- **Dashboard**: la card "Crediti e debiti" con i due totali e le persone con qualcosa di aperto. Si disattiva da Impostazioni > Dashboard; a differenza delle altre card non compare quando non c'è niente di aperto, così chi non presta denaro non se la ritrova mai.
+- **Dashboard**: la card "Crediti e debiti" con i due totali e le persone con qualcosa di aperto. Si disattiva da Impostazioni > Schede della Dashboard; a differenza delle altre card non compare quando non c'è niente di aperto, così chi non presta denaro non se la ritrova mai.
 
 ## Segnare un movimento come prestito
 

@@ -758,7 +758,6 @@
     <!-- Settings: voci di gestione e Informazioni -->
     <string name="settings_accounts">Conti</string>
     <string name="settings_accounts_hint">Conti, carte e contanti</string>
-    <string name="settings_section_data">Dati</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_backup_hint">Esporta, ripristina o cancella i tuoi dati</string>
     <string name="settings_csv_mappings">Mappature CSV salvate</string>
@@ -1140,7 +1139,8 @@
     <string name="dashboard_sts_manage_budgets">Gestisci budget</string>
 
     <!-- Dashboard visibility settings -->
-    <string name="settings_section_dashboard">Dashboard</string>
+    <string name="settings_dashboard_cards">Schede della Dashboard</string>
+    <string name="settings_dashboard_cards_hint">Quali mostrare, e il dettaglio dei conti</string>
     <string name="settings_dashboard_accounts_expanded">Dettaglio conti aperto</string>
     <string name="settings_dashboard_accounts_expanded_hint">All\'avvio mostra l\'elenco dei conti</string>
     <string name="settings_dashboard_show_sts">Scheda spendibile oggi</string>
@@ -1326,7 +1326,7 @@
     <string name="settings_section_widgets">Widget</string>
 
     <!-- Blocco app e privacy dello schermo (Fase 14.5) -->
-    <string name="settings_section_security">Sicurezza</string>
+    <string name="settings_section_security_data">Sicurezza e dati</string>
     <string name="settings_security">Sicurezza</string>
     <string name="settings_security_hint_enabled">Blocco app attivo</string>
     <string name="settings_security_hint_disabled">PIN, biometria e privacy dello schermo</string>
@@ -1467,7 +1467,7 @@
     <string name="tags_snackbar_deleted">Tag “%1$s” eliminato</string>
     <!-- The guide (ADR 52) -->
     <string name="guide_title">La guida</string>
-    <string name="guide_intro">Saldo tiene i conti dei tuoi soldi sul telefono: i movimenti li scrivi tu, in pochi secondi, e l\'app ti dice quanto hai, dove è andato e quanto puoi ancora spendere. Questa guida fa il giro delle quattro schermate, dice a cosa risponde ognuna e racconta le cose che vale la pena sapere e che una schermata non può dire da sola.</string>
+    <string name="guide_intro">Saldo tiene i conti dei tuoi soldi sul telefono: i movimenti li scrivi tu, in pochi secondi, e l\'app ti dice quanto hai, dove è andato e quanto puoi ancora spendere.</string>
     <string name="guide_map_title">Le quattro schermate</string>
     <string name="guide_map_dashboard">Come stai oggi: il saldo, il mese, quanto puoi ancora spendere.</string>
     <string name="guide_map_transactions">Ogni movimento registrato, da cercare e filtrare.</string>
@@ -1544,7 +1544,7 @@
     <string name="guide_quick_text_title">Scriverla in una riga</string>
     <string name="guide_quick_text_body">«12,50 pizza ieri» diventa importo, descrizione e data, e la categoria viene proposta da quello che hai già scritto in passato. Il testo compila e non salva mai da solo; quando non è sicuro, tace invece di indovinare.</string>
     <string name="guide_quick_widget_title">I widget</string>
-    <string name="guide_quick_widget_body">A colpo d\'occhio dice quanto hai speso nel mese rispetto al tuo solito, con il saldo e, in grande, un giorno per barra. Budget è un budget in un anello: quanto resta, fino a quando, e un tocco per aggiungere una spesa in quella categoria. In parole dice quanto puoi ancora spendere e i prossimi addebiti. Ogni misura ha la sua forma, da una cella in su. Si aggiornano quando registri un movimento e a mezzanotte, e con il blocco dell\'app attivo non mostrano cifre. Ognuno sta su una card chiara, scura, come il telefono o in uno dei sette colori, con l\'opacità che scegli, piatta o con una finitura: Luce, Vetro o Aurora.</string>
+    <string name="guide_quick_widget_body">«A colpo d\'occhio» dice quanto hai speso nel mese rispetto al tuo solito; «Budget» quanto resta di un budget, con un tocco per aggiungere una spesa; «In parole» quanto puoi ancora spendere e i prossimi addebiti. Si aggiornano quando registri un movimento e a mezzanotte, e con il blocco dell\'app attivo non mostrano cifre.</string>
 
     <string name="guide_notifications_title">Notifiche</string>
     <string name="guide_notifications_p1" formatted="false">Saldo ti scrive solo per le cose che hai chiesto o che ti riguardano: un movimento ricorrente registrato o da confermare, un budget all\'80% o superato, l\'estratto della carta, un rinnovo in arrivo, il promemoria del backup.</string>
