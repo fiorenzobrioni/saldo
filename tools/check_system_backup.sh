@@ -18,6 +18,12 @@ ok() { echo "ok: $1"; }
 in_app() { adb shell run-as "$PKG" "$@"; }
 exists() { in_app ls "$1" >/dev/null 2>&1; }
 
+# Android backs up only an app that has been opened since it was installed, as a user's has.
+open_app() {
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    sleep 5
+}
+
 # A backup with one account, as the app writes it, and two files that must never leave the phone.
 seed() {
     python3 - "$WORK/copy.gz" <<'PY'
@@ -35,8 +41,12 @@ PY
 
 # $1: whether the transport says it encrypts.
 backup_and_reinstall() {
+    open_app
+    adb shell input keyevent KEYCODE_HOME
     adb shell settings put secure backup_local_transport_parameters "is_encrypted=$1"
     adb shell bmgr backupnow "$PKG" | tee "$WORK/backup.log"
+    # A backup that was refused proves nothing about what it would have taken.
+    grep "Package $PKG" "$WORK/backup.log" | grep -q "not allowed" && fail "Android refused to back the app up"
     adb uninstall "$PKG" >/dev/null
     adb install "$APK" >/dev/null
 }
@@ -56,7 +66,7 @@ ok "no copy without encryption"
 echo "== with encryption only the copy comes back"
 seed
 backup_and_reinstall true
-grep -q "Success" "$WORK/backup.log" || fail "the backup did not succeed"
+grep "Package $PKG" "$WORK/backup.log" | grep -q "Success" || fail "the backup did not succeed"
 exists "$COPY" || fail "the copy did not come back"
 adb exec-out run-as "$PKG" cat "$COPY" >"$WORK/back.gz"
 cmp "$WORK/copy.gz" "$WORK/back.gz" || fail "the copy came back changed"
@@ -66,7 +76,7 @@ exists databases/secret.db && fail "a database came back"
 ok "nothing else came back"
 
 echo "== the app offers it at the first start"
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+open_app
 for _ in $(seq 1 15); do
     sleep 2
     adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || continue
@@ -77,7 +87,6 @@ grep -q "Welcome back!" "$WORK/window.xml" || fail "the first start did not offe
 ok "the first start offers the copy"
 
 echo "== turned off, the empty copy replaces it"
-adb shell am force-stop "$PKG"
 adb shell "run-as $PKG sh -c ': > $COPY'"
 backup_and_reinstall true
 [ "$(in_app stat -c %s "$COPY" 2>/dev/null | tr -d '\r' || echo 0)" = "0" ] || fail "the old copy is still there"
