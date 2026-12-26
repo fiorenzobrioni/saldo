@@ -328,22 +328,24 @@ internal fun FilteredTotalsBar(
                         TotalsLabel(if (index == 0) countLabel else total.currency.currencyCode)
                         NetText(total = total)
                     }
-                    TotalsLine {
-                        SplitText(
-                            label = stringResource(R.string.dashboard_stat_expenses),
-                            amount = total.estimateMark + MoneyFormatter.format(total.expenses, total.currency),
-                            color = MaterialTheme.moneyColors.expense,
-                        )
-                        SplitText(
-                            label = stringResource(R.string.dashboard_stat_incomes),
-                            amount = total.estimateMark +
-                                MoneyFormatter.formatSigned(total.incomes, total.currency),
-                            color = if (total.incomes.signum() > 0) {
-                                MaterialTheme.moneyColors.income
-                            } else {
-                                MaterialTheme.moneyColors.neutral
-                            },
-                        )
+                    if (total.isSplit) {
+                        TotalsLine {
+                            SplitText(
+                                label = stringResource(R.string.dashboard_stat_expenses),
+                                amount = total.estimateMark + MoneyFormatter.format(total.expenses, total.currency),
+                                color = MaterialTheme.moneyColors.expense,
+                            )
+                            SplitText(
+                                label = stringResource(R.string.dashboard_stat_incomes),
+                                amount = total.estimateMark +
+                                    MoneyFormatter.formatSigned(total.incomes, total.currency),
+                                color = if (total.incomes.signum() > 0) {
+                                    MaterialTheme.moneyColors.income
+                                } else {
+                                    MaterialTheme.moneyColors.neutral
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -392,10 +394,9 @@ private val FilteredTotal.estimateMark: String get() = if (isEstimated) "≈ " e
 private fun NetText(total: FilteredTotal, modifier: Modifier = Modifier) {
     val net = total.net
     Text(
-        text = stringResource(
-            R.string.filter_total_net,
-            total.estimateMark + MoneyFormatter.formatSigned(net, total.currency),
-        ),
+        text = (total.estimateMark + MoneyFormatter.formatSigned(net, total.currency)).let { amount ->
+            if (total.isSplit) stringResource(R.string.filter_total_net, amount) else amount
+        },
         style = MaterialTheme.typography.titleMedium.tabularNumbers(),
         color = when {
             net.signum() > 0 -> MaterialTheme.moneyColors.income

@@ -120,6 +120,10 @@ class DashboardViewModelTest {
         categoryId = categoryId,
     )
 
+    /** [amount] spent in June, the one complete month: thirty days. */
+    private fun occasional(amount: String) =
+        listOf(SpendDayTotal(eur, LocalDate.of(2026, 6, 1), BigDecimal(amount).negate()))
+
     private fun viewModel(
         accounts: List<AccountWithBalance> = emptyList(),
         totals: DashboardTotals = DashboardTotals(),
@@ -142,6 +146,8 @@ class DashboardViewModelTest {
         conversion: ConversionState = ConversionState.INACTIVE,
         foreignMonthTotals: List<ForeignMonthlyDayTotal> = emptyList(),
         spendDays: List<SpendDayTotal> = emptyList(),
+        /** What the estimate takes its pace from: a ledger kept, with nothing spent, unless a test says otherwise. */
+        occasionalDays: List<SpendDayTotal> = occasional("0.00"),
     ): DashboardViewModel {
         every { accountRepository.observeAccountsWithBalance() } returns flowOf(accounts)
         every { accountRepository.observeAccountsWithBalanceAsOfToday(any()) } returns flowOf(accounts)
@@ -159,7 +165,8 @@ class DashboardViewModelTest {
         } returns flowOf(foreignMonthTotals)
         every { transactionRepository.observeDashboardTotals(any(), any()) } returns flowOf(totals)
         every { transactionRepository.observeForeignDashboardFlows(any(), any()) } returns flowOf(emptyList())
-        every { transactionRepository.observeCashSpendByCurrencyDay(any(), any()) } returns flowOf(spendDays)
+        every { transactionRepository.observeStatsSpendByCurrencyDay(any(), any()) } returns flowOf(spendDays)
+        every { transactionRepository.observeOccasionalSpendByCurrencyDay(any(), any()) } returns flowOf(occasionalDays)
         every { transactionRepository.observeRecentTransactions(any()) } returns flowOf(recent)
         every { transactionRepository.observePendingTransactions() } returns flowOf(emptyList<Transaction>())
         every { categoryRepository.observeCategories() } returns flowOf(categories)
@@ -278,7 +285,7 @@ class DashboardViewModelTest {
         assertEquals(30, walked.captured.size)
         assertEquals(today, walked.captured.last())
         verify {
-            transactionRepository.observeCashSpendByCurrencyDay(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 7, 9))
+            transactionRepository.observeStatsSpendByCurrencyDay(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 7, 9))
         }
     }
 
@@ -497,12 +504,11 @@ class DashboardViewModelTest {
         )
         val viewModel = viewModel(
             accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal("100.00"))),
-            // The daily average is built from non-recurring spend only: 80.00 in
-            // 8 days = 10.00/day for the 23 remaining days.
-            totals = DashboardTotals(
-                monthToDateSpend = BigDecimal("100.00"),
-                monthToDateNonRecurringSpend = BigDecimal("80.00"),
-            ),
+            // June's 300.00 over its 30 days: 10.00/day for the 23 remaining ones.
+            // The 900.00 of this month is no habit and does not enter.
+            totals = DashboardTotals(monthToDateSpend = BigDecimal("900.00")),
+            occasionalDays = occasional("300.00") +
+                SpendDayTotal(eur, LocalDate.of(2026, 7, 3), BigDecimal("-900.00")),
             rules = rules,
             balanceHistory = history,
         )
@@ -612,7 +618,7 @@ class DashboardViewModelTest {
     @Test
     fun `balance forecast excludes recurring spend from the daily average`() = runTest {
         // A monthly rule already charged this month sits in monthToDateSpend but
-        // not in the non-recurring base, so it must not bend the tail: no other
+        // not in the days of the pace, so it must not bend the tail: no other
         // spend and no future occurrence this month leaves the forecast flat.
         val rules = listOf(
             RecurringRule(
@@ -624,10 +630,7 @@ class DashboardViewModelTest {
         )
         val viewModel = viewModel(
             accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal("100.00"))),
-            totals = DashboardTotals(
-                monthToDateSpend = BigDecimal("1.00"),
-                monthToDateNonRecurringSpend = BigDecimal.ZERO,
-            ),
+            totals = DashboardTotals(monthToDateSpend = BigDecimal("1.00")),
             rules = rules,
             balanceHistory = listOf(
                 DailyBalance(LocalDate.of(2026, 7, 7), BigDecimal("100.00")),
@@ -639,6 +642,23 @@ class DashboardViewModelTest {
             val forecast = awaitLoaded().balanceForecast
             assertEquals(BigDecimal("100.00"), forecast.first().balance)
             assertEquals(BigDecimal("100.00"), forecast.last().balance)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `there is no balance forecast before a week of spending is recorded`() = runTest {
+        val viewModel = viewModel(
+            accounts = listOf(AccountWithBalance(account(1L, eur), BigDecimal("100.00"))),
+            occasionalDays = listOf(SpendDayTotal(eur, LocalDate.of(2026, 7, 6), BigDecimal("-90.00"))),
+            balanceHistory = listOf(
+                DailyBalance(LocalDate.of(2026, 7, 7), BigDecimal("100.00")),
+                DailyBalance(LocalDate.of(2026, 7, 8), BigDecimal("100.00")),
+            ),
+        )
+
+        viewModel.uiState.test {
+            assertTrue(awaitLoaded().balanceForecast.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -735,7 +755,8 @@ class DashboardViewModelTest {
         every {
             transactionRepository.observeDashboardTotals(capture(windows), eur)
         } returns flowOf(DashboardTotals())
-        every { transactionRepository.observeCashSpendByCurrencyDay(any(), any()) } returns flowOf(emptyList())
+        every { transactionRepository.observeStatsSpendByCurrencyDay(any(), any()) } returns flowOf(emptyList())
+        every { transactionRepository.observeOccasionalSpendByCurrencyDay(any(), any()) } returns flowOf(emptyList())
         every { transactionRepository.observeRecentTransactions(any()) } returns flowOf(emptyList())
         every { transactionRepository.observePendingTransactions() } returns flowOf(emptyList())
         every { categoryRepository.observeCategories() } returns flowOf(emptyList())

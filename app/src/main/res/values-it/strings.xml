@@ -336,6 +336,16 @@
     <string name="stats_next_period">Periodo successivo</string>
     <string name="stats_categories_title">Spese per categoria</string>
     <string name="stats_accounts_title">Spese per conto</string>
+    <string name="stats_tags_title">Spese per tag</string>
+    <string name="stats_tags_hint">Un movimento con più tag conta sotto ognuno.</string>
+    <plurals name="stats_tags_more">
+        <item quantity="one">Mostra un altro</item>
+        <item quantity="other">Mostra altri %1$d</item>
+    </plurals>
+    <string name="stats_loan_payments_title">Rate dei prestiti</string>
+    <string name="stats_loan_payments">Rate dei prestiti, 12 mesi</string>
+    <string name="stats_loan_payments_month">Rate dei prestiti, %1$s</string>
+    <string name="stats_loan_payments_hint">Fuori dalle spese: riducono un debito</string>
     <string name="stats_income_expense_title">Entrate e spese, ultimi 12 mesi</string>
     <string name="stats_balance_title">Saldo, ultimi 12 mesi</string>
     <string name="stats_total_spent_label">Totale speso nel periodo</string>
@@ -790,7 +800,49 @@
     <!-- Backup e ripristino (Fase 8) -->
     <string name="backup_title">Backup</string>
     <string name="backup_hero_title">I tuoi dati restano tuoi</string>
-    <string name="backup_hero_body">Saldo funziona completamente offline. Il backup è un singolo file JSON salvato dove scegli tu: nessun account, nessun cloud.</string>
+    <string name="backup_hero_body">Saldo funziona offline e non ha un cloud suo. Ogni copia dei tuoi dati passa da qui, e nessuna parte senza una tua scelta.</string>
+    <string name="auto_backup_title">Copia automatica</string>
+    <string name="auto_backup_body">Ogni giorno in cui qualcosa cambia, Saldo salva da sola un backup nella cartella che scegli. Tiene le copie degli ultimi giorni e una per ciascuno degli ultimi mesi.</string>
+    <string name="auto_backup_choose_folder">Scegli la cartella</string>
+    <string name="auto_backup_encryption_hint">Le copie vengono cifrate con AES-256. Solo la tua passphrase le apre.</string>
+    <string name="auto_backup_folder">Cartella: %1$s</string>
+    <string name="auto_backup_last_copy">Ultima copia: %1$s</string>
+    <string name="auto_backup_no_copy">Ancora nessuna copia</string>
+    <string name="auto_backup_encrypted">Copie cifrate con la tua passphrase</string>
+    <string name="auto_backup_on_phone">La cartella è su questo telefono: se lo perdi, perdi anche le copie. Accendi il backup del telefono qui sotto, oppure falla sincronizzare da un\'altra app.</string>
+    <string name="auto_backup_copy_now">Copia ora</string>
+    <string name="auto_backup_change_folder">Cambia cartella</string>
+    <string name="auto_backup_turn_off">Disattiva</string>
+    <string name="auto_backup_error_folder_lost">La cartella non c\'è più o Saldo non può più usarla. Scegline un\'altra.</string>
+    <string name="auto_backup_error_write_failed">L\'ultima copia non è riuscita. Saldo riprova da sola ogni giorno.</string>
+    <string name="auto_backup_error_passphrase_lost">Il telefono non ha più la passphrase delle copie. Disattiva la copia automatica e riattivala.</string>
+    <string name="auto_backup_passphrase_body">Protegge le copie automatiche. Resta su questo telefono, protetta dal sistema, per scrivere ogni copia senza chiedertela. Annotala altrove: su un telefono nuovo te la chiede il ripristino, e senza le copie non si aprono.</string>
+    <string name="auto_backup_passphrase_action">Continua</string>
+    <string name="auto_backup_snackbar_written">Copia salvata nella cartella</string>
+    <string name="auto_backup_snackbar_up_to_date">La copia è già aggiornata</string>
+    <string name="auto_backup_snackbar_empty">Non c\'è ancora niente da copiare</string>
+    <string name="auto_backup_snackbar_failed">Copia non riuscita</string>
+    <string name="auto_backup_snackbar_setup_failed">Saldo non può usare questa cartella. Scegline un\'altra.</string>
+    <string name="auto_backup_snackbar_passphrase_lost">Saldo è stata chiusa mentre sceglievi la cartella e la passphrase non viene conservata. Riprova.</string>
+    <string name="auto_backup_offer_title">I tuoi dati sono solo qui</string>
+    <string name="auto_backup_offer_body">Attiva la copia automatica: si imposta una volta sola</string>
+    <string name="auto_backup_offer_dismiss">Non mostrare più</string>
+    <string name="notif_auto_backup_title">La copia automatica è ferma</string>
+    <string name="notif_auto_backup_folder_lost">La cartella delle copie non c\'è più o Saldo non può più usarla. Tocca per sceglierne un\'altra.</string>
+    <string name="notif_auto_backup_write_failed">Da qualche giorno Saldo non riesce a scrivere nella cartella delle copie. Tocca per controllare.</string>
+    <string name="notif_auto_backup_passphrase_lost">Il telefono non ha più la passphrase delle copie. Tocca per attivarle di nuovo.</string>
+    <string name="system_backup_title">Includi nel backup del telefono</string>
+    <string name="system_backup_hint">Android salva una copia di Saldo nel tuo account Google, cifrata con il blocco schermo. La ritrovi su un telefono nuovo.</string>
+    <string name="system_backup_taken">Android ha preso la copia: %1$s</string>
+    <string name="system_backup_export_too">Per maggiore sicurezza esporta ogni tanto un file, per esempio su Drive.</string>
+    <string name="system_backup_transferred">Copia passata a un altro telefono: %1$s</string>
+    <string name="system_backup_not_yet">Android non ha ancora preso la copia. Di solito lo fa di notte, in carica e con il Wi-Fi, se il backup è attivo nelle impostazioni del telefono.</string>
+    <string name="system_backup_no_lock">Questo telefono non ha un blocco schermo. Senza, Android non può cifrare il backup, e Saldo non gli dà i tuoi dati.</string>
+    <string name="system_backup_waiting_title">Una copia dal tuo altro telefono</string>
+    <string name="system_backup_waiting_body">È arrivata con il backup di Android, con i dati del %1$s.</string>
+    <string name="system_backup_discard">Scarta</string>
+    <string name="system_backup_discard_title">Scartare questa copia?</string>
+    <string name="system_backup_discard_body">Potrebbe essere l\'unica che esiste. I dati di questo telefono non cambiano.</string>
     <string name="backup_export_title">Esporta backup</string>
     <string name="backup_export_body">Salva conti, movimenti, categorie, ricorrenze, tag e le tue impostazioni in un file.</string>
     <string name="backup_last_backup">Ultimo backup: %1$s</string>
@@ -892,6 +944,14 @@
         <item quantity="one">%1$d duplicato saltato</item>
         <item quantity="other">%1$d duplicati saltati</item>
     </plurals>
+    <plurals name="csv_import_stat_similar">
+        <item quantity="one">%1$d probabile duplicato saltato</item>
+        <item quantity="other">%1$d probabili duplicati saltati</item>
+    </plurals>
+    <plurals name="csv_import_stat_categorized">
+        <item quantity="one">Categoria proposta per %1$d movimento</item>
+        <item quantity="other">Categoria proposta per %1$d movimenti</item>
+    </plurals>
     <plurals name="csv_import_stat_adjusted">
         <item quantity="one">%1$d riga corretta in automatico</item>
         <item quantity="other">%1$d righe corrette in automatico</item>
@@ -916,6 +976,21 @@
     <string name="csv_import_options_title">Opzioni</string>
     <string name="csv_import_option_skip_duplicates">Salta i duplicati</string>
     <string name="csv_import_option_skip_duplicates_hint">Non reimporta i movimenti già presenti.</string>
+    <string name="csv_import_option_skip_similar">Salta i probabili duplicati</string>
+    <string name="csv_import_option_skip_similar_hint">Già registrati con altre parole, a pochi giorni di distanza.</string>
+    <string name="csv_import_option_suggest_categories">Proponi le categorie</string>
+    <string name="csv_import_option_suggest_categories_hint">Quelle che hai già dato alle stesse parole. Nel dubbio il movimento resta senza.</string>
+    <string name="csv_import_similar_title">Probabili duplicati</string>
+    <string name="csv_import_similar_hint">Stesso conto e stesso importo di un movimento che hai già. Spunta quelli da importare comunque.</string>
+    <string name="csv_import_similar_match">Già registrato: %1$s</string>
+    <plurals name="csv_import_similar_more">
+        <item quantity="one">Mostra un altro</item>
+        <item quantity="other">Mostra altri %1$d</item>
+    </plurals>
+    <plurals name="csv_import_similar_unlisted">
+        <item quantity="one">Un altro non è elencato e viene saltato.</item>
+        <item quantity="other">Altri %1$d non sono elencati e vengono saltati.</item>
+    </plurals>
     <string name="csv_import_target_account">Importa nel conto</string>
     <string name="csv_import_target_account_hint">Il file non dice a quale conto appartengono i movimenti.</string>
     <string name="csv_import_target_account_none">Il file non dice a quale conto appartengono i movimenti: crea prima un conto, poi importalo.</string>
@@ -967,7 +1042,7 @@
     <!-- Informazioni, in fondo alle Impostazioni (ADR 56) -->
     <string name="about_privacy_title">Niente account, pubblicità o tracciamento</string>
     <string name="about_privacy_summary">I tuoi dati restano sul telefono.</string>
-    <string name="about_privacy_body">Dalla rete arrivano solo i tassi di cambio, e la richiesta non contiene niente di tuo. Backup ed export vanno dove scegli tu.</string>
+    <string name="about_privacy_body">Dalla rete arrivano solo i tassi di cambio, e la richiesta non contiene niente di tuo. Backup ed export vanno dove scegli tu. Nel backup di Android Saldo entra solo se lo decidi tu.</string>
     <string-array name="about_library_roles">
         <item>Linguaggio, coroutine e serializzazione JSON (JetBrains)</item>
         <item>Grafici</item>
@@ -1505,15 +1580,15 @@
 
     <string name="guide_dashboard_title">Dashboard</string>
     <string name="guide_dashboard_p1">La Dashboard risponde in cinque secondi: quanto hai in tutto, cosa è uscito ed entrato oggi e nel mese, cosa sta per arrivare. Le schede si scelgono dalle Impostazioni.</string>
-    <string name="guide_dashboard_two_readings_title">Due letture dello stesso mese</string>
-    <string name="guide_dashboard_two_readings_body">Le schede Oggi e Mese dicono quanto denaro è uscito ed entrato davvero, e il Confronto mensile conta le spese allo stesso modo. Le Statistiche e i budget dicono quanto hai consumato: lasciano fuori i prestiti e i movimenti esclusi, e un rimborso riduce la spesa invece di essere un\'entrata. Quando le due cifre differiscono non è un errore: sono due domande diverse.</string>
+    <string name="guide_dashboard_one_figure_title">Una cifra sola per quanto spendi</string>
+    <string name="guide_dashboard_one_figure_body">Le schede Oggi e Mese, il Confronto mensile, le Statistiche e i widget contano allo stesso modo: i soldi prestati e i movimenti esclusi restano fuori, e un rimborso riduce la spesa invece di essere un\'entrata. I budget contano le stesse spese, meno i conti che lasci fuori. In Movimenti i totali sommano le righe che vedi, prestiti compresi.</string>
     <string name="guide_dashboard_spendable_title">Spendibile oggi</string>
     <string name="guide_dashboard_spendable_body">Con un budget complessivo, è quanto resta del suo periodo una volta tolti lo speso, i movimenti da confermare, quelli già datati più avanti e le ricorrenze in arrivo. Il calcolo si apre sotto la cifra, voce per voce.</string>
     <string name="guide_dashboard_forecast_title">La fine del mese</string>
-    <string name="guide_dashboard_forecast_body">Il saldo previsto a fine mese parte da quello di oggi e aggiunge ogni cosa nota nel giorno in cui arriva. È una stima e lo dice: una ricorrenza a importo variabile non ha una cifra da prevedere e resta fuori.</string>
+    <string name="guide_dashboard_forecast_body">Il saldo previsto a fine mese parte da quello di oggi e aggiunge ogni cosa nota nel giorno in cui arriva, rate dei prestiti comprese, e quanto spendi di solito in un giorno, preso dai tuoi ultimi mesi completi. È una stima e lo dice: compare dopo una settimana di spese registrate, e una ricorrenza a importo variabile resta fuori.</string>
 
     <string name="guide_stats_title">Statistiche</string>
-    <string name="guide_stats_p1">Le Statistiche mostrano dove vanno i soldi: per categoria, mese per mese, entrate contro uscite. Contano spese ed entrate e niente altro: trasferimenti e rettifiche non ci entrano mai.</string>
+    <string name="guide_stats_p1">Le Statistiche mostrano dove vanno i soldi: per categoria, mese per mese, entrate contro uscite. Contano spese ed entrate e niente altro: trasferimenti e rettifiche non ci entrano mai. Le rate dei prestiti che segui come conto sono dette a parte, sotto entrate e spese.</string>
     <string name="guide_stats_refunds_title">I rimborsi</string>
     <string name="guide_stats_refunds_body">Un\'entrata segnata come rimborso non conta come entrata: riduce la spesa della sua categoria nel mese in cui arriva. Se ti restituiscono metà di una cena, hai speso l\'altra metà.</string>
     <string name="guide_stats_recap_title">Il racconto del mese</string>

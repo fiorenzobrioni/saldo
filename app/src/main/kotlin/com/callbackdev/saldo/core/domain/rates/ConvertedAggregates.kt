@@ -62,8 +62,6 @@ object ConvertedAggregates {
                 month = merged.month.plusConverted(bucket.month, convert),
                 monthToDateSpend = merged.monthToDateSpend
                     .add(convert(bucket.monthToDateSpend) ?: BigDecimal.ZERO),
-                monthToDateNonRecurringSpend = merged.monthToDateNonRecurringSpend
-                    .add(convert(bucket.monthToDateNonRecurringSpend) ?: BigDecimal.ZERO),
                 previousMonthToDateSpend = merged.previousMonthToDateSpend
                     .add(convert(bucket.previousToDateSpend) ?: BigDecimal.ZERO),
                 // Each figure answers for itself: a foreign expense of last

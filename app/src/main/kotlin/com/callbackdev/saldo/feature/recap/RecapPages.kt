@@ -385,13 +385,13 @@ private fun RecapRecordBlock(label: String, value: String, detail: String?) {
     }
 }
 
-/** Page 5: income vs expenses with proportional bars and the savings rate. */
+/** Page 5: income, expenses and what went to the loans with proportional bars, and what was put aside. */
 @Composable
 internal fun RecapIncomeExpensePage(recap: MonthlyRecap, modifier: Modifier = Modifier) {
     RecapPage(modifier) {
         PageOverline(stringResource(R.string.recap_income_expense_title))
         Spacer(Modifier.height(24.dp))
-        val top = maxOf(recap.incomeTotal, recap.expenseTotal)
+        val top = maxOf(recap.incomeTotal, recap.expenseTotal, recap.loanPayments)
         RecapFlowBar(
             label = stringResource(R.string.recap_income_label),
             amountLabel = MoneyFormatter.formatSigned(recap.incomeTotal, recap.currency)
@@ -407,6 +407,16 @@ internal fun RecapIncomeExpensePage(recap: MonthlyRecap, modifier: Modifier = Mo
             color = MaterialTheme.moneyColors.expense,
             fraction = top.proportionOf(recap.expenseTotal),
         )
+        if (recap.loanPayments.signum() > 0) {
+            Spacer(Modifier.height(16.dp))
+            RecapFlowBar(
+                label = stringResource(R.string.stats_loan_payments_title),
+                amountLabel = MoneyFormatter.formatSigned(recap.loanPayments.negate(), recap.currency)
+                    .markedIf(recap.isLoanPaymentsEstimated),
+                color = MaterialTheme.moneyColors.neutral,
+                fraction = top.proportionOf(recap.loanPayments),
+            )
+        }
         recap.savingsRatePercent?.let { percent ->
             Spacer(Modifier.height(24.dp))
             Text(

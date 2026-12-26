@@ -16,12 +16,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +41,8 @@ import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.designsystem.visuals.AccountVisuals
 import com.callbackdev.saldo.core.designsystem.visuals.CategoryVisuals
+import com.callbackdev.saldo.feature.tags.TagAvatar
+import com.callbackdev.saldo.feature.tags.tagColor
 import java.math.BigDecimal
 import java.util.Currency
 
@@ -166,6 +174,46 @@ internal fun AccountSpendsCard(
     }
 }
 
+/**
+ * Per-tag spend of the period, each a share of the whole. Shown only with a tag in the period:
+ * who does not use tags has nothing to read here. The biggest few at once, the others on request.
+ */
+@Composable
+internal fun TagSpendsCard(
+    spends: List<TagSpend>,
+    currency: Currency,
+    onTagClick: (TagSpend) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val shown = if (expanded) spends else spends.take(COLLAPSED_TAGS)
+    StatsCard(title = stringResource(R.string.stats_tags_title), modifier = modifier) {
+        Text(
+            text = stringResource(R.string.stats_tags_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+        shown.forEach { spend ->
+            ShareRow(
+                avatar = { TagAvatar(name = spend.tag.name, size = AVATAR_SIZE) },
+                name = spend.tag.name,
+                amount = MoneyFormatter.format(spend.amount, currency),
+                percentLabel = stringResource(R.string.stats_percent, spend.percent),
+                fraction = spend.fraction,
+                barColor = tagColor(spend.tag.name),
+                onClick = { onTagClick(spend) },
+            )
+        }
+        val hidden = spends.size - shown.size
+        if (hidden > 0) {
+            TextButton(onClick = { expanded = true }) {
+                Text(pluralStringResource(R.plurals.stats_tags_more, hidden, hidden))
+            }
+        }
+    }
+}
+
 /** One row of a share list: avatar, name, amount/percent, proportional bar. */
 @Composable
 private fun ShareRow(
@@ -254,6 +302,7 @@ private fun ShareBar(
     }
 }
 
+private const val COLLAPSED_TAGS = 5
 private val AVATAR_SIZE = 40.dp
 private val BAR_HEIGHT = 6.dp
 private val PERCENT_WIDTH = 38.sp

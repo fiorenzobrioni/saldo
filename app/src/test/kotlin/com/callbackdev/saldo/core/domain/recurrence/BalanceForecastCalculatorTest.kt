@@ -6,6 +6,8 @@ import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.model.UpcomingMovement
 import com.callbackdev.saldo.core.domain.model.UpcomingOrigin
+import com.callbackdev.saldo.core.domain.rates.ExchangeRate
+import com.callbackdev.saldo.core.domain.rates.RateTable
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -30,12 +32,16 @@ class BalanceForecastCalculatorTest {
         lastGenerated: LocalDate? = null,
         isVariable: Boolean = false,
         isPaused: Boolean = false,
+        accountId: Long = 1L,
+        toAccountId: Long? = null,
+        received: BigDecimal? = amount,
+        toCurrency: Currency = currency,
     ) = RecurringRule(
         id = id,
         name = "rule-$id",
         type = type,
         currency = currency,
-        accountId = 1L,
+        accountId = accountId,
         frequency = frequency,
         startDate = startDate,
         amount = amount,
@@ -43,23 +49,30 @@ class BalanceForecastCalculatorTest {
         isVariableAmount = isVariable,
         lastGeneratedDate = lastGenerated,
         isPaused = isPaused,
+        transferAccountId = toAccountId,
+        transferAmount = received.takeIf { toAccountId != null },
+        transferCurrency = toCurrency.takeIf { toAccountId != null },
     )
 
     private fun forecast(
         balance: String = "100.00",
         today: LocalDate = LocalDate.of(2026, 7, 10),
-        nonRecurringMonthToDateSpend: String = "0.00",
+        dailySpend: String? = "0.00",
         rules: List<RecurringRule> = emptyList(),
+        includedAccountIds: Set<Long> = setOf(1L),
         upcoming: Map<LocalDate, BigDecimal> = emptyMap(),
         materializedOccurrences: Set<RuleOccurrence> = emptySet(),
+        rates: RateTable = RateTable.EMPTY,
     ) = BalanceForecastCalculator.projectToEndOfMonth(
         balanceAsOfToday = BigDecimal(balance),
         today = today,
-        nonRecurringMonthToDateSpend = BigDecimal(nonRecurringMonthToDateSpend),
+        dailySpend = dailySpend?.let(::BigDecimal),
         rules = rules,
+        includedAccountIds = includedAccountIds,
         upcoming = upcoming,
         materializedOccurrences = materializedOccurrences,
         currency = eur,
+        rates = rates,
     )
 
     @Test
@@ -86,35 +99,88 @@ class BalanceForecastCalculatorTest {
     }
 
     @Test
-    fun `the average daily spend is subtracted each day`() {
-        // 50.00 spent in 10 days: 5.00/day for the remaining 21 days.
-        val points = forecast(balance = "100.00", nonRecurringMonthToDateSpend = "50.00")
+    fun `the daily pace is subtracted each day`() {
+        // 5.00/day for the remaining 21 days.
+        val points = forecast(balance = "100.00", dailySpend = "5.00")
 
         assertEquals(BigDecimal("95.00"), points.first().balance)
         assertEquals(BigDecimal("-5.00"), points.last().balance)
     }
 
     @Test
-    fun `the daily average is rounded to the currency scale`() {
-        // 10.00 / 3 days elapsed = 3.33/day.
+    fun `without a pace there is no estimate`() {
+        assertTrue(forecast(dailySpend = null, rules = listOf(rule())).isEmpty())
+    }
+
+    // --- Recurring transfers (ADR 30, 33) ---
+
+    @Test
+    fun `an installment to a loan outside the total lowers the estimate on its day`() {
         val points = forecast(
-            balance = "100.00",
-            today = LocalDate.of(2026, 7, 3),
-            nonRecurringMonthToDateSpend = "10.00",
+            balance = "1000.00",
+            rules = listOf(rule(type = TransactionType.TRANSFER, amount = BigDecimal("700.00"), toAccountId = 9L)),
         )
 
-        assertEquals(BigDecimal("96.67"), points.first().balance)
+        val byDate = points.associate { it.date to it.balance }
+        assertEquals(BigDecimal("1000.00"), byDate[LocalDate.of(2026, 7, 19)])
+        assertEquals(BigDecimal("300.00"), byDate[LocalDate.of(2026, 7, 20)])
+        assertEquals(BigDecimal("300.00"), points.last().balance)
+    }
+
+    @Test
+    fun `a transfer inside the total moves nothing and one coming from outside raises it`() {
+        val savings = rule(type = TransactionType.TRANSFER, amount = BigDecimal("50.00"), toAccountId = 2L)
+        assertEquals(
+            BigDecimal("100.00"),
+            forecast(rules = listOf(savings), includedAccountIds = setOf(1L, 2L)).last().balance,
+        )
+        assertEquals(
+            BigDecimal("150.00"),
+            forecast(rules = listOf(savings), includedAccountIds = setOf(2L)).last().balance,
+        )
+    }
+
+    @Test
+    fun `a transfer between currencies counts what is sent until what is received is known`() {
+        val rates = RateTable.of(listOf(ExchangeRate("USD", LocalDate.of(2026, 7, 9), BigDecimal("2"))))
+        val abroad = rule(
+            type = TransactionType.TRANSFER,
+            amount = BigDecimal("50.00"),
+            received = null,
+            toAccountId = 2L,
+            toCurrency = usd,
+        )
+        assertEquals(
+            BigDecimal("100.00"),
+            forecast(rules = listOf(abroad), includedAccountIds = setOf(1L, 2L), rates = rates).last().balance,
+        )
+        assertEquals(BigDecimal("50.00"), forecast(rules = listOf(abroad), rates = rates).last().balance)
+    }
+
+    @Test
+    fun `a rule on an account outside the total does not bend the tail`() {
+        assertEquals(BigDecimal("100.00"), forecast(rules = listOf(rule(accountId = 9L))).last().balance)
+    }
+
+    @Test
+    fun `an installment already waiting for confirmation is counted once`() {
+        val points = forecast(
+            rules = listOf(rule(type = TransactionType.TRANSFER, amount = BigDecimal("70.00"), toAccountId = 9L)),
+            upcoming = mapOf(LocalDate.of(2026, 7, 20) to BigDecimal("-70.00")),
+            materializedOccurrences = setOf(RuleOccurrence(1L, LocalDate.of(2026, 7, 20))),
+        )
+
+        assertEquals(BigDecimal("30.00"), points.last().balance)
     }
 
     @Test
     fun `an already-charged recurrence does not bend the tail when there is no variable spend`() {
         // The user's case: a 1.00 monthly rule fired on the 1st, no other spend.
-        // Its amount lands in the balance, not in the non-recurring average (0),
+        // Its amount lands in the balance, not in the daily pace (0),
         // and its next occurrence is next month, so the tail stays flat.
         val points = forecast(
             balance = "100.00",
             today = LocalDate.of(2026, 7, 10),
-            nonRecurringMonthToDateSpend = "0.00",
             rules = listOf(
                 rule(amount = BigDecimal("1.00"), dayOfReference = 1, lastGenerated = LocalDate.of(2026, 7, 1)),
             ),

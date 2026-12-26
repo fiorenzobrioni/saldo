@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.callbackdev.saldo.BuildConfig
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.coroutines.suspendRunCatching
 import com.callbackdev.saldo.core.common.di.DefaultDispatcher
@@ -21,6 +22,7 @@ import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.usecase.GenerateRecurringMovementsUseCase
 import com.callbackdev.saldo.core.domain.usecase.ImportBackupUseCase
+import com.callbackdev.saldo.core.domain.usecase.SystemBackupUseCase
 import com.callbackdev.saldo.feature.backup.UnlockRequest
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -99,6 +101,7 @@ class OnboardingViewModel @Inject constructor(
     private val userPreferences: UserPreferencesRepository,
     private val importBackup: ImportBackupUseCase,
     private val generateRecurringMovements: GenerateRecurringMovementsUseCase,
+    private val systemBackup: SystemBackupUseCase,
     private val clock: Clock,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
@@ -113,6 +116,9 @@ class OnboardingViewModel @Inject constructor(
     /** A validated file held between inspection and confirmation. */
     private var pendingFile: BackupFile? = null
 
+    /** Whether [pendingFile] is the copy of Android's backup: restored, this phone goes on giving it one. */
+    private var isFromSystemBackup = false
+
     /** The container of a picked file, held while its passphrase is asked. */
     private var lockedEnvelope: EncryptedBackup? = null
 
@@ -123,6 +129,23 @@ class OnboardingViewModel @Inject constructor(
         // Prefilled so the typical path is amount + one tap; still editable.
         _uiState.update {
             it.copy(accountName = context.getString(R.string.onboarding_account_default_name))
+        }
+        offerCopyFromAnotherPhone()
+    }
+
+    /**
+     * A copy Android brought here with its own backup (ADR 68) is offered at
+     * once: on a new phone it is what the user is waiting for. Turned down, it
+     * stays where it is and the Backup screen offers it again.
+     */
+    private fun offerCopyFromAnotherPhone() {
+        viewModelScope.launch {
+            val content = suspendRunCatching { systemBackup.waitingCopy() }.getOrNull() ?: return@launch
+            val inspection = withContext(defaultDispatcher) { importBackup.inspect(content) }
+            if (inspection is ImportBackupUseCase.Inspection.Valid) {
+                isFromSystemBackup = true
+                onInspected(inspection)
+            }
         }
     }
 
@@ -216,6 +239,7 @@ class OnboardingViewModel @Inject constructor(
      */
     fun onRestoreFilePicked(uri: Uri) {
         if (_uiState.value.isWorking) return
+        isFromSystemBackup = false
         _uiState.update { it.copy(isWorking = true) }
         viewModelScope.launch {
             val inspection = suspendRunCatching {
@@ -286,6 +310,7 @@ class OnboardingViewModel @Inject constructor(
             // failures here do not fail the restore (the launch catch-up retries).
             result.onSuccess {
                 suspendRunCatching { generateRecurringMovements(LocalDate.now(clock)) }
+                if (isFromSystemBackup) suspendRunCatching { systemBackup.turnOn(BuildConfig.VERSION_NAME) }
             }
             _uiState.update { it.copy(isWorking = false) }
             result

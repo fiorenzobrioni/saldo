@@ -16,7 +16,6 @@ data class ForeignDashboardFlowsRow(
     val monthSpendMinor: Long?,
     val monthIncomeMinor: Long?,
     val monthToDateSpendMinor: Long?,
-    val monthToDateNonRecurringSpendMinor: Long?,
     val previousToDateSpendMinor: Long?,
 )
 
@@ -62,6 +61,14 @@ data class SpendCurrencyDayRow(
 /** [SpendCurrencyDayRow] broken down per category. */
 data class CategorySpendCurrencyDayRow(
     val categoryId: Long,
+    val currency: String,
+    val epochDay: Long,
+    val totalMinor: Long,
+)
+
+/** [SpendCurrencyDayRow] broken down per tag. */
+data class TagSpendCurrencyDayRow(
+    val tagId: Long,
     val currency: String,
     val epochDay: Long,
     val totalMinor: Long,

@@ -37,7 +37,6 @@ class ConvertedAggregatesTest {
             today = PeriodTotals(spend = BigDecimal("-10.00"), income = BigDecimal("5.00")),
             month = PeriodTotals(spend = BigDecimal("-100.00"), income = BigDecimal("50.00")),
             monthToDateSpend = BigDecimal("100.00"),
-            monthToDateNonRecurringSpend = BigDecimal("80.00"),
             previousMonthToDateSpend = BigDecimal("90.00"),
         )
         val foreign = ForeignDashboardDayFlows(
@@ -46,7 +45,6 @@ class ConvertedAggregatesTest {
             today = PeriodTotals(spend = BigDecimal("-20.00"), income = BigDecimal.ZERO),
             month = PeriodTotals(spend = BigDecimal("-20.00"), income = BigDecimal("10.00")),
             monthToDateSpend = BigDecimal("20.00"),
-            monthToDateNonRecurringSpend = BigDecimal("20.00"),
             previousToDateSpend = BigDecimal("40.00"),
         )
 
@@ -57,7 +55,6 @@ class ConvertedAggregatesTest {
         assertEquals(BigDecimal("-110.00"), merged.value.month.spend)
         assertEquals(BigDecimal("55.00"), merged.value.month.income)
         assertEquals(BigDecimal("110.00"), merged.value.monthToDateSpend)
-        assertEquals(BigDecimal("90.00"), merged.value.monthToDateNonRecurringSpend)
         assertEquals(BigDecimal("110.00"), merged.value.previousMonthToDateSpend)
         assertTrue(merged.includesEstimates)
         assertTrue(merged.value.isTodayEstimated)
@@ -72,7 +69,6 @@ class ConvertedAggregatesTest {
             today = PeriodTotals(),
             month = PeriodTotals(),
             monthToDateSpend = BigDecimal.ZERO,
-            monthToDateNonRecurringSpend = BigDecimal.ZERO,
             previousToDateSpend = BigDecimal("40.00"),
         )
         val earlier = lastMonth.copy(month = PeriodTotals(spend = BigDecimal("-20.00")))
@@ -104,7 +100,6 @@ class ConvertedAggregatesTest {
             today = PeriodTotals(),
             month = PeriodTotals(),
             monthToDateSpend = BigDecimal("99.00"),
-            monthToDateNonRecurringSpend = BigDecimal.ZERO,
             previousToDateSpend = BigDecimal.ZERO,
         )
 

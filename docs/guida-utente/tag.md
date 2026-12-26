@@ -34,6 +34,10 @@ L'eliminazione rimuove il tag e lo toglie dai movimenti che lo avevano: **i movi
 
 Unione ed eliminazione non hanno l'annullamento con un tocco che trovi altrove nell'app: toccano molte righe in una volta, e un ripristino parziale mentirebbe. Per questo chiedono conferma prima.
 
+## Nelle Statistiche
+
+La card **Spese per tag** dice quanto è andato a ogni tag nel periodo scelto, e che parte è di tutto lo speso: quanto è costata la vacanza, sommando voli, ristoranti e benzina. Un tocco apre quei movimenti. Un movimento con più tag conta per intero sotto ognuno, quindi le quote non fanno cento. La card compare solo se nel periodo c'è una spesa con un tag.
+
 ## Nei filtri
 
 Nel registro puoi filtrare per uno o più tag e leggere il totale della vista filtrata. Se rinomini un tag mentre un filtro è attivo, il filtro continua a valere; se unisci o elimini, il chip del tag che non esiste più sparisce da solo dai filtri attivi.

@@ -62,6 +62,7 @@ import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.domain.model.TransactionType
+import com.callbackdev.saldo.feature.backup.BackupOfferViewModel
 import com.callbackdev.saldo.feature.transactions.movementSpeedDialActions
 import com.callbackdev.saldo.navigation.FilteredTransactionsRoute
 import java.math.BigDecimal
@@ -98,9 +99,12 @@ fun DashboardScreen(
     onNavigateToFiltered: (FilteredTransactionsRoute) -> Unit,
     onNavigateToRecap: (YearMonth) -> Unit,
     onNavigateToRates: () -> Unit,
+    onNavigateToBackup: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel(),
+    backupOfferViewModel: BackupOfferViewModel = hiltViewModel(),
 ) {
+    val isBackupOffered by backupOfferViewModel.isOffered.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Both breakdown expansions live in the ViewModel so they survive scrolling
     // the cards out of view and moving between screens, resetting to their
@@ -197,6 +201,9 @@ fun DashboardScreen(
                     onRecapClick = onNavigateToRecap,
                     onRecapDismiss = viewModel::dismissRecapTeaser,
                     onRatesClick = onNavigateToRates,
+                    isBackupOffered = isBackupOffered,
+                    onBackupOfferClick = onNavigateToBackup,
+                    onBackupOfferDismiss = backupOfferViewModel::dismiss,
                 )
             }
 
@@ -329,6 +336,9 @@ private fun DashboardContent(
     onRecapClick: (YearMonth) -> Unit,
     onRecapDismiss: () -> Unit,
     onRatesClick: () -> Unit,
+    isBackupOffered: Boolean,
+    onBackupOfferClick: () -> Unit,
+    onBackupOfferDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shownSafeToSpend = uiState.safeToSpend?.takeIf { uiState.cardPrefs.showSafeToSpend }
@@ -368,6 +378,9 @@ private fun DashboardContent(
                 )
             }
         }
+        if (isBackupOffered) {
+            item { BackupOfferCard(onClick = onBackupOfferClick, onDismiss = onBackupOfferDismiss) }
+        }
         shownSafeToSpend?.let { safeToSpend ->
             item {
                 SafeToSpendCard(
@@ -392,7 +405,7 @@ private fun DashboardContent(
                         FilteredTransactionsRoute(
                             startEpochDay = uiState.date.toEpochDay(),
                             endEpochDayExclusive = uiState.date.plusDays(1).toEpochDay(),
-                            activeAccountsOnly = true,
+                            statsScope = true,
                         ),
                     )
                 },
@@ -404,7 +417,7 @@ private fun DashboardContent(
                         FilteredTransactionsRoute(
                             startEpochDay = firstOfMonth.toEpochDay(),
                             endEpochDayExclusive = uiState.date.plusDays(1).toEpochDay(),
-                            activeAccountsOnly = true,
+                            statsScope = true,
                         ),
                     )
                 },

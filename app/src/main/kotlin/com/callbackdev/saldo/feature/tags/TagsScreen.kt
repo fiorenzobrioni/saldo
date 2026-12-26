@@ -319,6 +319,9 @@ internal fun movementCountLabel(count: Int): String =
         pluralStringResource(R.plurals.tags_movement_count, count, count)
     }
 
+/** The stable color of a tag, taken from its name. */
+internal fun tagColor(name: String): Color = CategoryVisuals.color(tagColorKey(name))
+
 /**
  * Initials on a tint derived from the name itself, the same trick as the
  * counterparty avatars: no color is stored for a tag, but a stable one makes
@@ -328,7 +331,7 @@ internal fun movementCountLabel(count: Int): String =
 internal fun TagAvatar(name: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     InitialsAvatar(
         initials = tagInitials(name),
-        color = CategoryVisuals.color(tagColorKey(name)),
+        color = tagColor(name),
         size = size,
         modifier = modifier,
     )

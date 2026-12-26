@@ -25,6 +25,7 @@ import com.callbackdev.saldo.core.domain.model.MonthlyNet
 import com.callbackdev.saldo.core.domain.model.MonthlyTotal
 import com.callbackdev.saldo.core.domain.model.PeriodTotals
 import com.callbackdev.saldo.core.domain.model.SpendDayTotal
+import com.callbackdev.saldo.core.domain.model.TagSpendDayTotal
 import com.callbackdev.saldo.core.domain.model.StatsPeriodTotals
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
@@ -418,9 +419,6 @@ class RoomTransactionRepository @Inject constructor(
                     monthToDateSpend = MoneyMapper
                         .toAmount(row.monthToDateSpendMinor ?: 0L, rowCurrency)
                         .negate(),
-                    monthToDateNonRecurringSpend = MoneyMapper
-                        .toAmount(row.monthToDateNonRecurringSpendMinor ?: 0L, rowCurrency)
-                        .negate(),
                     previousToDateSpend = MoneyMapper
                         .toAmount(row.previousToDateSpendMinor ?: 0L, rowCurrency)
                         .negate(),
@@ -511,11 +509,37 @@ class RoomTransactionRepository @Inject constructor(
         foreignFlowDao.observeSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
             .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
 
-    override fun observeCashSpendByCurrencyDay(
+    override fun observeStatsSpendByCurrencyDay(
         start: LocalDate,
         endExclusive: LocalDate,
     ): Flow<List<SpendDayTotal>> =
-        foreignFlowDao.observeCashSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
+        foreignFlowDao.observeStatsSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
+            .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
+
+    override fun observeLoanPaymentsByCurrencyDay(
+        start: LocalDate,
+        endExclusive: LocalDate,
+    ): Flow<List<SpendDayTotal>> =
+        foreignFlowDao.observeLoanPaymentsByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
+            .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
+
+    override fun observeTagSpendByCurrencyDay(
+        start: LocalDate,
+        endExclusive: LocalDate,
+    ): Flow<List<TagSpendDayTotal>> =
+        foreignFlowDao.observeTagSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
+            .map { rows ->
+                rows.mapNotNull { row ->
+                    SpendCurrencyDayRow(row.currency, row.epochDay, row.totalMinor).toDomainOrNull()
+                        ?.let { TagSpendDayTotal(row.tagId, it) }
+                }
+            }
+
+    override fun observeOccasionalSpendByCurrencyDay(
+        start: LocalDate,
+        endExclusive: LocalDate,
+    ): Flow<List<SpendDayTotal>> =
+        foreignFlowDao.observeOccasionalSpendByCurrencyDay(start.toEpochDay(), endExclusive.toEpochDay())
             .map { rows -> rows.mapNotNull { it.toDomainOrNull() } }
 
     override suspend fun getSpendByCurrencyDay(

@@ -392,7 +392,7 @@ class TransactionsViewModel @Inject constructor(
         if (current !is CsvImportStage.Preview || current.analysis.isEmpty) return
         _importStage.value = current.copy(isBusy = true)
         viewModelScope.launch {
-            suspendRunCatching { csvImporter.commit(current.analysis) }
+            suspendRunCatching { csvImporter.commit(current.analysis, current.options) }
                 .onSuccess { report ->
                     parsedCsv = null
                     _importStage.value = CsvImportStage.Done(report)

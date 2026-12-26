@@ -4,11 +4,9 @@ import com.callbackdev.saldo.core.domain.model.DailyBalance
 import com.callbackdev.saldo.core.domain.model.RecurringRule
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.model.UpcomingMovement
-import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.callbackdev.saldo.core.domain.rates.CurrencyConverter
 import com.callbackdev.saldo.core.domain.rates.RateTable
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import java.util.Currency
 
@@ -18,11 +16,14 @@ import java.util.Currency
  * [LocalDate.getMonth]. Pure date/amount math, fully unit-testable.
  *
  * The estimate walks day by day from the balance **as of today** - the point
- * the drawn sparkline ends on - subtracting the month's average daily spend and
+ * the drawn sparkline ends on - subtracting what goes out on an ordinary day and
  * applying, on their own dates, three kinds of things that are known to be
  * coming (ADR 36):
  *
- * 1. fixed-amount recurring expenses *and* incomes, from their schedules.
+ * 1. fixed-amount recurring expenses, incomes *and* transfers, from their
+ *    schedules. A transfer counts only when it crosses the edge of the total:
+ *    a loan installment leaves an included account for one that is not
+ *    (ADR 33), a payment to savings kept in the total moves nothing.
  *    Incomes matter: a salary landing on the 27th is the difference between a
  *    forecast that dips and one that recovers, and ignoring it would make the
  *    tail systematically pessimistic. Variable-amount rules have no knowable
@@ -37,11 +38,12 @@ import java.util.Currency
  * instead would book every future movement immediately, on the first day of the
  * tail, and disagree with the point the solid line ends on.
  *
- * The daily average is built from *non-recurring* month-to-date spend only
- * (manual movements), never the raw month total: a recurring charge already
- * booked this month would otherwise inflate the average and be counted a
+ * The daily pace comes from `UsualSpendCalculator.dailyPace` and is built from
+ * *non-recurring* spend only: a recurring charge would otherwise be counted a
  * second time against its explicit future occurrences. Recurring spending is
- * thus modelled once, on its dates.
+ * thus modelled once, on its dates. It is the pace of the complete months and
+ * not of the one under way, so one exceptional expense, or the first days of a
+ * month, do not bend the tail.
  *
  * Double counting between (1) and the other two is what the occurrence guard
  * prevents: an upcoming movement that materializes a rule occurrence takes that
@@ -58,35 +60,34 @@ object BalanceForecastCalculator {
 
     /**
      * Estimated balances for each day after [today] through the end of its
-     * month; empty when [today] is the last day of the month.
+     * month; empty when [today] is the last day of the month, or without a
+     * [dailySpend]: an estimate that does not know what is spent is not one.
      *
      * [balanceAsOfToday] is the balance counting movements dated up to today,
      * i.e. the last point of the drawn sparkline, so the dashed tail attaches
      * exactly where the solid line ends. [upcoming] holds the confirmed
      * future-dated movements and the pending occurrences, already reduced to
      * their signed effect on that same total by [upcomingNetByDay].
+     * [includedAccountIds] are the accounts that make that total: a rule moves
+     * it only through them.
      */
     @Suppress("LongParameterList") // One argument per forecast ingredient, all required.
     fun projectToEndOfMonth(
         balanceAsOfToday: BigDecimal,
         today: LocalDate,
-        nonRecurringMonthToDateSpend: BigDecimal,
+        dailySpend: BigDecimal?,
         rules: List<RecurringRule>,
+        includedAccountIds: Set<Long>,
         upcoming: Map<LocalDate, BigDecimal>,
         materializedOccurrences: Set<RuleOccurrence>,
         currency: Currency,
         rates: RateTable = RateTable.EMPTY,
     ): List<DailyBalance> {
         val endOfMonth = today.withDayOfMonth(today.lengthOfMonth())
-        if (today >= endOfMonth) return emptyList()
+        if (dailySpend == null || today >= endOfMonth) return emptyList()
 
-        val dailySpend = nonRecurringMonthToDateSpend.max(BigDecimal.ZERO).divide(
-            BigDecimal(today.dayOfMonth),
-            MoneyMapper.fractionDigits(currency),
-            RoundingMode.HALF_UP,
-        )
         val netByDay =
-            recurringNetByDay(rules, today, endOfMonth, materializedOccurrences, currency, rates)
+            recurringNetByDay(rules, includedAccountIds, today, endOfMonth, materializedOccurrences, currency, rates)
 
         var running = balanceAsOfToday
         return generateSequence(today.plusDays(1)) { it.plusDays(1) }
@@ -159,16 +160,17 @@ object BalanceForecastCalculator {
     }
 
     /**
-     * Signed net effect of the fixed-amount recurring flows in [currency] on
-     * each day after [today] through [endOfMonth]: expenses negative, incomes
-     * positive. Each rule's window starts the day after `lastGeneratedDate`
-     * when that is in the future, mirroring [UpcomingChargesCalculator], and
-     * any occurrence already materialized by an upcoming movement is skipped:
-     * the row itself is counted, the schedule that produced it is not.
+     * Signed net effect of the fixed-amount recurring flows on each day after
+     * [today] through [endOfMonth]. Each rule's window starts the day after
+     * `lastGeneratedDate` when that is in the future, mirroring
+     * [UpcomingChargesCalculator], and any occurrence already materialized by
+     * an upcoming movement is skipped: the row itself is counted, the schedule
+     * that produced it is not.
      */
     @Suppress("LongParameterList") // Same ingredient list as the public entry point.
     private fun recurringNetByDay(
         rules: List<RecurringRule>,
+        includedAccountIds: Set<Long>,
         today: LocalDate,
         endOfMonth: LocalDate,
         materializedOccurrences: Set<RuleOccurrence>,
@@ -178,31 +180,55 @@ object BalanceForecastCalculator {
         val tomorrow = today.plusDays(1)
         val net = mutableMapOf<LocalDate, BigDecimal>()
         rules
-            .filter { rule ->
-                (rule.type == TransactionType.EXPENSE || rule.type == TransactionType.INCOME) &&
-                    !rule.isPaused &&
-                    !rule.isVariableAmount &&
-                    rule.amount != null
-            }
+            .filter { rule -> !rule.isPaused && !rule.isVariableAmount && rule.amount != null }
             .forEach { rule ->
                 val floor = rule.lastGeneratedDate?.plusDays(1)?.takeIf { it > tomorrow } ?: tomorrow
                 if (floor > endOfMonth) return@forEach
-                // Foreign rules enter at the latest known rate (a future flow
-                // has no historical rate); without one they stay out, as they
-                // always did before conversion existed.
-                val amount = when (rule.currency) {
-                    currency -> rule.amount!!
-                    else -> CurrencyConverter
-                        .convertAtLatest(rule.amount!!, rule.currency, currency, rates)
-                        ?.amount
-                        ?: return@forEach
-                }
-                val signed = if (rule.type == TransactionType.EXPENSE) amount.negate() else amount
+                val effect = effectOnTotal(rule, includedAccountIds, currency, rates)
+                if (effect.signum() == 0) return@forEach
                 RecurrenceCalculator.occurrencesInClosedRange(rule, floor, endOfMonth)
                     .filterNot { date -> RuleOccurrence(rule.id, date) in materializedOccurrences }
-                    .forEach { date -> net.merge(date, signed, BigDecimal::add) }
+                    .forEach { date -> net.merge(date, effect, BigDecimal::add) }
             }
         return net
+    }
+
+    /**
+     * What one occurrence of [rule] does to the total of [includedAccountIds]:
+     * each leg counts against its own account, as in [upcomingNetByDay], so a
+     * transfer inside the total is worth nothing and one across its edge is
+     * worth its amount. A cross-currency transfer does not know what will be
+     * received until confirmed (ADR 24): the amount sent stands in for it.
+     * Foreign amounts enter at the latest known rate (a future flow has no
+     * historical one) and stay out without it.
+     */
+    private fun effectOnTotal(
+        rule: RecurringRule,
+        includedAccountIds: Set<Long>,
+        target: Currency,
+        rates: RateTable,
+    ): BigDecimal {
+        fun inTarget(amount: BigDecimal, from: Currency): BigDecimal = when (from) {
+            target -> amount
+            else -> CurrencyConverter.convertAtLatest(amount, from, target, rates)?.amount ?: BigDecimal.ZERO
+        }
+
+        val sent = rule.amount ?: return BigDecimal.ZERO
+        val own = if (rule.accountId in includedAccountIds) inTarget(sent, rule.currency) else BigDecimal.ZERO
+        return when (rule.type) {
+            TransactionType.INCOME -> own
+            TransactionType.TRANSFER -> {
+                val receivedAmount = rule.transferAmount
+                val receivedCurrency = rule.transferCurrency
+                val received = when {
+                    rule.transferAccountId !in includedAccountIds -> BigDecimal.ZERO
+                    receivedAmount != null && receivedCurrency != null -> inTarget(receivedAmount, receivedCurrency)
+                    else -> inTarget(sent, rule.currency)
+                }
+                received.subtract(own)
+            }
+            else -> own.negate()
+        }
     }
 }
 

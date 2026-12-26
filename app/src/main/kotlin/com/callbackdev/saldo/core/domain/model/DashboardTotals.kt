@@ -5,9 +5,9 @@ import java.time.LocalDate
 
 /** Net expense/income of a time window. */
 data class PeriodTotals(
-    /** Sum of expenses (<= 0). */
+    /** Sum of expenses and refunds: negative, above zero only when refunds outweigh the expenses. */
     val spend: BigDecimal = BigDecimal.ZERO,
-    /** Sum of incomes (>= 0). */
+    /** Sum of incomes, refunds excluded (>= 0). */
     val income: BigDecimal = BigDecimal.ZERO,
 ) {
     val net: BigDecimal get() = spend.add(income)
@@ -22,15 +22,8 @@ data class PeriodTotals(
 data class DashboardTotals(
     val today: PeriodTotals = PeriodTotals(),
     val month: PeriodTotals = PeriodTotals(),
-    /** Positive magnitude spent from the 1st of the month through today. */
+    /** Spent from the 1st of the month through today, positive; below zero when refunds outweigh it. */
     val monthToDateSpend: BigDecimal = BigDecimal.ZERO,
-    /**
-     * Positive magnitude spent from the 1st of the month through today by
-     * non-recurring (manual) movements only: the base of the forecast's daily
-     * spend average, so recurring charges already booked this month do not
-     * inflate it and get double-counted against their explicit future dates.
-     */
-    val monthToDateNonRecurringSpend: BigDecimal = BigDecimal.ZERO,
     /** Positive magnitude spent by this same day last month. */
     val previousMonthToDateSpend: BigDecimal = BigDecimal.ZERO,
     /** Whether [today] holds amounts converted from another currency (ADR 40). */

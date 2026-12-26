@@ -4,6 +4,7 @@ import com.callbackdev.saldo.core.domain.model.CategoryTotal
 import com.callbackdev.saldo.core.domain.model.DailyActivity
 import com.callbackdev.saldo.core.domain.model.RecapBusiestDay
 import com.callbackdev.saldo.core.domain.model.RecapOriginalAmount
+import com.callbackdev.saldo.core.domain.model.SpendDayTotal
 import com.callbackdev.saldo.core.domain.model.StatsPeriodTotals
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
@@ -12,8 +13,10 @@ import com.callbackdev.saldo.core.domain.rates.RateTable
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -42,6 +45,7 @@ class GetMonthlyRecapUseCaseTest {
         recurringSpend: BigDecimal = BigDecimal.ZERO,
         previousTotals: StatsPeriodTotals = StatsPeriodTotals(BigDecimal.ZERO, BigDecimal.ZERO),
         previousCategoryTotals: List<CategoryTotal> = emptyList(),
+        loanDays: List<SpendDayTotal> = emptyList(),
     ) {
         val monthStart = month.atDay(1)
         coEvery { repository.getStatsPeriodTotals(monthStart, any(), eur) } returns totals
@@ -49,6 +53,7 @@ class GetMonthlyRecapUseCaseTest {
         coEvery { repository.getDailyActivity(any(), any(), eur) } returns activity
         coEvery { repository.getBiggestExpense(any(), any(), eur) } returns biggestExpense
         coEvery { repository.getRecurringSpendTotal(any(), any(), eur) } returns recurringSpend
+        every { repository.observeLoanPaymentsByCurrencyDay(monthStart, any()) } returns flowOf(loanDays)
         val previousStart = month.minusMonths(1).atDay(1)
         coEvery { repository.getStatsPeriodTotals(previousStart, monthStart, eur) } returns previousTotals
         coEvery { repository.getCategoryTotals(previousStart, monthStart, eur) } returns previousCategoryTotals
@@ -210,6 +215,21 @@ class GetMonthlyRecapUseCaseTest {
 
         // Net 766 over 2000 = 38.3%, floored.
         assertEquals(38, useCase(month, eur).savingsRatePercent)
+    }
+
+    @Test
+    fun `what went to a loan was not put aside`() = runTest {
+        fun paid(amount: String) = listOf(SpendDayTotal(eur, month.atDay(1), BigDecimal(amount)))
+        val totals = StatsPeriodTotals(BigDecimal("-1234.00"), BigDecimal("2000.00"))
+        stub(totals = totals, loanDays = paid("-466.00"))
+        val recap = useCase(month, eur)
+        // 300 of 2000, not 766; the spend and the net stay those of the Statistics.
+        assertEquals(15, recap.savingsRatePercent)
+        assertEquals(BigDecimal("466.00"), recap.loanPayments)
+        assertEquals(BigDecimal("766.00"), recap.net)
+
+        stub(totals = totals, loanDays = paid("-800.00"))
+        assertNull(useCase(month, eur).savingsRatePercent)
     }
 
     @Test

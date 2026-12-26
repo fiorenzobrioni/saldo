@@ -31,7 +31,8 @@ import java.util.Currency
 
 /**
  * The month comparison draws its lines from one query and writes its sentence from another: on a
- * real database the lines must end on the figures of the sentence, whatever the ledger holds.
+ * real database the lines must end on the figures of the sentence, and both on those of the
+ * statistics (ADR 66), whatever the ledger holds.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -62,7 +63,12 @@ class MonthComparisonFiguresTest {
     @After
     fun tearDown() = database.close()
 
-    private suspend fun account(name: String, currency: Currency = eur, isArchived: Boolean = false): Long =
+    private suspend fun account(
+        name: String,
+        currency: Currency = eur,
+        isArchived: Boolean = false,
+        isIncludedInBudget: Boolean = true,
+    ): Long =
         accounts.upsert(
             Account(
                 name = name,
@@ -70,6 +76,7 @@ class MonthComparisonFiguresTest {
                 currency = currency,
                 initialBalance = BigDecimal.ZERO,
                 isArchived = isArchived,
+                isIncludedInBudget = isIncludedInBudget,
             ),
         )
 
@@ -95,6 +102,7 @@ class MonthComparisonFiguresTest {
         val main = account("Main")
         val dollars = account("Dollars", usd)
         val closed = account("Closed", isArchived = true)
+        val unbudgeted = account("Out of the budget", isIncludedInBudget = false)
         for (month in listOf(6, 7)) {
             for (day in listOf(1, 9, 15, 30)) {
                 val date = LocalDate.of(2026, month, day)
@@ -104,6 +112,11 @@ class MonthComparisonFiguresTest {
                 write(main, date, "-50.00") { copy(isPending = true) }
                 write(closed, date, "-70.00")
                 write(main, date, "4.00") { copy(type = TransactionType.INCOME, isRefund = true) }
+                write(main, date, "100.00") { copy(type = TransactionType.INCOME) }
+                write(main, date, "30.00") {
+                    copy(type = TransactionType.INCOME, isExcludedFromStats = true, counterparty = "Luca")
+                }
+                write(unbudgeted, date, "-3.00")
             }
         }
     }
@@ -117,7 +130,7 @@ class MonthComparisonFiguresTest {
             rates,
         ).value
         val lines = buildMonthComparison(
-            transactions.observeCashSpendByCurrencyDay(windows.previousStart, windows.todayEnd).first(),
+            transactions.observeStatsSpendByCurrencyDay(windows.previousStart, windows.todayEnd).first(),
             eur,
             today,
             rates,
@@ -133,6 +146,30 @@ class MonthComparisonFiguresTest {
         for (today in listOf(LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 15), LocalDate.of(2026, 7, 31))) {
             assertLinesEndOnTheFigures(today, RateTable.EMPTY)
             assertLinesEndOnTheFigures(today, rates)
+        }
+    }
+
+    @Test
+    fun `the month on the dashboard is the month in the statistics`() = runBlocking {
+        seed()
+        for (today in listOf(LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 15), LocalDate.of(2026, 7, 31))) {
+            val windows = DashboardWindows.around(today)
+            for (table in listOf(RateTable.EMPTY, rates)) {
+                val dashboard = ConvertedAggregates.mergeDashboardTotals(
+                    transactions.observeDashboardTotals(windows, eur).first(),
+                    transactions.observeForeignDashboardFlows(windows, eur).first(),
+                    eur,
+                    table,
+                ).value.month
+                val statistics = ConvertedAggregates.mergeMonthlyTotals(
+                    transactions.observeMonthlyTotals(windows.monthStart, windows.todayEnd, eur).first(),
+                    transactions.observeForeignMonthlyTotals(windows.monthStart, windows.todayEnd, eur).first(),
+                    eur,
+                    table,
+                ).value.single()
+                assertEquals(statistics.expense.setScale(2), dashboard.spend.setScale(2))
+                assertEquals(statistics.income.setScale(2), dashboard.income.setScale(2))
+            }
         }
     }
 }

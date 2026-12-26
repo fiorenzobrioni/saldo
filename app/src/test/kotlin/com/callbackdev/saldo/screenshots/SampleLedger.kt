@@ -3,6 +3,7 @@ package com.callbackdev.saldo.screenshots
 import android.content.Context
 import androidx.annotation.StringRes
 import com.callbackdev.saldo.R
+import com.callbackdev.saldo.core.common.autobackup.AutoBackupStore
 import com.callbackdev.saldo.core.designsystem.visuals.AccountVisuals
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
@@ -60,6 +61,7 @@ class SampleLedger @Inject constructor(
     private val exchangeRates: ExchangeRateRepository,
     private val generateRecurring: GenerateRecurringMovementsUseCase,
     private val processStatements: ProcessDueCreditCardStatementsUseCase,
+    private val autoBackup: AutoBackupStore,
 ) {
     private val eur = Currency.getInstance("EUR")
     private val gbp = Currency.getInstance("GBP")
@@ -83,6 +85,8 @@ class SampleLedger @Inject constructor(
         processStatements(TODAY)
         seedPlans()
         seedExchangeRates()
+        // The offer of the automatic copy was answered long ago: it is not part of an ordinary day.
+        autoBackup.dismissOffer()
     }
 
     private suspend fun seedAccounts() {

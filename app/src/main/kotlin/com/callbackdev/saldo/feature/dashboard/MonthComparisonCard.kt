@@ -50,7 +50,7 @@ import java.util.Currency
  * said in a sentence, and the two months' spending day by day under it. The current month is the
  * primary line and stops at today with a dot; the previous one runs muted to the end of its own
  * month. The key under the chart carries the two figures the sentence comes from. No forecast on
- * purpose: this card compares facts with facts. The figures are the cash spend of the month's
+ * purpose: this card compares facts with facts. The figures are the spend of the month's
  * card. Tap opens the statistics tab.
  */
 @Composable
@@ -159,7 +159,9 @@ private fun MonthComparisonChart(
         val previous = listOf(0f) + comparison.previous.map { it.toFloat() }
         val current = listOf(0f) + comparison.current.map { it.toFloat() }
         val max = (previous + current).max()
-        fun normalize(series: List<Float>): List<Float> = series.map { if (max == 0f) 0f else it / max }
+        // A month of refunds only stays on the floor of the drawing.
+        fun normalize(series: List<Float>): List<Float> =
+            series.map { if (max == 0f) 0f else (it / max).coerceAtLeast(0f) }
         ComparisonGeometry(
             previous = normalize(previous),
             current = normalize(current),

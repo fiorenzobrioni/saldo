@@ -511,68 +511,55 @@ interface TransactionDao {
      * Every dashboard figure in one aggregate row: today's and this month's
      * expense/income sums plus the month-to-date and previous-month-to-date
      * spend, restricted to [currency]. Transfers and adjustments are excluded by
-     * the type filter; pending movements never count. Unlike statistics, these
-     * are cash figures: movements flagged out of statistics still count.
-     *
-     * Movements on archived accounts are left out, so these cards agree with
-     * the total balance sitting right above them (which drops archived
-     * accounts too). Archiving therefore rewrites these figures retroactively,
-     * exactly like it does for the balance and its history: the two must tell
-     * the same story about the same set of accounts. The budget-exclusion flag
-     * is a different axis and deliberately does not apply here - it only
-     * governs budget progress and safe-to-spend.
+     * the type filter; pending movements never count. These are the statistics'
+     * own figures ([observeMonthlyTotals]: refunds net the spend instead of
+     * being an income, movements out of the statistics are left out, archived
+     * accounts count), so "spent this month" is one number across the app
+     * (ADR 66).
      */
     @Suppress("LongParameterList") // One day per window boundary; a DAO cannot take a POJO.
     @Query(
         """
         SELECT
             SUM(
-                CASE WHEN t.type = 'EXPENSE'
+                CASE WHEN (t.type = 'EXPENSE' OR t.isRefund = 1)
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :todayStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS todaySpendMinor,
             SUM(
-                CASE WHEN t.type = 'INCOME'
+                CASE WHEN t.type = 'INCOME' AND t.isRefund = 0
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :todayStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS todayIncomeMinor,
             SUM(
-                CASE WHEN t.type = 'EXPENSE'
+                CASE WHEN (t.type = 'EXPENSE' OR t.isRefund = 1)
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthSpendMinor,
             SUM(
-                CASE WHEN t.type = 'INCOME'
+                CASE WHEN t.type = 'INCOME' AND t.isRefund = 0
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthIncomeMinor,
             SUM(
-                CASE WHEN t.type = 'EXPENSE'
+                CASE WHEN (t.type = 'EXPENSE' OR t.isRefund = 1)
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS monthToDateSpendMinor,
             SUM(
-                CASE WHEN t.type = 'EXPENSE' AND t.recurringRuleId IS NULL
-                    AND a.isIncludedInTotal = 1
-                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :monthStartEpochDay
-                    AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :todayEndEpochDayExclusive
-                THEN t.amountMinor ELSE 0 END
-            ) AS monthToDateNonRecurringSpendMinor,
-            SUM(
-                CASE WHEN t.type = 'EXPENSE'
+                CASE WHEN (t.type = 'EXPENSE' OR t.isRefund = 1)
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 >= :previousStartEpochDay
                     AND (t.timestampEpochMilli / 1000 + t.zoneOffsetSeconds) / 86400 < :previousEndEpochDayExclusive
                 THEN t.amountMinor ELSE 0 END
             ) AS previousToDateSpendMinor
         FROM transactions t
-        INNER JOIN accounts a ON a.id = t.accountId
         WHERE t.isPending = 0 AND t.currency = :currency AND t.type IN ('EXPENSE', 'INCOME')
-            AND a.isArchived = 0
+            AND t.isExcludedFromStats = 0
         """,
     )
     fun observeDashboardTotals(

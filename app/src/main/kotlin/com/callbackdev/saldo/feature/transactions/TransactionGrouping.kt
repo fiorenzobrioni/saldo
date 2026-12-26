@@ -54,9 +54,9 @@ internal fun filteredTotals(items: List<TransactionListItem>): List<FilteredTota
  * The whole view as one total in [currency], foreign movements converted: what
  * a statistics figure adds up to. It sums and rounds the way the statistics do
  * ([com.callbackdev.saldo.core.domain.rates.ConvertedAggregates]: one bucket
- * per currency and day, refunds netted into the spend), so the net matches the
- * figure to the cent instead of drifting by a rounding per movement. The
- * expenses and incomes split follows the sign, like [filteredTotals].
+ * per currency and day, refunds netted into the spend), so every figure matches
+ * to the cent instead of drifting by a rounding per movement. A refund is part
+ * of the expenses here, where [filteredTotals] adds up the rows by their sign.
  */
 internal fun convertedTotals(
     items: List<TransactionListItem>,
@@ -72,13 +72,10 @@ internal fun convertedTotals(
             fun converted(part: List<Transaction>): BigDecimal? = CurrencyConverter
                 .convertOn(part.sumOf { it.amount }, from, currency, day, rates)?.amount
             val (income, spend) = bucket.partition { it.type == TransactionType.INCOME && !it.isRefund }
-            val net = converted(spend)?.add(converted(income) ?: return@mapNotNull null)
-                ?: return@mapNotNull null
-            val positive = converted(bucket.filter { it.amount.signum() > 0 }) ?: return@mapNotNull null
             FilteredTotal(
                 currency = currency,
-                expenses = net.subtract(positive),
-                incomes = positive,
+                expenses = converted(spend) ?: return@mapNotNull null,
+                incomes = converted(income) ?: return@mapNotNull null,
                 isEstimated = from != currency,
             )
         }

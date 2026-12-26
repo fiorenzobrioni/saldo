@@ -1,6 +1,7 @@
 package com.callbackdev.saldo.feature.stats
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -56,11 +58,13 @@ import com.callbackdev.saldo.core.designsystem.component.StatsSkeleton
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.moneyColors
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
+import com.callbackdev.saldo.core.designsystem.theme.tabularNumbers
 import com.callbackdev.saldo.core.domain.money.MoneyMapper
 import com.callbackdev.saldo.feature.transactions.FilterDateRangeSheet
 import com.callbackdev.saldo.feature.transactions.periodLabel as customPeriodLabel
 import com.callbackdev.saldo.navigation.FilteredTransactionsRoute
 import com.callbackdev.saldo.navigation.StatsCurrencies
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -253,6 +257,19 @@ fun StatsScreen(
                         },
                     )
                 }
+                if (uiState.tagSpends.isNotEmpty()) {
+                    item {
+                        TagSpendsCard(
+                            spends = uiState.tagSpends,
+                            currency = uiState.currency,
+                            onTagClick = { spend ->
+                                onNavigateToFiltered(
+                                    periodRoute(uiState.period, uiState.today, tagId = spend.tag.id),
+                                )
+                            },
+                        )
+                    }
+                }
                 item { IncomeExpenseCard(uiState, onNavigateToFiltered) }
                 item { BalanceHistoryCard(uiState) }
             }
@@ -323,11 +340,86 @@ private fun IncomeExpenseCard(
                 expenseColor to stringResource(R.string.dashboard_stat_expenses),
             ),
         )
+        if (uiState.hasLoanPayments) {
+            LoanPaymentsRow(
+                uiState = uiState,
+                month = selectedIndex?.let { uiState.monthlyTotals.getOrNull(it) },
+                onNavigateToFiltered = onNavigateToFiltered,
+            )
+        }
         MonthDrillDownButton(
             month = selectedIndex?.let { uiState.monthlyTotals.getOrNull(it)?.month },
             today = uiState.today,
             onNavigateToFiltered = onNavigateToFiltered,
         )
+    }
+}
+
+/**
+ * The installments under the two columns, of the tapped [month] or of all twelve (ADR 33). They
+ * are not in the columns: a debt paid off is not consumed. Said here because the distance between
+ * the two columns reads as money put aside, and this part of it was not.
+ */
+@Composable
+private fun LoanPaymentsRow(
+    uiState: StatsUiState,
+    month: MonthlyPoint?,
+    onNavigateToFiltered: (FilteredTransactionsRoute) -> Unit,
+) {
+    val months = month?.let(::listOf) ?: uiState.monthlyTotals
+    val paid = months.fold(BigDecimal.ZERO) { sum, point -> sum.add(point.loanPayments.amount) }
+    val approx = if (months.any { it.loanPayments.includesConverted }) "≈ " else ""
+    val first = months.first().month
+    val end = minOf(months.last().month.plusMonths(1).atDay(1), uiState.today.plusDays(1))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(enabled = paid.signum() > 0) {
+                onNavigateToFiltered(
+                    FilteredTransactionsRoute(
+                        startEpochDay = first.atDay(1).toEpochDay(),
+                        endEpochDayExclusive = end.toEpochDay(),
+                        loanPayments = true,
+                    ),
+                )
+            }
+            .padding(vertical = 8.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(
+                text = month?.let { stringResource(R.string.stats_loan_payments_month, monthName(it.month)) }
+                    ?: stringResource(R.string.stats_loan_payments),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = stringResource(R.string.stats_loan_payments_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(
+            text = approx + MoneyFormatter.format(paid, uiState.currency),
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (paid.signum() > 0) 1f else 0f),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** "November 2026", in the locale's own casing. */
+@Composable
+private fun monthName(month: YearMonth): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(month, locale) {
+        val pattern = DateFormat.getBestDateTimePattern(locale, "yMMMM")
+        month.atDay(1).format(DateTimeFormatter.ofPattern(pattern, locale)).withLocaleDateCasing(locale)
     }
 }
 
@@ -357,12 +449,7 @@ private fun MonthDrillDownButton(
     modifier: Modifier = Modifier,
 ) {
     if (month == null) return
-    val locale = LocalConfiguration.current.locales[0]
-    val label = remember(month, locale) {
-        val pattern = DateFormat.getBestDateTimePattern(locale, "yMMMM")
-        month.atDay(1).format(DateTimeFormatter.ofPattern(pattern, locale))
-            .withLocaleDateCasing(locale)
-    }
+    val label = monthName(month)
     TextButton(
         onClick = {
             // The current month's bar stops at today, so does its list.
@@ -387,6 +474,7 @@ private fun periodRoute(
     today: LocalDate,
     categoryId: Long? = null,
     accountId: Long? = null,
+    tagId: Long? = null,
     uncategorizedOnly: Boolean = false,
     currencies: StatsCurrencies = StatsCurrencies.COUNTED,
 ): FilteredTransactionsRoute {
@@ -396,6 +484,7 @@ private fun periodRoute(
         endEpochDayExclusive = range.endInclusive.plusDays(1).toEpochDay(),
         categoryId = categoryId,
         accountId = accountId,
+        tagId = tagId,
         statsScope = true,
         uncategorizedOnly = uncategorizedOnly,
         currencies = currencies,

@@ -2,6 +2,7 @@ package com.callbackdev.saldo.feature.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.callbackdev.saldo.core.domain.budget.UsualSpendCalculator
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.model.AccountWithBalance
@@ -360,12 +361,15 @@ class DashboardViewModel @Inject constructor(
             } else {
                 emptyList()
             }
-            // The sparkline's walk and the comparison's days of spend travel
-            // together in one slot: the typed combine stops at five flows.
+            // The sparkline's walk, the comparison's days of spend and the ones
+            // the estimate takes its pace from travel together in one slot: the
+            // typed combine stops at five flows.
             val chartDays = combine(
                 observeDailyBalanceHistory(primary, sparklineDays, sparklineForeign, rates),
-                transactionRepository.observeCashSpendByCurrencyDay(windows.previousStart, windows.todayEnd),
-                ::Pair,
+                transactionRepository.observeStatsSpendByCurrencyDay(windows.previousStart, windows.todayEnd),
+                transactionRepository
+                    .observeOccasionalSpendByCurrencyDay(UsualSpendCalculator.firstDay(today), windows.todayEnd),
+                ::Triple,
             )
             combine(
                 sources,
@@ -375,7 +379,7 @@ class DashboardViewModel @Inject constructor(
                 // Accounts enriched with their per-account "as of today" balance,
                 // so a diverging account can show it in the breakdown.
                 accountRepository.observeAccountsWithBalanceAsOfToday(today.plusDays(1).toEpochDay()),
-            ) { collapsed, bundle, (balanceHistory, spendDays), recapTeaserMonth, accountsToday ->
+            ) { collapsed, bundle, (balanceHistory, spendDays, occasionalDays), recapTeaserMonth, accountsToday ->
                 buildState(
                     accounts = accountsToday,
                     primary = primary,
@@ -384,6 +388,7 @@ class DashboardViewModel @Inject constructor(
                     sources = collapsed,
                     walkedHistory = balanceHistory,
                     spendDays = spendDays,
+                    dailySpend = UsualSpendCalculator.dailyPace(primary, occasionalDays, today, rates),
                     recapTeaserMonth = recapTeaserMonth,
                     budgets = bundle.budgets,
                     safeToSpend = bundle.safeToSpend,
@@ -493,6 +498,7 @@ class DashboardViewModel @Inject constructor(
         sources: Sources,
         walkedHistory: List<DailyBalance>,
         spendDays: List<SpendDayTotal>,
+        dailySpend: BigDecimal?,
         recapTeaserMonth: YearMonth?,
         budgets: List<BudgetProgress>,
         safeToSpend: SafeToSpend?,
@@ -552,32 +558,30 @@ class DashboardViewModel @Inject constructor(
             // Anchored to the today figure, the point the drawn line ends on,
             // so the dashed tail attaches seamlessly and every future movement
             // is applied once, on its own day, instead of all at once here.
-            balanceForecast = if (balanceHistory.size > 1) {
-                BalanceForecastCalculator.projectToEndOfMonth(
-                    balanceAsOfToday = todayBalance,
-                    today = today,
-                    nonRecurringMonthToDateSpend = totals.monthToDateNonRecurringSpend,
-                    // Same accounts as the balance: a charge on an account left
-                    // out of the total never reaches it.
-                    rules = sources.rules.filter { it.accountId in inTotal },
-                    upcoming = BalanceForecastCalculator.upcomingNetByDay(
-                        movements = sources.upcoming,
-                        includedAccountIds = inTotal,
-                        firstForecastDay = today.plusDays(1),
-                        lastForecastDay = today.withDayOfMonth(today.lengthOfMonth()),
-                        currencyByAccountId = active.associate {
-                            it.account.id to it.account.currency
-                        },
-                        target = primary,
-                        rates = rates,
-                    ),
-                    materializedOccurrences = materializedOccurrences(sources.upcoming),
-                    currency = primary,
+            balanceForecast = BalanceForecastCalculator.projectToEndOfMonth(
+                balanceAsOfToday = todayBalance,
+                today = today,
+                // No tail without a line to attach it to.
+                dailySpend = dailySpend.takeIf { balanceHistory.size > 1 },
+                rules = sources.rules,
+                // Same accounts as the balance: a charge on an account left
+                // out of the total never reaches it.
+                includedAccountIds = inTotal,
+                upcoming = BalanceForecastCalculator.upcomingNetByDay(
+                    movements = sources.upcoming,
+                    includedAccountIds = inTotal,
+                    firstForecastDay = today.plusDays(1),
+                    lastForecastDay = today.withDayOfMonth(today.lengthOfMonth()),
+                    currencyByAccountId = active.associate {
+                        it.account.id to it.account.currency
+                    },
+                    target = primary,
                     rates = rates,
-                )
-            } else {
-                emptyList()
-            },
+                ),
+                materializedOccurrences = materializedOccurrences(sources.upcoming),
+                currency = primary,
+                rates = rates,
+            ),
             today = totals.today,
             month = totals.month,
             monthVsPreviousToDate = comparison,

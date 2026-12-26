@@ -14,6 +14,94 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-26 - Il consiglio di esportare, sotto la copia di Android (2.4.35)
+
+**Fatto:** in Backup, quando Android ha preso la copia, una riga consiglia di esportare ogni tanto un file. La guida spiega lo smarrimento, il backup avviato a mano e l'uso su più dispositivi.
+
+**Decisioni:** nessuna notifica e il promemoria resta com'era, che tace quando Android ha preso la copia da poco. Una notifica arriverebbe al mattino, lontano da Saldo, per dire che il backup è fatto e che ne serve un altro.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa. La card guardata in Robolectric a 360 dp. Non provato su telefono.
+
+---
+
+## 2026-12-26 - Il piano ripulito
+
+**Fatto:** tolte da PLANNING le Fasi 27, 28, 29, 30, 31 e 34 e quella di Google Drive, con i loro rimandi in VISION e README. Riscritte la 18 (costo collegato a un trasferimento, interessi della rata compresi), la 20 (solo anno su anno) e la 21 (solo PDF); estesa la 26 alla quota anticipata per una persona; ridotta la 35. Ritirati gli ADR 10 e 35. La Fase 60 è passata nella roadmap, dov'era il suo posto.
+
+**Decisioni:** approvate dal committente sui pareri della review del 25 dicembre. Restano prima della 3.0 le Fasi 25, 26, 35 e 65. Una riga nelle note di PLANNING elenca ciò che è stato scartato, perché la review di luglio e la storia lo citano per numero.
+
+**Prossimo:** la verifica su telefono di quanto fatto dal 21 dicembre.
+
+---
+
+## 2026-12-25 - Le rate dei prestiti nelle Statistiche (2.4.34)
+
+**Fatto:** Fase 64. Le Statistiche dicono quanto è andato ai prestiti accanto a entrate e spese, il recap pure.
+
+**Decisioni:** la riga segue la sua card, che copre 12 mesi, e il mese toccato nel grafico, invece del periodo scelto in alto come diceva il piano: accanto a due colonne di 12 mesi una cifra di un altro periodo si sarebbe letta male.
+
+**Problemi:** il recap diceva "Hai messo da parte il X% delle entrate" senza togliere le rate: con 2.450 € di entrate, 1.234 € di spese e 700 € di rata dava 49% invece di 21%. Corretto.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa. Statistiche, elenco delle rate e pagina del recap guardati in Robolectric a 360 dp in italiano. Non provato su telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi da 61 a 64 e della 66.
+
+---
+
+## 2026-12-25 - Saldo nel backup di Android, per scelta (2.4.33)
+
+**Fatto:** Fase 66, ADR 68. Un interruttore spento di default fa entrare una copia di Saldo nel backup cifrato del telefono; su un telefono nuovo la copia viene proposta al primo avvio.
+
+**Decisioni:** Android prende un documento solo e non il database, così il ripristino è quello di sempre e lo stato del telefono vecchio non viaggia. Spegnendo, la copia si svuota invece di sparire, perché quella nel cloud venga sostituita. Una copia arrivata da un altro telefono non viene mai sovrascritta senza una risposta.
+
+**Problemi:** nella prova sull'emulatore Android rifiutava il backup di un'app installata e mai aperta, e poi il servizio non era ancora partito: lo script apre l'app, aspetta il servizio e fallisce se il backup non avviene, altrimenti "non è uscito niente" sarebbe stato vero per il motivo sbagliato. `lint` insieme al resto si ferma a volte per un errore interno dell'analizzatore sui test strumentati; rilanciato passa.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa, 1411 test di cui 5 saltati. `tools/check_system_backup.sh` su un emulatore API 34 col trasporto locale di Android: senza cifratura non parte niente; con la cifratura, dopo disinstallazione e reinstallazione, torna la copia identica e nient'altro; il primo avvio la propone; spenta, la copia vuota sostituisce quella presa. Non provato con un account Google né su un telefono.
+
+**Prossimo:** la verifica su telefono delle Fasi da 61 a 63 e della 66, poi la Fase 64.
+
+---
+
+## 2026-12-25 - Backup automatico in una cartella (2.4.32)
+
+**Fatto:** Fase 63. Copia giornaliera nella cartella scelta dall'utente, facoltativamente cifrata, con avvisi quando si ferma e una proposta sola in Dashboard.
+
+**Decisioni:** oltre agli ultimi cinque giorni si tiene una copia per mese, perché cinque giorni d'uso basterebbero a sostituire tutte le copie precedenti a un errore. L'elenco delle copie scritte sta nell'app, così un telefono nuovo non sfoltisce quelle del vecchio. Il promemoria manuale continua se la cartella è sul telefono.
+
+**Problemi:** il piano dava per possibile una cartella di Google Drive. Drive non risulta offrire le sue cartelle alle altre app, e la wiki di KeePassDX segnala link che scadono e perdite di dati scrivendo più volte su un suo file: il caso è dichiarato nella schermata e nella guida, e una strada per coprirlo è nelle note di PLANNING. In Robolectric la vecchia forma di `ContentResolver.query` non arriva a un `DocumentsProvider`: si usa quella attuale.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa. La card guardata in Robolectric in tutti gli stati, chiaro e scuro. Non provato su telefono, né con un servizio che sincronizza.
+
+**Prossimo:** la verifica su telefono delle Fasi 61, 62 e 63.
+
+---
+
+## 2026-12-25 - Import dell'estratto conto e spese per tag (2.4.31)
+
+**Fatto:** Fase 62, ADR 67. L'import CSV riconosce i movimenti già registrati con altre parole e propone le categorie dalle descrizioni passate. Le Statistiche hanno le spese per tag.
+
+**Decisioni:** i probabili duplicati si saltano mostrando la coppia, con una spunta per importarli: né il salto silenzioso né l'importazione silenziosa sono accettabili. Le categorie chiedono che tutte le parole concordino, non solo la più forte come nella riga di testo rapida, perché una parola della banca come «pos» sarebbe sempre la più forte. La card dei tag compare solo a chi li usa.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa. Anteprima dell'import e card dei tag guardate in Robolectric a 360 dp, in italiano, l'anteprima anche nel tema scuro. Non provato su telefono, né con l'estratto di una banca vera.
+
+**Prossimo:** la verifica su telefono delle Fasi 61 e 62, poi la Fase 63.
+
+---
+
+## 2026-12-25 - «Speso» è una cifra sola, la stima di fine mese corretta (2.4.30)
+
+**Fatto:** Fase 61, dalla review di regole e funzionalità chiesta dal committente. Dashboard, Confronto mensile e widget «A colpo d'occhio» contano le spese come le Statistiche. La stima di fine mese conta le rate dei prestiti e usa il ritmo dei mesi completi. ADR 66 nuovo, dieci ADR emendati, Fasi 63, 64 e 65 scritte e non iniziate.
+
+**Decisioni:** i totali di Movimenti e del dettaglio di un conto restano la somma delle righe mostrate: cercando «Marco» un totale a zero sopra i suoi prestiti sarebbe assurdo. Senza una settimana di spese registrate la stima non compare, invece di mostrare una cifra presa da due giorni. Il backup automatico va in una cartella scelta dall'utente e non su Google Drive.
+
+**Problemi:** il primo giro di `lint` si è fermato per un errore interno dell'analizzatore sui test strumentati; rilanciato da solo passa.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa. Screenshot della Dashboard rigenerati e guardati: il mese (1.704,65 €) ora coincide con lo speso del budget, prima erano 1.764,65 € per una cena prestata. Non provato su telefono; i test strumentati compilano ma non sono stati eseguiti.
+
+**Prossimo:** Fase 62, l'import CSV e i tag nelle Statistiche.
+
+---
+
 ## 2026-12-25 - Impostazioni riordinate e Guida a capitoli (2.4.29)
 
 **Fatto:** Fase 60, secondo passaggio. "Gestione" è il primo gruppo delle Impostazioni, gli interruttori delle schede della Dashboard hanno una pagina propria, "Sicurezza" e "Dati" sono un gruppo solo. La Guida nell'app si apre sui titoli dei capitoli.

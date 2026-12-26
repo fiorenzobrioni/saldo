@@ -58,7 +58,7 @@ L'app è un **Expense Tracker evoluto**, non un sistema bancario.
 - **Offline-first**: ogni funzione core funziona senza rete
 - **Privacy-first**: nessun dato lascia il dispositivo senza azione esplicita dell'utente
 - **Zero backend obbligatorio**: nessun server proprietario
-- **Nessun account obbligatorio**: l'account Google serve solo per backup/export opzionali
+- **Nessun account obbligatorio**: nessuna funzione prevista ne chiede uno
 - **Zero frizione**: registrare una spesa deve richiedere 2-3 tap
 
 ---
@@ -104,21 +104,20 @@ Campi:
 - **riferimento alla ricorrenza**: se il movimento è stato generato da una regola ricorrente
 - **note**: campo lungo opzionale
 - **controparte**: nome della persona, quando il movimento è denaro prestato o restituito (vedi Crediti e debiti verso persone)
-- **allegati**: zero o più foto (scontrino, garanzia, ricevuta), opzionali - funzione da valutare, vedi Allegati
 
 ### Rimborsi
 
 Un rimborso (es. un reso Amazon, un amico che restituisce la cena) **non è un'entrata "vera"**: gonfierebbe le statistiche di income. Modellazione:
 
-- il rimborso è un movimento di tipo entrata **collegato opzionalmente alla spesa originale**
+- il rimborso è un movimento di tipo entrata con il flag **rimborso** e la categoria della spesa che compensa
 - nelle statistiche, il rimborso riduce la spesa della categoria di origine invece di comparire come entrata
 
 ```text
 15/03  Ristorante        -60,00 €   (categoria: Ristorante)
-16/03  Rimborso amici    +40,00 €   (collegato → riduce Ristorante a -20,00 €)
+16/03  Rimborso amici    +40,00 €   (rimborso → riduce Ristorante a -20,00 €)
 ```
 
-L'app usa la versione semplificata: entrata con flag "rimborso" e categoria della spesa scelta dall'utente, che l'editor restringe alle sole categorie di spesa. Il collegamento esplicito alla spesa originale è **da valutare** e non è pianificato (Fase 31 in PLANNING.md, che ne spiega il perché).
+La categoria la sceglie l'utente, e l'editor la restringe alle sole categorie di spesa. Il rimborso conta nel mese in cui arriva: un mese chiuso non si riscrive.
 
 ---
 
@@ -176,7 +175,7 @@ Regole:
 - non ha categoria
 - non compare **mai** nelle statistiche di spesa/entrata
 - è un singolo record con `fromAccountId` e `toAccountId` (non due movimenti separati: evita disallineamenti)
-- eventuale **commissione di trasferimento** (es. prelievo ATM con fee): l'utente registra la fee come spesa a parte. Modellarla dentro l'operazione è una funzione da valutare, non pianificata (Fase 18 in PLANNING.md)
+- eventuale **commissione di trasferimento** (es. prelievo ATM con fee): l'utente registra la fee come spesa a parte. Collegarla al trasferimento, insieme alla quota interessi di una rata, è una funzione da valutare (Fase 18 in PLANNING.md)
 - trasferimenti tra account in valute diverse: l'utente inserisce entrambi gli importi (quanto esce e quanto entra). Il tasso implicito che ne risulta è il dato reale dell'operazione e la conversione automatica (ADR 40) non lo tocca: i tassi BCE servono ai controvalori stimati degli aggregati, mai a riscrivere un movimento
 
 Questo richiede supporto architetturale già in fase iniziale (è nel data model dal giorno 1).
@@ -241,6 +240,8 @@ Spese mese:    -1.230,00 €
 Entrate mese:  +2.000,00 €
 Saldo mese:      +770,00 €
 ```
+
+Spese ed entrate sono quelle delle Statistiche: prestiti a persone e movimenti esclusi restano fuori, un rimborso riduce le spese (ADR 66 in PLANNING.md).
 
 Con mini-indicatore di confronto rispetto allo stesso giorno del mese precedente ("a questo punto del mese scorso avevi speso 1.410 €").
 
@@ -345,6 +346,7 @@ Grafici realizzati con **Vico** (Compose-native):
 - **entrate e spese**: barre affiancate, mese per mese, degli ultimi 12 mesi
 - **andamento saldo**: linea del saldo totale nel tempo (ricostruito dai movimenti)
 - **spese per account**
+- **spese per tag**, solo per chi li usa
 - tap su una fetta/barra → drill-down alla lista dei movimenti corrispondenti (riusa il sistema di filtri)
 
 Le statistiche **escludono sempre** trasferimenti e rettifiche, e trattano i rimborsi come riduzione di spesa (vedi sezione Rimborsi).
@@ -405,20 +407,6 @@ Un prestito ricevuto da una persona si traccia qui e non come account prestito: 
 
 ---
 
-# Allegati
-
-> Funzione **da valutare**, non pianificata: Fase 30 in PLANNING.md, che ne spiega il perché.
-
-Un movimento può portare con sé una o più foto: lo scontrino, la ricevuta, il cartellino della garanzia.
-
-- acquisizione dalla galleria o dalla fotocamera, **senza alcun permesso** (photo picker di sistema e intent della fotocamera)
-- le immagini vivono nello spazio privato dell'app, non nella galleria del telefono, e non lasciano il dispositivo se non tramite una condivisione esplicita
-- ridimensionamento e ricompressione automatici alla scrittura: uno scontrino non ha bisogno della risoluzione piena della fotocamera
-- **niente OCR e niente lettura automatica dell'importo**: sarebbe un'altra app. L'allegato è una prova da ritrovare, non una fonte di dati
-- il backup completo comprende gli allegati (vedi Backup): un backup che perde le foto non sarebbe un backup
-
----
-
 # Multi-valuta
 
 Supporto completo dal MVP a livello di **dato**: ogni movimento conserva importo e valuta originali, ogni account ha la sua valuta.
@@ -447,43 +435,37 @@ Supporto completo dal MVP a livello di **dato**: ogni movimento conserva importo
 
 # Backup e sincronizzazione
 
-Il backup della v1.0 è quello **manuale su file**, descritto più sotto: non richiede account e non richiede rete. Il backup su Google Drive resta la strategia automatica desiderata, ma è stato rimandato a una fase da valutare a fine roadmap (ADR 17 in PLANNING.md), fuori dal percorso di rilascio della v1.0.
+Il backup della v1.0 è quello **manuale su file**, descritto più sotto: non richiede account e non richiede rete. La copia automatica usa lo stesso file e la stessa strada.
 
-## Backup automatico su Google Drive (App Data Folder) - rimandato
+## Backup automatico in una cartella
 
-Backup automatico su **Google Drive → App Data Folder** (spazio nascosto e privato dell'app):
+L'utente sceglie una volta una cartella e l'app ci scrive da sola una copia quando i dati cambiano (Fase 63 e ADR 17 in PLANNING.md):
 
-```text
-Drive
-└── App Data
-    ├── saldo-backup-2026-07-03.json   (ultimo)
-    └── saldo-backup-2026-06-26.json   (precedente, rotazione)
-```
+- stesso file del backup manuale; restano la copia di ciascuno degli ultimi giorni e di ciascuno degli ultimi mesi
+- nessun account e nessuna rete da parte dell'app: se la cartella è di un servizio che sincronizza (Nextcloud, Syncthing, un NAS), la copia fuori dal telefono la fa quel servizio. Google Drive non offre le sue cartelle alle altre app
+- quando la cartella è sul telefono l'app dice che non protegge dalla sua perdita
+- cifratura facoltativa: la passphrase scelta all'attivazione resta sul telefono, protetta dal Keystore di Android, e serve solo a scrivere le copie (ADR 44)
+- modello **single-device con ripristino**, non sincronizzazione fra dispositivi
+- se la copia non riesce l'app lo dice
 
-Caratteristiche:
+Sostituisce il backup su Google Drive (App Data Folder) previsto in origine, che avrebbe chiesto un account Google.
 
-- invisibile all'utente nel suo Drive, privato dell'app
-- backup automatico periodico via WorkManager (solo Wi-Fi, configurabile)
-- restore guidato al primo avvio su nuovo device
-- rotazione: mantieni gli ultimi N backup (default 5)
-- nessun backend proprietario
+## Saldo nel backup di Android
 
-Note tecniche importanti:
+Un interruttore, spento di default, fa entrare una copia di Saldo nel backup che Android fa del telefono nell'account Google dell'utente (ADR 68 in PLANNING.md):
 
-- la vecchia Drive Android API è deprecata: si usa la **Google Drive REST API** con **Credential Manager / Google Sign-In** e scope `drive.appdata`
-- richiede un account Google, **ma resta 100% opzionale**: l'app è pienamente funzionante senza (coerente con "nessun account obbligatorio")
-- formato: **export JSON versionato** (decisione già presa, ADR 5 in PLANNING.md) - più robusto di uno snapshot del file `.db` tra versioni diverse dello schema Room; il restore è un import
-- modello **single-device con restore**, non sync multi-device in tempo reale (fuori scope: eviterebbe di dover risolvere conflitti)
-- **cifratura del backup** con passphrase utente: consegnata con la v2.0, e vale per il file esportato di qualunque destinazione (il contenitore cifrato avvolge lo stesso JSON, ADR 44)
+- la copia è lo stesso documento del backup manuale, l'unica cosa che Android può prendere
+- va nel cloud solo cifrata con il blocco schermo
+- Saldo non usa la rete e non conosce l'account: il backup è del sistema
+- su un telefono nuovo la copia viene proposta al primo avvio, mai applicata da sola
 
 ## Backup manuale su file (v1.0)
 
-L'utente può esportare in qualsiasi momento un **backup completo su file**, senza alcun account. È il backup della v1.0, e resta valido anche se un domani arriverà quello automatico su Drive:
+L'utente può esportare in qualsiasi momento un **backup completo su file**, senza alcun account:
 
-- **stesso formato JSON versionato** del backup Drive: un solo code path, e il restore funziona indistintamente da entrambe le fonti
+- **formato JSON versionato**, lo stesso della copia automatica: un solo code path di export e ripristino
 - salvataggio tramite **Storage Access Framework** (`ACTION_CREATE_DOCUMENT`): l'utente sceglie la destinazione dal picker di sistema (memoria locale, Drive, qualunque provider di documenti) e l'app **non richiede permessi di storage**
 - nome file con data: `saldo-backup-2026-07-05.json`
-- quando esistono **allegati** il backup diventa un archivio `saldo-backup-2026-07-05.zip` con dentro lo stesso JSON più i file: il formato JSON e il suo numero di versione non cambiano, e il ripristino accetta indistintamente l'archivio o il JSON nudo. Chi non usa allegati continua a esportare un file di testo leggibile
 - il file contiene anche le **impostazioni** scelte dall'utente (tema, valuta principale, conto predefinito, promemoria, card della Dashboard, separatore CSV): un ripristino su un dispositivo nuovo non chiede di riconfigurare l'app. Restano fuori il PIN del blocco app e la cache dei tassi, per ragioni scritte nell'ADR 45
 - **cifratura opzionale con passphrase** (v2.0): un interruttore accanto all'export protegge il file con AES-256 e chiave derivata sul dispositivo. Con la cifratura spenta il file resta in chiaro e la UI lo dichiara, come prima; con la cifratura attiva la stessa riga spiega che la passphrase non è recuperabile. Il ripristino riconosce il contenitore dal contenuto e lo decifra prima di mostrare l'anteprima, mai dopo aver sostituito i dati; i backup non cifrati restano importabili per sempre
 
@@ -493,36 +475,29 @@ Questa opzione rafforza i principi del progetto: backup completo possibile **sen
 
 # Export
 
-Il formato dell'app è il **CSV** (separatore configurabile `,`/`;` - in Italia Excel si aspetta `;`), con export completo o filtrato. Si apre già in Excel e in Google Sheets, ed è la ragione per cui gli altri tre formati sono **da valutare** e non pianificati (Fase 21 in PLANNING.md):
+Il formato dell'app è il **CSV** (separatore configurabile `,`/`;` - in Italia Excel si aspetta `;`), con export completo o filtrato. Si apre già in Excel e in Google Sheets, che quindi non hanno un formato proprio.
 
-- **Excel (.xlsx)** - da valutare: richiederebbe una libreria nuova per un file che il CSV già copre
-- **PDF report** mensile/annuale con grafici - da valutare: è l'unico dei tre con un uso proprio, il resoconto da mandare a qualcuno, ed è anche il più economico (`PdfDocument` di piattaforma)
-- **Google Sheets** - da valutare: lo scope OAuth `spreadsheets` è classificato "sensitive" da Google e richiede la verifica dell'app, molta frizione per un foglio che si ottiene già importando il CSV. Creerebbe un nuovo foglio o aggiornerebbe lo stesso (es. un foglio "Spese 2026" con un tab per mese):
-
-| Data | Tipo | Categoria | Account | Descrizione | Importo | Valuta | Tag |
-|------|------|-----------|---------|-------------|---------|--------|-----|
-| 05/01/2026 | Spesa | Spesa alimentare | Carta Visa | Supermercato | -45,00 | EUR | |
+Un **report PDF** del periodo, il resoconto da mandare a qualcuno, è da valutare (Fase 21 in PLANNING.md).
 
 L'export rispetta i filtri attivi ("esporta questa vista").
 
 # Import
 
 - restore da file di backup manuale (`.json`) con anteprima del contenuto e conferma esplicita
-- restore da backup Google Drive (insieme al backup automatico, rimandato)
-- **import CSV** (v1.0) con riconoscimento automatico di separatore, decimali e colonne, anteprima e rilevazione dei duplicati (fondamentale per chi migra da altre app: Money Manager, Wallet, fogli Excel personali)
+- **import CSV** (v1.0) con riconoscimento automatico di separatore, decimali e colonne, anteprima, rilevazione dei duplicati (anche di quelli scritti con altre parole) e categorie proposte dalle descrizioni passate (fondamentale per chi migra da altre app: Money Manager, Wallet, fogli Excel personali)
 
 ---
 
 # Sicurezza e privacy
 
-- dati solo in locale; nessuna telemetria di terze parti nel MVP (eventuali crash report solo opt-in)
+- dati solo in locale, e nel backup di Android solo se l'utente lo accende (ADR 68); nessuna telemetria di terze parti nel MVP (eventuali crash report solo opt-in)
 - la lettura dei cambi BCE per la conversione multi-valuta (ADR 40) è l'unico traffico di rete dell'app oltre a backup ed export opzionali: traffico in entrata, nessun account, nessun dato dell'utente in uscita (esce solo la richiesta dei tassi, cioè un IP e il fatto che qualcuno ha chiesto i cambi). Con la conversione disattivata, o senza dati in valuta estera, l'app non fa alcuna richiesta di rete
 - **PIN lock** (consegnato, PIN a 6 cifre opzionale)
 - **sblocco biometrico** via `BiometricPrompt` (consegnato)
 - oscuramento del contenuto nelle app recenti (`FLAG_SECURE`, opzionale) - consegnato; la stessa protezione blocca anche gli screenshot
 - **cifratura backup** con passphrase (consegnata, opzionale): AES-256-GCM con chiave derivata dalla passphrase sul dispositivo, nessun recupero possibile e dichiarato prima di attivarla
 - il blocco è un gate di accesso all'app, non cifratura del database: il PIN non è mai salvato in chiaro (hash con salt) e non entra nei backup
-- permessi Android richiesti: praticamente nessuno (niente contatti, niente posizione, niente SMS). Anche gli allegati fotografici restano a zero permessi: il photo picker di sistema non ne richiede e la fotocamera si usa via intent, senza dichiarare `CAMERA` nel manifest
+- permessi Android richiesti: praticamente nessuno (niente contatti, niente posizione, niente SMS).
 
 ---
 
@@ -566,7 +541,7 @@ UI (Compose + Navigation 3)
         ↓
    Repository (interfacce nel dominio, implementazioni nel data layer)
         ↓
- Room DB  -  DataStore  -  Backup/Export layer (Drive, CSV, Sheets)
+ Room DB  -  DataStore  -  Backup/Export layer (JSON, CSV)
 ```
 
 Linee guida:
@@ -587,10 +562,9 @@ Linee guida:
 - WorkManager
 - **Vico** (grafici Compose-native)
 - kotlinx-serialization (export/backup JSON)
-- Google Drive REST API + Credential Manager (solo feature backup)
 - Test: JUnit5 per gli unit test JVM, JUnit4 per test strumentati e Compose UI Test (requisito delle rule Compose), Turbine (Flow), MockK, Room in-memory
 
-Nota sulle immagini: le icone dell'app sono e restano risorse vettoriali locali, renderizzate nativamente da Compose, mai caricate da una libreria. Gli allegati fotografici ai movimenti si acquisiscono con il photo picker e la fotocamera di sistema e si decodificano con le API della piattaforma (`ImageDecoder`, decodifica con sample size per le miniature): per qualche foto locale per movimento non serve una libreria di image loading, e la scelta resta confinata in un componente condiviso, così un domani è rivedibile in un punto solo. Come ogni altra dipendenza, l'eventuale aggiunta passa da una decisione esplicita, non da una comodità.
+Nota sulle immagini: le icone dell'app sono e restano risorse vettoriali locali, renderizzate nativamente da Compose, mai caricate da una libreria. Come ogni altra dipendenza, l'eventuale aggiunta di una passa da una decisione esplicita, non da una comodità.
 
 ---
 
@@ -635,15 +609,16 @@ Rimasto fuori rispetto al piano iniziale dell'MVP: il backup su Google Drive, sp
 - Aggiunta rapida dalla tendina delle impostazioni rapide, e inserimento rapido testuale ("12,50 pizza")
 - Cifratura backup (opzionale, con passphrase) e backup che include anche le impostazioni
 - Miglioramenti UX dal feedback della v1.0
-- Spostata alla roadmap v3.0 il 31 luglio 2026, per decisione esplicita alla preparazione del rilascio: la **ricerca con suggerimenti** (chip di categorie, tag e descrizioni frequenti sotto il campo di ricerca del registro), che non era stata implementata e non blocca nulla di quanto consegnato
-- Da valutare, fuori dal piano: allegati fotografici ai movimenti, rimborsi collegati alla spesa originale, commissioni sui trasferimenti, analisi avanzate, export PDF/Excel/Google Sheets, pagamento parziale dell'estratto carta, arrotondamento degli spiccioli, riepilogo settimanale, backup automatico su Google Drive
+- Da valutare, fuori dal piano: confronto anno su anno, costo collegato a un trasferimento, report PDF
 
 ## v3.0 (roadmap attiva)
 
-- Budget con periodo personalizzato ("dal 27 al 27") e riporto del residuo
+- Budget con periodo personalizzato ("dal 27 al 27") e riporto del residuo (implementato)
 - Acquisti a rate e regole ricorrenti con numero di ripetizioni ("rata 3 di 12")
-- Spesa divisa su più categorie
-- Ricerca con suggerimenti (chip di categorie, tag e descrizioni frequenti sotto il campo di ricerca)
+- Spesa divisa su più categorie, con una quota anticipata per una persona
+- Backup automatico in una cartella scelta dall'utente (implementato)
+- Saldo nel backup di Android, per scelta (implementato)
+- Rate dei prestiti dichiarate nelle Statistiche (implementato)
 - Baseline profile e giro di QA su più dispositivi, rinviati dalla v2.0 e da chiudere prima del rilascio
 
 ---

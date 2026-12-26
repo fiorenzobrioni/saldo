@@ -12,12 +12,16 @@ import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.domain.model.CurrencyMovementCount
 import com.callbackdev.saldo.core.domain.model.MonthlyTotal
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
+import com.callbackdev.saldo.core.domain.model.SpendDayTotal
+import com.callbackdev.saldo.core.domain.model.Tag
+import com.callbackdev.saldo.core.domain.model.TagSpendDayTotal
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
 import com.callbackdev.saldo.core.domain.repository.CategoryRepository
 import com.callbackdev.saldo.core.domain.repository.TransactionRepository
 import com.callbackdev.saldo.core.domain.rates.ConversionState
 import com.callbackdev.saldo.core.domain.rates.ExchangeRate
 import com.callbackdev.saldo.core.domain.rates.RateTable
+import com.callbackdev.saldo.core.domain.repository.TagRepository
 import com.callbackdev.saldo.core.domain.usecase.ObserveBalanceHistoryUseCase
 import com.callbackdev.saldo.core.domain.usecase.ObserveConversionStateUseCase
 import com.callbackdev.saldo.testing.MainDispatcherExtension
@@ -52,6 +56,7 @@ class StatsViewModelTest {
     private val userPreferences = mockk<UserPreferencesRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
     private val categoryRepository = mockk<CategoryRepository>()
+    private val tagRepository = mockk<TagRepository>()
     private val balanceHistory = mockk<ObserveBalanceHistoryUseCase>()
     private val observeConversionState = mockk<ObserveConversionStateUseCase>()
 
@@ -89,6 +94,9 @@ class StatsViewModelTest {
         otherCurrencies: List<CurrencyMovementCount> =
             if (otherCurrencyCount > 0) listOf(CurrencyMovementCount("USD", otherCurrencyCount)) else emptyList(),
         conversion: ConversionState = ConversionState.INACTIVE,
+        tagDays: List<TagSpendDayTotal> = emptyList(),
+        tags: List<Tag> = emptyList(),
+        loanDays: List<SpendDayTotal> = emptyList(),
         hasStatistics: Boolean = categoryTotals.isNotEmpty() || accountTotals.isNotEmpty() || monthlyTotals.isNotEmpty(),
     ): StatsViewModel {
         every { transactionRepository.observeHasStatistics(any()) } returns flowOf(hasStatistics)
@@ -99,6 +107,9 @@ class StatsViewModelTest {
         every { transactionRepository.observeForeignAccountSpendTotals(any(), any(), any()) } returns
             flowOf(emptyList())
         every { transactionRepository.observeForeignMonthlyTotals(any(), any(), any()) } returns flowOf(emptyList())
+        every { transactionRepository.observeTagSpendByCurrencyDay(any(), any()) } returns flowOf(tagDays)
+        every { tagRepository.observeTags() } returns flowOf(tags)
+        every { transactionRepository.observeLoanPaymentsByCurrencyDay(any(), any()) } returns flowOf(loanDays)
         every { observeConversionState() } returns flowOf(conversion)
         every { accountRepository.observeAccountsWithBalance() } returns
             flowOf(accounts.map { AccountWithBalance(it, BigDecimal.ZERO) })
@@ -117,6 +128,7 @@ class StatsViewModelTest {
             userPreferences = userPreferences,
             transactionRepository = transactionRepository,
             categoryRepository = categoryRepository,
+            tagRepository = tagRepository,
             observeBalanceHistory = balanceHistory,
             observeConversionState = observeConversionState,
             clock = clock,
@@ -177,6 +189,54 @@ class StatsViewModelTest {
             val uncategorized = state.slices.single { it.category == null }
             assertEquals(BigDecimal("40.00"), uncategorized.amount)
             assertEquals(40, uncategorized.percent)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the installments are beside their month's figures and in none of them`() = runTest {
+        val viewModel = viewModel(
+            monthlyTotals = listOf(MonthlyTotal(YearMonth.of(2026, 6), BigDecimal("-300.00"), BigDecimal("2000.00"))),
+            loanDays = listOf(
+                SpendDayTotal(eur, LocalDate.of(2026, 6, 1), BigDecimal("-700.00")),
+                SpendDayTotal(eur, LocalDate.of(2026, 6, 20), BigDecimal("-50.00")),
+                SpendDayTotal(Currency.getInstance("USD"), LocalDate.of(2026, 6, 20), BigDecimal("-9.00")),
+            ),
+        )
+
+        viewModel.uiState.test {
+            val state = loaded()
+            val june = state.monthlyTotals.single { it.month == YearMonth.of(2026, 6) }
+            assertEquals(BigDecimal("750.00"), june.loanPayments.amount)
+            assertEquals(BigDecimal("300.00"), june.expense)
+            assertEquals(BigDecimal("2000.00"), june.income)
+            assertTrue(state.hasLoanPayments)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `each tag is a share of the whole spend, refunds netted, foreign days only when converted`() = runTest {
+        val usd = Currency.getInstance("USD")
+        val day = LocalDate.of(2026, 7, 5)
+        fun spent(tag: Long, amount: String, currency: Currency = eur) =
+            TagSpendDayTotal(tag, SpendDayTotal(currency, day, BigDecimal(amount)))
+        val viewModel = viewModel(
+            categoryTotals = listOf(CategoryTotal(groceries.id, BigDecimal("-200.00"), count = 3)),
+            tags = listOf(Tag(id = 1L, name = "Holiday"), Tag(id = 2L, name = "Work"), Tag(id = 3L, name = "Returned")),
+            tagDays = listOf(
+                spent(1L, "-40.00"), spent(1L, "-30.00", usd),
+                spent(2L, "-100.00"), spent(2L, "20.00"),
+                spent(3L, "15.00"),
+                // Its tag is gone from the list: nothing to show.
+                spent(9L, "-10.00"),
+            ),
+        )
+
+        viewModel.uiState.test {
+            val spends = loaded().tagSpends
+            assertEquals(listOf("Work", "Holiday"), spends.map { it.tag.name })
+            assertEquals(listOf(40, 20), spends.map { it.percent })
             cancelAndIgnoreRemainingEvents()
         }
     }

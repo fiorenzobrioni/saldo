@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.callbackdev.saldo.core.database.entity.AccountEntity
 import com.callbackdev.saldo.core.database.entity.CategoryEntity
+import com.callbackdev.saldo.core.database.entity.TagEntity
+import com.callbackdev.saldo.core.database.entity.TransactionTagCrossRef
 import com.callbackdev.saldo.core.database.repository.RoomTransactionRepository
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.model.CategoryType
@@ -54,6 +56,7 @@ class LocalDayWindowsTest {
     private lateinit var repository: RoomTransactionRepository
     private var accountId = 0L
     private var categoryId = 0L
+    private var tagId = 0L
 
     @Before
     fun setUp() = runBlocking {
@@ -72,6 +75,7 @@ class LocalDayWindowsTest {
         categoryId = database.categoryDao().insert(
             CategoryEntity(name = "Dining", type = CategoryType.EXPENSE, color = 0xEF5350, icon = "restaurant"),
         )
+        tagId = database.tagDao().insert(TagEntity(name = "Holiday"))
         for (currency in listOf(eur, usd)) {
             // 21:00 on October 31st in New York: November 1st, 01:00 UTC.
             write("-10.00", currency, LocalDateTime.of(2026, 10, 31, 21, 0), ZoneOffset.ofHours(-4))
@@ -84,7 +88,7 @@ class LocalDayWindowsTest {
     fun tearDown() = database.close()
 
     private suspend fun write(amount: String, currency: Currency, at: LocalDateTime, offset: ZoneOffset) {
-        repository.upsert(
+        val id = repository.upsert(
             Transaction(
                 type = TransactionType.EXPENSE,
                 amount = BigDecimal(amount),
@@ -95,6 +99,7 @@ class LocalDayWindowsTest {
                 categoryId = categoryId,
             ),
         )
+        database.tagDao().insertCrossRef(TransactionTagCrossRef(id, tagId))
     }
 
     /** Asks [figure] for each month: October holds the New York expense only, November the Tokyo one. */
@@ -134,7 +139,14 @@ class LocalDayWindowsTest {
             repository.observeSpendByCurrencyDay(s, e).first().map { it.total }.distinct().single()
         }
         assertMonths("month comparison") { s, e ->
-            repository.observeCashSpendByCurrencyDay(s, e).first().map { it.total }.distinct().single()
+            repository.observeStatsSpendByCurrencyDay(s, e).first().map { it.total }.distinct().single()
+        }
+        assertMonths("tags") { s, e ->
+            repository.observeTagSpendByCurrencyDay(s, e).first().filter { it.tagId == tagId }
+                .map { it.spend.total }.distinct().single()
+        }
+        assertMonths("daily pace") { s, e ->
+            repository.observeOccasionalSpendByCurrencyDay(s, e).first().map { it.total }.distinct().single()
         }
         assertMonths("budget, one shot") { s, e ->
             repository.getSpendByCurrencyDay(s, e).single { it.currency == usd }.total

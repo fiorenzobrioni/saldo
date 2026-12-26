@@ -9,6 +9,7 @@ import com.callbackdev.saldo.core.domain.model.CategoryTotal
 import com.callbackdev.saldo.core.domain.model.CategoryType
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.domain.model.ForeignCategoryDayTotal
+import com.callbackdev.saldo.core.domain.model.Tag
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.rates.ConversionState
@@ -99,13 +100,15 @@ class FilteredTransactionsViewModelTest {
         transactions: List<Transaction>,
         conversion: ConversionState = ConversionState.INACTIVE,
         accounts: List<Account> = listOf(checking),
+        tagged: Map<Long, Set<Long>> = emptyMap(),
     ): FilteredTransactionsViewModel {
         every { transactionRepository.observeTransactionsBetween(any(), any()) } returns
             flowOf(transactions)
         every { accountRepository.observeAccountsWithBalance() } returns
             flowOf(accounts.map { AccountWithBalance(it, BigDecimal.ZERO) })
         every { categoryRepository.observeCategories() } returns flowOf(listOf(groceries))
-        every { tagRepository.observeTagAssignments() } returns flowOf(emptyMap())
+        every { tagRepository.observeTagAssignments() } returns flowOf(tagged)
+        every { tagRepository.observeTags() } returns flowOf(listOf(Tag(id = 5L, name = "Holiday")))
         every { userPreferences.primaryCurrencyOverride } returns flowOf(null)
         every { observeConversionState() } returns flowOf(conversion)
         return FilteredTransactionsViewModel(
@@ -129,20 +132,75 @@ class FilteredTransactionsViewModelTest {
             accountId = accountId,
         )
 
-    /** The dashboard cards leave archived accounts out, so the list behind them does too. */
+    /** The Dashboard's month card is the month of the statistics (ADR 66), and so is its list. */
     @Test
-    fun `the dashboard's list leaves out archived accounts, the others keep them`() = runTest {
+    fun `the dashboard's list counts like the statistics, a refund inside the expenses`() = runTest {
         val closed = checking.copy(id = 2L, name = "Closed", isArchived = true)
+        val day = LocalDate.of(2026, 7, 5)
         val movements = listOf(
-            transaction(id = 1L, day = LocalDate.of(2026, 7, 5)),
-            transaction(id = 2L, day = LocalDate.of(2026, 7, 6), accountId = closed.id),
+            transaction(id = 1L, day = day, amount = "-50.00"),
+            transaction(id = 2L, day = day, accountId = closed.id),
+            transaction(id = 3L, day = day, amount = "20.00").copy(type = TransactionType.INCOME, isRefund = true),
+            transaction(id = 4L, day = day, amount = "900.00").copy(type = TransactionType.INCOME),
+            transaction(id = 5L, day = day, amount = "-300.00")
+                .copy(counterparty = "Luca", isExcludedFromStats = true),
         )
-        suspend fun countFor(route: FilteredTransactionsRoute): Int {
-            val viewModel = viewModel(route, movements, accounts = listOf(checking, closed))
-            return viewModel.uiState.first { !it.isLoading }.count
-        }
-        assertEquals(1, countFor(julyRoute().copy(activeAccountsOnly = true)))
-        assertEquals(2, countFor(julyRoute()))
+
+        val state = viewModel(
+            route = julyRoute().copy(statsScope = true),
+            transactions = movements,
+            accounts = listOf(checking, closed),
+        ).loaded()
+
+        assertEquals(setOf(1L, 2L, 3L, 4L), state.days.flatMap { it.items }.map { it.id }.toSet())
+        val total = state.totals.single()
+        assertEquals(BigDecimal("-40.00"), total.expenses)
+        assertEquals(BigDecimal("900.00"), total.incomes)
+    }
+
+    @Test
+    fun `the installments open on the transfers into a loan, with their sum`() = runTest {
+        val day = LocalDate.of(2026, 7, 5)
+        val loan = checking.copy(id = 2L, name = "Mortgage", type = AccountType.LOAN, isArchived = true)
+        val other = checking.copy(id = 3L, name = "Car", type = AccountType.LOAN)
+        val savings = checking.copy(id = 4L, name = "Savings", type = AccountType.SAVINGS)
+        fun transfer(id: Long, from: Long, to: Long, amount: String) =
+            transaction(id = id, day = day, amount = amount, accountId = from, categoryId = null)
+                .copy(type = TransactionType.TRANSFER, transferAccountId = to)
+        val state = viewModel(
+            route = julyRoute().copy(loanPayments = true),
+            transactions = listOf(
+                transfer(1L, from = checking.id, to = loan.id, amount = "-700.00"),
+                transfer(2L, from = checking.id, to = savings.id, amount = "-200.00"),
+                transfer(3L, from = other.id, to = loan.id, amount = "-900.00"),
+                transfer(4L, from = savings.id, to = other.id, amount = "-50.00"),
+                transaction(id = 5L, day = day),
+            ),
+            accounts = listOf(checking, loan, other, savings),
+        ).loaded()
+
+        assertEquals(setOf(1L, 4L), state.days.flatMap { it.items }.map { it.id }.toSet())
+        val total = state.totals.single()
+        assertEquals(BigDecimal("-750.00"), total.net)
+        assertFalse(total.isSplit)
+        assertTrue(state.isLoanPayments)
+    }
+
+    @Test
+    fun `a tag opens on its spending, under its name`() = runTest {
+        val day = LocalDate.of(2026, 7, 5)
+        val state = viewModel(
+            route = julyRoute().copy(statsScope = true, tagId = 5L),
+            transactions = listOf(
+                transaction(id = 1L, day = day),
+                transaction(id = 2L, day = day),
+                transaction(id = 3L, day = day, amount = "90.00").copy(type = TransactionType.INCOME),
+            ),
+            tagged = mapOf(1L to setOf(5L), 3L to setOf(5L)),
+        ).loaded()
+
+        assertEquals("Holiday", state.title)
+        assertEquals(listOf(1L), state.days.flatMap { it.items }.map { it.id })
     }
 
     @Test
@@ -264,8 +322,8 @@ class FilteredTransactionsViewModelTest {
         assertEquals("Dollars", state.title)
         assertEquals(setOf(1L, 2L), state.days.flatMap { it.items }.map { it.id }.toSet())
         val total = state.totals.single()
-        assertEquals(BigDecimal("-10.00"), total.expenses)
-        assertEquals(BigDecimal("1.00"), total.incomes)
+        assertEquals(BigDecimal("-9.00"), total.expenses)
+        assertEquals(0, total.incomes.signum())
         assertEquals(BigDecimal("-9.00"), total.net)
     }
 

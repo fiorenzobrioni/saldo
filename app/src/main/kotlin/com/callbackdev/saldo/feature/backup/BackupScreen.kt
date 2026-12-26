@@ -61,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.callbackdev.saldo.R
 import com.callbackdev.saldo.core.common.date.withLocaleDateCasing
@@ -73,6 +74,7 @@ import com.callbackdev.saldo.core.designsystem.theme.AvatarShape
 import com.callbackdev.saldo.core.designsystem.theme.SaldoDimens
 import com.callbackdev.saldo.core.designsystem.theme.saldoSurfaces
 import com.callbackdev.saldo.core.domain.backup.BackupSummary
+import com.callbackdev.saldo.core.domain.usecase.AutoBackupOutcome
 import com.callbackdev.saldo.core.domain.usecase.ImportBackupUseCase
 import java.time.Instant
 import java.time.LocalDate
@@ -99,8 +101,12 @@ fun BackupScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BackupViewModel = hiltViewModel(),
+    autoBackupViewModel: AutoBackupViewModel = hiltViewModel(),
+    systemBackupViewModel: SystemBackupViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val autoBackup by autoBackupViewModel.uiState.collectAsStateWithLifecycle()
+    val systemBackup by systemBackupViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
 
@@ -168,6 +174,17 @@ fun BackupScreen(
         }
     }
 
+    AutoBackupEvents(autoBackupViewModel, snackbarHostState)
+    LifecycleResumeEffect(systemBackupViewModel) {
+        systemBackupViewModel.refresh()
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(systemBackupViewModel, resources) {
+        systemBackupViewModel.writeFailed.collect {
+            snackbarHostState.showSnackbar(resources.getString(R.string.auto_backup_snackbar_failed))
+        }
+    }
+
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -197,6 +214,30 @@ fun BackupScreen(
         ) {
             PrivacyHeroCard()
             Spacer(Modifier.height(SaldoDimens.cardSpacing))
+            AutoBackupCard(
+                uiState = autoBackup,
+                isInSystemBackup = systemBackup.isOn,
+                actions = AutoBackupActions(
+                    onTurnOn = autoBackupViewModel::onTurnOnRequested,
+                    onChangeFolder = autoBackupViewModel::onChangeFolderRequested,
+                    onCopyNow = autoBackupViewModel::onCopyNow,
+                    onTurnOff = autoBackupViewModel::onTurnOff,
+                ),
+            )
+            Spacer(Modifier.height(SaldoDimens.cardSpacing))
+            SystemBackupCard(
+                uiState = systemBackup,
+                enabled = !uiState.isWorking,
+                onIncludedChange = systemBackupViewModel::onIncludedChange,
+                onRestoreWaiting = {
+                    viewModel.onRestoreFrom(
+                        onRestored = systemBackupViewModel::onWaitingCopyRestored,
+                        read = systemBackupViewModel::readWaitingCopy,
+                    )
+                },
+                onDiscardWaiting = systemBackupViewModel::onWaitingCopyDiscarded,
+            )
+            Spacer(Modifier.height(SaldoDimens.cardSpacing))
             ExportCard(
                 lastBackupAt = uiState.lastBackupAt,
                 enabled = !uiState.isWorking,
@@ -217,6 +258,15 @@ fun BackupScreen(
                 onErase = viewModel::onEraseRequested,
             )
         }
+    }
+
+    if (autoBackup.isAskingPassphrase) {
+        ExportPassphraseDialog(
+            body = stringResource(R.string.auto_backup_passphrase_body),
+            confirmLabel = stringResource(R.string.auto_backup_passphrase_action),
+            onConfirm = autoBackupViewModel::onPassphraseConfirmed,
+            onDismiss = autoBackupViewModel::onPassphraseDismissed,
+        )
     }
 
     if (uiState.isAskingExportPassphrase) {
@@ -244,10 +294,44 @@ fun BackupScreen(
 
     if (uiState.isConfirmingErase) {
         EraseConfirmationDialog(
-            lastBackupAt = uiState.lastBackupAt,
+            lastBackupAt = listOfNotNull(uiState.lastBackupAt, autoBackup.backup.lastCopyAt).maxOrNull(),
             onConfirm = viewModel::onEraseConfirmed,
             onDismiss = viewModel::onEraseDismissed,
         )
+    }
+}
+
+/** The automatic copy's side of the screen that is not drawn: its folder picker and its messages. */
+@Composable
+private fun AutoBackupEvents(viewModel: AutoBackupViewModel, snackbarHostState: SnackbarHostState) {
+    val resources = LocalResources.current
+    // Saved for the same reason as the export's: the answer may reach a new process.
+    var request by rememberSaveable { mutableStateOf(FolderRequest.TURN_ON) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri == null) viewModel.onPickerCancelled() else viewModel.onFolderPicked(uri.toString(), request)
+    }
+    LaunchedEffect(viewModel, resources) {
+        var snackbar: Job? = null
+        viewModel.events.collect { event ->
+            val message = when (event) {
+                is AutoBackupEvent.LaunchFolderPicker -> {
+                    request = event.request
+                    launcher.launch(null)
+                    return@collect
+                }
+
+                AutoBackupEvent.PassphraseLost -> R.string.auto_backup_snackbar_passphrase_lost
+                AutoBackupEvent.SetupFailed -> R.string.auto_backup_snackbar_setup_failed
+                is AutoBackupEvent.Ran -> when (event.outcome) {
+                    AutoBackupOutcome.Written -> R.string.auto_backup_snackbar_written
+                    AutoBackupOutcome.UpToDate -> R.string.auto_backup_snackbar_up_to_date
+                    AutoBackupOutcome.Idle -> R.string.auto_backup_snackbar_empty
+                    is AutoBackupOutcome.Failed -> R.string.auto_backup_snackbar_failed
+                }
+            }
+            snackbar?.cancel()
+            snackbar = launch { snackbarHostState.showSnackbar(resources.getString(message)) }
+        }
     }
 }
 
@@ -686,7 +770,7 @@ private fun RestoreConfirmationDialog(
 
 /** Localized "5 Jul 2026, 14:32" for the last-backup line and the restore dialog. */
 @Composable
-private fun formatBackupInstant(instant: Instant): String {
+internal fun formatBackupInstant(instant: Instant): String {
     val locale: Locale = LocalConfiguration.current.locales[0]
     return remember(instant, locale) {
         val pattern = DateFormat.getBestDateTimePattern(locale, "dMMMyyyyHHmm")

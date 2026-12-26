@@ -221,10 +221,12 @@ data object DashboardCardsRoute : NavKey
  *
  * [statsScope] restricts the list to what the statistics queries counted
  * (primary currency and converted foreign movements, excluded-from-stats
- * skipped, spend-only rows for an account drill-down), so the list always
- * agrees with the tapped figure; the dashboard's today/month drill-downs keep the cash view instead.
+ * skipped, spend-only rows for an account or tag drill-down), so the list always
+ * agrees with the tapped figure, in Statistics and on the dashboard's today and month cards alike.
  * [uncategorizedOnly] narrows to movements without a category (the ring's
- * uncategorized slice). [counterparty] narrows to one person (ADR 34).
+ * uncategorized slice). [counterparty] narrows to one person (ADR 34),
+ * [tagId] to one tag. [loanPayments] lists the transfers into the loan
+ * accounts instead, which no statistics figure holds (ADR 33).
  */
 @Serializable
 data class FilteredTransactionsRoute(
@@ -233,10 +235,10 @@ data class FilteredTransactionsRoute(
     val categoryId: Long? = null,
     val counterparty: String? = null,
     val accountId: Long? = null,
+    val tagId: Long? = null,
     val statsScope: Boolean = false,
     val uncategorizedOnly: Boolean = false,
-    /** Leaves out the movements of archived accounts, as the dashboard's Today and Month cards do. */
-    val activeAccountsOnly: Boolean = false,
+    val loanPayments: Boolean = false,
     /** Which currencies a [statsScope] list holds; ignored without it. */
     val currencies: StatsCurrencies = StatsCurrencies.COUNTED,
 ) : NavKey

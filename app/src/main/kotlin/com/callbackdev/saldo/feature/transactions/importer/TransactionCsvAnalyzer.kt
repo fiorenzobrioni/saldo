@@ -40,6 +40,10 @@ data class ImportContext(
      * or plain integers): the same rule the quick text entry applies (ADR 42).
      */
     val localeDecimalMark: Char = '.',
+    /** What the ledger did to each account, to find the rows already in it under other words. */
+    val ledger: List<LedgerLine> = emptyList(),
+    /** The movements the user filed under a category, to propose one for the rows without it. */
+    val filed: List<FiledMovement> = emptyList(),
 )
 
 /**
@@ -48,8 +52,9 @@ data class ImportContext(
  * categories and tags by name against the existing data (scheduling the missing
  * ones for creation when allowed), normalizes amount signs to their movement
  * type, infers a missing type from the sign, keeps the counterparty and the two
- * flag columns within what the domain allows, and detects the rows already in the
- * ledger. It is pure: no I/O, no Android.
+ * flag columns within what the domain allows, detects the rows already in the
+ * ledger, exactly or under other words, and proposes a category for the ones
+ * without (ADR 67). It is pure: no I/O, no Android.
  */
 class TransactionCsvAnalyzer @Inject constructor() {
 
@@ -165,7 +170,13 @@ class TransactionCsvAnalyzer @Inject constructor() {
          * imported twice adds nothing. Rows are never compared with each other.
          */
         private val unmatched = context.existingSignatures.toMutableMap()
-        private val outcomes = mutableListOf<RowOutcome>()
+
+        /** The outcomes settled while reading, and the rows still to compare with the ledger, by row number. */
+        private val outcomes = sortedMapOf<Int, RowOutcome>()
+        private val candidates = linkedMapOf<Int, Candidate>()
+
+        /** Signatures of the ledger's movements a row has answered for. */
+        private val answered = mutableListOf<String>()
         private var rowsWithoutAccount = 0
         private val newAccounts = linkedMapOf<String, PendingAccount>()
         private val newCategories = linkedMapOf<String, PendingCategory>()
@@ -175,28 +186,31 @@ class TransactionCsvAnalyzer @Inject constructor() {
             val errors = mutableListOf<RowErrorCode>()
             val candidate = parseRow(row, errors)
             if (candidate == null || errors.isNotEmpty()) {
-                outcomes += RowOutcome.Invalid(rowNumber, errors.distinct())
+                outcomes[rowNumber] = RowOutcome.Invalid(rowNumber, errors.distinct())
                 return
             }
-            outcomes += classify(rowNumber, candidate)
+            classify(rowNumber, candidate)
         }
 
-        /** Applies duplicate detection and, when kept, records the row's creations. */
-        private fun classify(rowNumber: Int, candidate: Candidate): RowOutcome {
+        /** Settles the exact duplicates; the other rows wait for the whole file, see [build]. */
+        private fun classify(rowNumber: Int, candidate: Candidate) {
             val signature = candidate.movement.signature
             val left = unmatched[signature] ?: 0
             if (options.skipDuplicates && left > 0) {
                 unmatched[signature] = left - 1
-                return RowOutcome.Duplicate(rowNumber)
+                answered += signature
+                outcomes[rowNumber] = RowOutcome.Duplicate(rowNumber)
+                return
             }
-            register(candidate.creations)
-            return RowOutcome.Importable(rowNumber, candidate.movement, candidate.adjustments)
+            candidates[rowNumber] = candidate
+            // Right away: the rows that follow may name the same account. One to
+            // create has no ledger, so its row is never skipped later.
+            candidate.creations.accounts.filter { it.isNew }.forEach { account ->
+                newAccounts.putIfAbsent(normalizeName(account.name), PendingAccount(account.name, account.currency))
+            }
         }
 
         private fun register(creations: Creations) {
-            creations.accounts.filter { it.isNew }.forEach { account ->
-                newAccounts.putIfAbsent(normalizeName(account.name), PendingAccount(account.name, account.currency))
-            }
             creations.category?.let { created ->
                 newCategories.merge(normalizeName(created.name), created) { first, other ->
                     // Used on both sides of the ledger: it has to be pickable on both.
@@ -493,13 +507,84 @@ class TransactionCsvAnalyzer @Inject constructor() {
         private fun flagValue(row: List<String>, field: CsvField): Boolean =
             mapping.rawValue(row, field)?.let(::parseFlag) ?: false
 
-        fun build(): CsvImportAnalysis = CsvImportAnalysis(
-            rows = outcomes,
-            newAccounts = newAccounts.values.toList(),
-            newCategories = newCategories.values.toList(),
-            newTags = newTags.values.toList(),
-            rowsWithoutAccount = rowsWithoutAccount,
-        )
+        fun build(): CsvImportAnalysis {
+            val matches = similarRows()
+            val suggestions = suggestedCategories(skipped = matches.keys.filter(::isSkipped).toSet())
+            candidates.forEach { (rowNumber, candidate) ->
+                val match = matches[rowNumber]
+                outcomes[rowNumber] = if (match != null && isSkipped(rowNumber)) {
+                    RowOutcome.Similar(rowNumber, candidate.movement, match)
+                } else {
+                    register(candidate.creations)
+                    val category = suggestions[rowNumber].takeIf { options.suggestCategories }
+                    val movement = category?.let { candidate.movement.copy(categoryName = it) } ?: candidate.movement
+                    RowOutcome.Importable(rowNumber, movement, candidate.adjustments, match)
+                }
+            }
+            return CsvImportAnalysis(
+                rows = outcomes.values.toList(),
+                newAccounts = newAccounts.values.toList(),
+                newCategories = newCategories.values.toList(),
+                newTags = newTags.values.toList(),
+                rowsWithoutAccount = rowsWithoutAccount,
+                suggestedCategories = suggestions.values.groupingBy { it }.eachCount()
+                    .entries.sortedByDescending { it.value }.associate { it.key to it.value },
+            )
+        }
+
+        private fun isSkipped(rowNumber: Int): Boolean = options.skipSimilar && rowNumber !in options.importAnyway
+
+        /**
+         * The rows probably in the ledger under other words. Only what a bank
+         * writes, an amount out or in; a row that is exactly a movement of the
+         * ledger is the exact check's business, whatever its option says.
+         */
+        private fun similarRows(): Map<Int, LedgerLine> {
+            val ledger = context.ledger.toMutableList()
+            answered.forEach { signature ->
+                val index = ledger.indexOfFirst { it.signature == signature }
+                if (index >= 0) ledger.removeAt(index)
+            }
+            val rows = candidates.mapNotNull { (rowNumber, candidate) ->
+                val movement = candidate.movement
+                if (!movement.isSpendOrIncome || movement.signature in context.existingSignatures) {
+                    return@mapNotNull null
+                }
+                SimilarMovements.Row(
+                    number = rowNumber,
+                    date = movement.date,
+                    accountName = movement.accountName,
+                    amount = movement.amount,
+                    currency = movement.currency,
+                    description = movement.description,
+                )
+            }
+            return SimilarMovements.find(rows, ledger)
+        }
+
+        /** The category the ledger has for each row without one, by its name. */
+        private fun suggestedCategories(skipped: Set<Int>): Map<Int, String> {
+            val categoryById = context.categories.associateBy { it.id }
+            val categorizer = StatementCategorizer(
+                history = context.filed,
+                descriptions = candidates.values.mapNotNull { it.movement.description },
+            )
+            return candidates.mapNotNull { (rowNumber, candidate) ->
+                val movement = candidate.movement
+                val description = movement.description
+                if (rowNumber in skipped || description == null || !movement.wantsCategory) return@mapNotNull null
+                categorizer.categoryFor(movement.type, description)
+                    ?.let { categoryById[it] }
+                    ?.let { rowNumber to it.name }
+            }.toMap()
+        }
+
+        private val PendingMovement.isSpendOrIncome: Boolean
+            get() = type == TransactionType.EXPENSE || type == TransactionType.INCOME
+
+        /** A spend or an income the file gives no category; a loan to a person needs none. */
+        private val PendingMovement.wantsCategory: Boolean
+            get() = isSpendOrIncome && categoryName == null && counterparty == null
     }
 
     /** Domain sign convention of [PendingMovement.amount]; mirrors the editor. */

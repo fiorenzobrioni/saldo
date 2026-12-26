@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.callbackdev.saldo.core.common.di.DefaultDispatcher
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
+import com.callbackdev.saldo.core.domain.budget.BudgetProgressCalculator
+import com.callbackdev.saldo.core.domain.model.Account
+import com.callbackdev.saldo.core.domain.model.AccountType
+import com.callbackdev.saldo.core.domain.model.SpendDayTotal
 import com.callbackdev.saldo.core.domain.model.Transaction
 import com.callbackdev.saldo.core.domain.model.TransactionType
 import com.callbackdev.saldo.core.domain.model.primaryCurrency
@@ -37,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import java.math.BigDecimal
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -50,6 +55,8 @@ data class FilteredTransactionsUiState(
     /** True when the list shows the uncategorized bucket (title resolved by the screen). */
     val isUncategorized: Boolean = false,
     /** True when the list shows only movements in another currency (converted, or left out). */
+    /** The installments paid into the loan accounts (ADR 33), for the screen's title. */
+    val isLoanPayments: Boolean = false,
     val isOtherCurrencies: Boolean = false,
     val today: LocalDate = LocalDate.ofEpochDay(0),
     val days: List<TransactionDayGroup> = emptyList(),
@@ -66,8 +73,7 @@ data class FilteredTransactionsUiState(
  * predicate mirrors the statistics queries (primary currency plus the foreign
  * movements a rate converts, ADR 40; excluded and pending skipped, spend-only
  * rows for an account drill-down) and the total is converted like theirs, so
- * the list and its total always agree with the tapped figure; the dashboard
- * drill-downs keep the cash view. Loading is windowed in SQL on the movements' own local
+ * the list and its total always agree with the tapped figure. Loading is windowed in SQL on the movements' own local
  * day, the same day the engine and the statistics go by (ADR 7).
  */
 @Suppress("LongParameterList") // The route plus the DI graph of the aggregates the list resolves.
@@ -108,6 +114,7 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         // "No category" chip resolve through the same engine predicate.
         includeUncategorized = route.uncategorizedOnly,
         accountIds = setOfNotNull(route.accountId),
+        tagIds = setOfNotNull(route.tagId),
         counterparty = route.counterparty,
     )
 
@@ -129,9 +136,9 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         } ?: transactionRepository.observeTransactions(),
         accountRepository.observeAccountsWithBalance(),
         categoryRepository.observeCategories(),
-        tagRepository.observeTagAssignments(),
+        combine(tagRepository.observeTagAssignments(), tagRepository.observeTags(), ::Pair),
         currencyInputs,
-    ) { transactions, accounts, categories, tagAssignments, (currencyOverride, conversion) ->
+    ) { transactions, accounts, categories, (tagAssignments, tags), (currencyOverride, conversion) ->
         val accountById = accounts.associate { it.account.id to it.account }
         val categoryById = categories.associateBy { it.id }
         val today = LocalDate.now(clock)
@@ -141,7 +148,7 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         val compiled = TransactionFilterEngine.compile(filters, today, DayOfWeek.MONDAY)
         val filtered = transactions
             .filter { transaction ->
-                (!route.activeAccountsOnly || accountById[transaction.accountId]?.isArchived != true) &&
+                (!route.loanPayments || transaction.isLoanPayment(accountById, currency, rates)) &&
                     matchesStatsScope(transaction, currency, rates) &&
                     compiled.matches(
                         transaction = transaction,
@@ -163,17 +170,20 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
             isLoading = false,
             title = route.counterparty
                 ?: route.categoryId?.let { categoryById[it]?.name }
-                ?: route.accountId?.let { accountById[it]?.name },
+                ?: route.accountId?.let { accountById[it]?.name }
+                ?: route.tagId?.let { id -> tags.firstOrNull { it.id == id }?.name },
             isUncategorized = route.uncategorizedOnly,
+            isLoanPayments = route.loanPayments,
             isOtherCurrencies = route.currencies != StatsCurrencies.COUNTED,
             today = today,
             days = buildDayGroups(filtered),
             // One total in the primary currency where a statistics figure was
             // tapped; the other lists keep each currency on its own.
-            totals = if (route.statsScope && route.currencies == StatsCurrencies.COUNTED) {
-                convertedTotals(filtered, currency, rates)
-            } else {
-                filteredTotals(filtered)
+            totals = when {
+                route.loanPayments -> listOf(loanTotal(filtered, currency, rates))
+                route.statsScope && route.currencies == StatsCurrencies.COUNTED ->
+                    convertedTotals(filtered, currency, rates)
+                else -> filteredTotals(filtered)
             },
             count = filtered.size,
         )
@@ -185,12 +195,33 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
             initialValue = FilteredTransactionsUiState(),
         )
 
+    /** The predicate of the installments' own query, with the currencies its figure counts. */
+    private fun Transaction.isLoanPayment(accounts: Map<Long, Account>, currency: Currency, rates: RateTable): Boolean =
+        type == TransactionType.TRANSFER &&
+            accounts[transferAccountId]?.type == AccountType.LOAN && accounts[accountId]?.type != AccountType.LOAN &&
+            CurrencyConverter.canConvert(this.currency.currencyCode, currency.currencyCode, rates)
+
+    /** What the installments add up to, the way the figure that was tapped does. */
+    private fun loanTotal(items: List<TransactionListItem>, currency: Currency, rates: RateTable): FilteredTotal {
+        val days = items.map { it.transaction }
+            .groupBy { it.currency to it.localDate }
+            .map { (key, paid) -> SpendDayTotal(key.first, key.second, paid.sumOf { it.amount }) }
+        val paid = BudgetProgressCalculator.spendIn(currency, days, rates)
+        return FilteredTotal(
+            currency = currency,
+            expenses = paid.amount.negate(),
+            incomes = BigDecimal.ZERO,
+            isEstimated = paid.includesConverted,
+            isSplit = false,
+        )
+    }
+
     /**
      * Mirrors the statistics queries when the route is stats-scoped: the
      * primary currency and whatever [rates] converts into it (nothing, with
      * conversion off), never excluded-from-stats rows, and only spend rows
      * (expenses plus refunds) for the drill-downs that open from a spend figure,
-     * i.e. an account, a category slice or the uncategorized bucket. The period
+     * i.e. an account, a tag, a category slice or the uncategorized bucket. The period
      * drill-down (the trend bars) keeps incomes, which its chart shows. The
      * uncategorized cut itself is not here: it rides on the filters, through
      * the shared engine.
@@ -208,7 +239,8 @@ class FilteredTransactionsViewModel @AssistedInject constructor(
         val counted = !transaction.isExcludedFromStats && currencyMatches
         val isRefund = transaction.type == TransactionType.INCOME && transaction.isRefund
         val isSpend = transaction.type == TransactionType.EXPENSE || isRefund
-        val spendOnly = route.accountId != null || route.categoryId != null || route.uncategorizedOnly
+        val spendOnly = route.accountId != null || route.categoryId != null || route.tagId != null ||
+            route.uncategorizedOnly
         val typeMatches = when {
             route.accountId != null -> transaction.accountId == route.accountId && isSpend
             spendOnly -> isSpend

@@ -22,7 +22,6 @@ data class ForeignDashboardDayFlows(
     val month: PeriodTotals,
     /** Positive magnitude, like [DashboardTotals.monthToDateSpend]. */
     val monthToDateSpend: BigDecimal,
-    val monthToDateNonRecurringSpend: BigDecimal,
     val previousToDateSpend: BigDecimal,
 )
 
@@ -75,4 +74,10 @@ data class CategorySpendDayTotal(
     val currency: Currency,
     val day: LocalDate,
     val total: BigDecimal,
+)
+
+/** [SpendDayTotal] broken down per tag; a movement is whole under each of its tags. */
+data class TagSpendDayTotal(
+    val tagId: Long,
+    val spend: SpendDayTotal,
 )

@@ -2,6 +2,7 @@ package com.callbackdev.saldo.core.domain.usecase
 
 import app.cash.turbine.test
 import com.callbackdev.saldo.core.common.applock.AppLockRepository
+import com.callbackdev.saldo.core.common.autobackup.AutoBackupStore
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.common.recurrencescan.RecurrenceScanStore
 import com.callbackdev.saldo.core.domain.repository.BackupRepository
@@ -19,6 +20,9 @@ class EraseAllDataUseCaseTest {
     private val userPreferences = mockk<UserPreferencesRepository>(relaxUnitFun = true)
     private val appLockRepository = mockk<AppLockRepository>(relaxUnitFun = true)
     private val recurrenceScanStore = mockk<RecurrenceScanStore>(relaxUnitFun = true)
+    private val configureAutoBackup = mockk<ConfigureAutoBackupUseCase>(relaxUnitFun = true)
+    private val systemBackup = mockk<SystemBackupUseCase>(relaxUnitFun = true)
+    private val autoBackupStore = mockk<AutoBackupStore>(relaxUnitFun = true)
     private val resetCoordinator = AppResetCoordinator()
 
     private val useCase = EraseAllDataUseCase(
@@ -26,6 +30,9 @@ class EraseAllDataUseCaseTest {
         userPreferences,
         appLockRepository,
         recurrenceScanStore,
+        configureAutoBackup,
+        systemBackup,
+        autoBackupStore,
         resetCoordinator,
     )
 
@@ -42,6 +49,10 @@ class EraseAllDataUseCaseTest {
             appLockRepository.clear()
             // The scan result describes movements that no longer exist (ADR 43).
             recurrenceScanStore.clear()
+            // No more copies of an app that is now empty (Fase 63).
+            configureAutoBackup.turnOff()
+            systemBackup.turnOff()
+            autoBackupStore.clear()
         }
         resetCoordinator.events.test {
             awaitItem()

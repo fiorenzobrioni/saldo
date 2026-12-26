@@ -1,7 +1,13 @@
 package com.callbackdev.saldo.core.domain.usecase
 
+import com.callbackdev.saldo.core.common.autobackup.AutoBackupStore
 import com.callbackdev.saldo.core.common.prefs.BackupReminderPreferences
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
+import com.callbackdev.saldo.core.domain.backup.AutoBackupFailure
+import com.callbackdev.saldo.core.domain.backup.AutoBackupFailureReason
+import com.callbackdev.saldo.core.domain.backup.AutoBackupState
+import com.callbackdev.saldo.core.domain.backup.BackupCopy
+import com.callbackdev.saldo.core.domain.backup.BackupFolderRef
 import com.callbackdev.saldo.core.domain.model.Account
 import com.callbackdev.saldo.core.domain.model.AccountType
 import com.callbackdev.saldo.core.domain.repository.AccountRepository
@@ -48,6 +54,8 @@ class CheckBackupReminderUseCaseTest {
         lastBackup: LocalDate? = null,
         alreadyNotifiedOn: LocalDate? = null,
         hasAccounts: Boolean = true,
+        autoBackup: AutoBackupState = AutoBackupState(),
+        isTakenByAndroid: Boolean = false,
     ): CheckBackupReminderUseCase {
         notifiedOn.value = alreadyNotifiedOn
         every { userPreferences.backupReminderPreferences } returns
@@ -57,7 +65,9 @@ class CheckBackupReminderUseCaseTest {
         every { userPreferences.backupReminderNotifiedOn } returns notifiedOn
         coEvery { userPreferences.setBackupReminderNotifiedOn(any()) } coAnswers { notifiedOn.value = firstArg() }
         every { accountRepository.observeAccounts() } returns flowOf(if (hasAccounts) listOf(account) else emptyList())
-        return CheckBackupReminderUseCase(userPreferences, accountRepository, clock)
+        val systemBackup = mockk<SystemBackupUseCase> { coEvery { isCovering() } returns isTakenByAndroid }
+        val autoBackupStore = mockk<AutoBackupStore> { every { state } returns flowOf(autoBackup) }
+        return CheckBackupReminderUseCase(userPreferences, accountRepository, autoBackupStore, systemBackup, clock)
     }
 
     @Test
@@ -70,6 +80,20 @@ class CheckBackupReminderUseCaseTest {
     fun `an install without accounts has nothing to protect`() = runTest {
         assertNull(useCase(hasAccounts = false)())
         assertNull(notifiedOn.value)
+    }
+
+    @Test
+    fun `a working copy outside the phone silences the reminder, one on the phone does not`() = runTest {
+        fun copying(isOnPhone: Boolean, failure: AutoBackupFailure? = null) = AutoBackupState(
+            folder = BackupFolderRef("content://tree", "Copies", isOnPhone),
+            copies = listOf(BackupCopy("content://copy", clock.instant())),
+            failure = failure,
+        )
+        assertNull(useCase(autoBackup = copying(isOnPhone = false))())
+        assertNotNull(useCase(autoBackup = copying(isOnPhone = true))())
+        assertNull(useCase(isTakenByAndroid = true)())
+        val stuck = AutoBackupFailure(AutoBackupFailureReason.FOLDER_LOST, clock.instant())
+        assertNotNull(useCase(autoBackup = copying(isOnPhone = false, failure = stuck))())
     }
 
     @Test

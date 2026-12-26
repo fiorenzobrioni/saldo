@@ -31,6 +31,7 @@ import java.io.IOException
 import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
 import java.time.Clock
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.Currency
@@ -161,28 +162,31 @@ class TransactionsCsvImporter @Inject constructor(
     }
 
     /**
-     * Writes the analyzed result: creates the missing accounts, categories and
+     * Writes the analyzed result of [options]: creates the missing accounts, categories and
      * tags, then inserts the importable movements and attaches their tags, all
      * atomically. Returns the report of what was written.
      */
-    suspend fun commit(analysis: CsvImportAnalysis): CsvImportReport = withContext(ioDispatcher) {
-        val existingAccounts = accountRepository.observeAccountsWithBalance().first().map { it.account }
-        val existingCategories = categoryRepository.observeCategories().first()
-        val existingTags = tagRepository.observeTags().first()
-        transactionRunner.inTransaction {
-            val accountIds = createAccounts(existingAccounts, analysis.newAccounts)
-            val categories = createCategories(existingCategories, analysis.newCategories)
-            val tagIds = createTags(existingTags, analysis.newTags)
-            analysis.importable.forEach { importable ->
-                insertMovement(importable.movement, accountIds, categories, tagIds)
+    suspend fun commit(analysis: CsvImportAnalysis, options: CsvImportOptions): CsvImportReport =
+        withContext(ioDispatcher) {
+            val existingAccounts = accountRepository.observeAccountsWithBalance().first().map { it.account }
+            val existingCategories = categoryRepository.observeCategories().first()
+            val existingTags = tagRepository.observeTags().first()
+            transactionRunner.inTransaction {
+                val accountIds = createAccounts(existingAccounts, analysis.newAccounts)
+                val categories = createCategories(existingCategories, analysis.newCategories)
+                val tagIds = createTags(existingTags, analysis.newTags)
+                analysis.importable.forEach { importable ->
+                    insertMovement(importable.movement, accountIds, categories, tagIds)
+                }
             }
+            report(analysis, options)
         }
-        report(analysis)
-    }
 
-    private fun report(analysis: CsvImportAnalysis) = CsvImportReport(
+    private fun report(analysis: CsvImportAnalysis, options: CsvImportOptions) = CsvImportReport(
         imported = analysis.importableCount,
         duplicatesSkipped = analysis.duplicateCount,
+        similarSkipped = analysis.similarSkippedCount,
+        categorized = if (options.suggestCategories) analysis.suggestedCount else 0,
         invalid = analysis.invalidCount,
         adjusted = analysis.adjustedCount,
         createdAccounts = analysis.newAccounts.map { it.name },
@@ -311,7 +315,10 @@ class TransactionsCsvImporter @Inject constructor(
         val categories = categoryRepository.observeCategories().first()
         val tags = tagRepository.observeTags().first()
         val transactions = transactionRepository.observeTransactions().first()
+        // A charge waiting for confirmation is the bank's line too: importing it would count it twice.
+        val pending = transactionRepository.observePendingTransactions().first()
         val accountsById = accounts.associateBy { it.id }
+        val categoriesById = categories.associateBy { it.id }
         val signatures = transactions.mapNotNull { signatureOf(it, accountsById) }.groupingBy { it }.eachCount()
         return ImportContext(
             accounts = accounts,
@@ -322,7 +329,51 @@ class TransactionsCsvImporter @Inject constructor(
             typeLabels = typeLabels(),
             defaultCurrency = defaultCurrency(accounts),
             localeDecimalMark = DecimalFormatSymbols.getInstance(Locale.getDefault()).decimalSeparator,
+            ledger = (transactions + pending).flatMap { ledgerLinesOf(it, accountsById, categoriesById) },
+            filed = filedMovements(transactions),
         )
+    }
+
+    /** What [transaction] did to its account and, for a transfer, to the other one. An adjustment is no bank's line. */
+    private fun ledgerLinesOf(
+        transaction: Transaction,
+        accounts: Map<Long, Account>,
+        categories: Map<Long, Category>,
+    ): List<LedgerLine> {
+        val account = accounts[transaction.accountId]
+        if (account == null || transaction.type == TransactionType.ADJUSTMENT) return emptyList()
+        val other = transaction.transferAccountId?.let { accounts[it] }
+        val description = transaction.description?.takeIf { it.isNotBlank() }
+        val own = LedgerLine(
+            date = transaction.localDate,
+            accountName = account.name,
+            amount = transaction.amount,
+            currency = transaction.currency,
+            description = description,
+            label = description ?: transaction.categoryId?.let { categories[it]?.name } ?: other?.name,
+            signature = signatureOf(transaction, accounts),
+        )
+        val received = transaction.transferAmount
+        if (other == null || received == null) return listOf(own)
+        val arrival = own.copy(
+            accountName = other.name,
+            amount = received,
+            currency = transaction.transferCurrency ?: other.currency,
+            label = description ?: account.name,
+            signature = null,
+        )
+        return listOf(own, arrival)
+    }
+
+    /** The user's own filing of the last two years, the same window as the quick entry (ADR 42). */
+    private fun filedMovements(transactions: List<Transaction>): List<FiledMovement> {
+        val since = LocalDate.now(clock).minusMonths(FILED_WINDOW_MONTHS)
+        return transactions.mapNotNull { transaction ->
+            val description = transaction.description
+            val categoryId = transaction.categoryId
+            if (description == null || categoryId == null || transaction.localDate < since) return@mapNotNull null
+            FiledMovement(transaction.type, description, categoryId)
+        }
     }
 
     private fun signatureOf(transaction: Transaction, accountsById: Map<Long, Account>): String? {
@@ -383,6 +434,8 @@ class TransactionsCsvImporter @Inject constructor(
     companion object {
         /** Upper bound on data rows a single import will process. */
         private const val MAX_ROWS = 10_000
+
+        private const val FILED_WINDOW_MONTHS = 24L
 
         /**
          * The decimal convention the amount columns of [fields] settle over

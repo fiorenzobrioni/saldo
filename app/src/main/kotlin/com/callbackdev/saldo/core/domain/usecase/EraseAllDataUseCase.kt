@@ -1,6 +1,7 @@
 package com.callbackdev.saldo.core.domain.usecase
 
 import com.callbackdev.saldo.core.common.applock.AppLockRepository
+import com.callbackdev.saldo.core.common.autobackup.AutoBackupStore
 import com.callbackdev.saldo.core.common.prefs.UserPreferencesRepository
 import com.callbackdev.saldo.core.common.recurrencescan.RecurrenceScanStore
 import com.callbackdev.saldo.core.domain.repository.BackupRepository
@@ -48,6 +49,9 @@ class EraseAllDataUseCase @Inject constructor(
     private val userPreferences: UserPreferencesRepository,
     private val appLockRepository: AppLockRepository,
     private val recurrenceScanStore: RecurrenceScanStore,
+    private val configureAutoBackup: ConfigureAutoBackupUseCase,
+    private val systemBackup: SystemBackupUseCase,
+    private val autoBackupStore: AutoBackupStore,
     private val resetCoordinator: AppResetCoordinator,
 ) {
 
@@ -61,6 +65,11 @@ class EraseAllDataUseCase @Inject constructor(
         appLockRepository.clear()
         // The scan result describes movements that no longer exist (ADR 43).
         recurrenceScanStore.clear()
+        // The copies already written stay in the user's folder: they are the way
+        // back. What stops is writing new ones, of an app that is now empty.
+        configureAutoBackup.turnOff()
+        systemBackup.turnOff()
+        autoBackupStore.clear()
         resetCoordinator.publish()
     }
 }

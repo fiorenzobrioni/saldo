@@ -39,7 +39,7 @@ Quando scrivi, modifichi o generi testo per i file di documentazione del reposit
 
 - **Importi**: `Long` in unità minori (centesimi) nel DB → `BigDecimal` nel dominio → `String` localizzata solo nella UI. **Mai Float/Double per denaro**, mai aritmetica monetaria nella UI. La scale dipende dalla valuta (`Currency.getDefaultFractionDigits()`).
 - Tipi movimento: `EXPENSE`, `INCOME`, `TRANSFER`, `ADJUSTMENT`.
-- `TRANSFER` e `ADJUSTMENT` sono **sempre esclusi** dalle statistiche, a livello di query.
+- `TRANSFER` e `ADJUSTMENT` sono **sempre esclusi** dalle statistiche, a livello di query. Le rate dei prestiti si dichiarano a parte, con una query propria, e non entrano in nessuna somma (ADR 33).
 - Un trasferimento è **un singolo record** con `fromAccountId`/`toAccountId`, mai due movimenti.
 - Il saldo di un account è **calcolato** (`initialBalance + Σ movimenti`), mai denormalizzato/salvato.
 - I debiti sono conti a saldo negativo che si riducono (carta di credito, prestito): il rimborso è un **trasferimento**, mai una spesa, altrimenti il denaro viene contato due volte (ADR 20 e 33). L'app non calcola interessi né piani di ammortamento.
