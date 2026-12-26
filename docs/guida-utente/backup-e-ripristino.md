@@ -62,11 +62,25 @@ Android fa già il backup del telefono nel tuo account Google, se è attivo nell
 
 ### Su un telefono nuovo
 
-1. Configurando il telefono nuovo, scegli di ripristinare il backup di quello vecchio. È Android a chiederlo: se salti quel passo, la copia non arriva.
+Vale anche se il vecchio telefono è perso o rotto, purché Android avesse già preso la copia:
+
+1. Configurando il telefono nuovo, entra con lo stesso account Google e scegli di ripristinare il backup di quello vecchio. È Android a chiederlo, insieme al PIN, alla sequenza o alla password che usavi sul vecchio: se salti quel passo, la copia non arriva.
 2. Installa Saldo.
 3. Al primo avvio Saldo trova la copia e ti chiede se riportare tutto com'era.
 
 Se rispondi di no, la copia resta in Backup finché non la ripristini o la scarti. Anche disinstallando e reinstallando Saldo sullo stesso telefono la copia torna.
+
+Il ripristino lo decide Android e Saldo non può garantirlo. Se i dati sono importanti, tieni anche un backup esportato fuori dal telefono: quello si ripristina sempre, su qualunque telefono.
+
+### Farlo quando vuoi tu
+
+Il backup si può avviare dalle impostazioni del telefono, nella sezione del backup di Google. Android prende la copia che Saldo aggiorna una volta al giorno: per comprendere anche i movimenti di oggi, prima spegni e riaccendi l'interruttore. Per il ripristino invece non c'è un comando: avviene installando Saldo. La copia non si può scaricare né aprire: per avere un file tuo c'è [l'esportazione](#esportare-un-backup).
+
+### Più dispositivi
+
+Saldo è pensata per un dispositivo solo. Usata su un telefono e su un tablet tiene due archivi separati, anche con lo stesso account Google: non si sincronizzano e non si uniscono, e ogni dispositivo ha il proprio backup di Android. Installando Saldo su un tablet già configurato, la copia del telefono di norma non viene proposta.
+
+Per portare i dati su un altro dispositivo esporta un backup dal primo e ripristinalo sul secondo. Il ripristino **sostituisce** quello che c'è: se registri movimenti su entrambi, quelli del secondo vanno persi al ripristino successivo.
 
 ### Spegnerlo
 
