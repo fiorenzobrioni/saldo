@@ -807,6 +807,7 @@
     <string name="system_backup_title">Include in the phone\'s backup</string>
     <string name="system_backup_hint">Android saves a copy of Saldo in your Google account, encrypted with the screen lock. You find it on a new phone.</string>
     <string name="system_backup_taken">Android took the copy: %1$s</string>
+    <string name="system_backup_export_too">To be safer, export a file now and then, for example to Drive.</string>
     <string name="system_backup_transferred">Copy passed to another phone: %1$s</string>
     <string name="system_backup_not_yet">Android has not taken the copy yet. It usually does at night, charging and on Wi-Fi, if backup is on in the phone\'s settings.</string>
     <string name="system_backup_no_lock">This phone has no screen lock. Without one Android cannot encrypt the backup, and Saldo does not give it your data.</string>

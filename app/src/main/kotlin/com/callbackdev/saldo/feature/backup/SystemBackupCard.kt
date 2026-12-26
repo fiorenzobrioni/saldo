@@ -72,6 +72,9 @@ internal fun SystemBackupCard(
     }
 }
 
+/** Where the words of a [StatusLine] begin, past its sign. */
+private val STATUS_TEXT_START = 28.dp
+
 @Composable
 private fun Status(uiState: SystemBackupUiState) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -94,6 +97,16 @@ private fun Status(uiState: SystemBackupUiState) {
                 formatBackupInstant(handover.at),
             ),
         )
+        // Said here and not in a notification: this is where one is thinking of backups, and the
+        // way to another phone is Android's to decide. An exported file does not depend on it.
+        if (handover.isToCloud) {
+            Text(
+                text = stringResource(R.string.system_backup_export_too),
+                style = MaterialTheme.typography.bodySmall,
+                color = muted,
+                modifier = Modifier.padding(start = STATUS_TEXT_START),
+            )
+        }
     }
 }
 

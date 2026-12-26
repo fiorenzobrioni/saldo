@@ -834,6 +834,7 @@
     <string name="system_backup_title">Includi nel backup del telefono</string>
     <string name="system_backup_hint">Android salva una copia di Saldo nel tuo account Google, cifrata con il blocco schermo. La ritrovi su un telefono nuovo.</string>
     <string name="system_backup_taken">Android ha preso la copia: %1$s</string>
+    <string name="system_backup_export_too">Per maggiore sicurezza esporta ogni tanto un file, per esempio su Drive.</string>
     <string name="system_backup_transferred">Copia passata a un altro telefono: %1$s</string>
     <string name="system_backup_not_yet">Android non ha ancora preso la copia. Di solito lo fa di notte, in carica e con il Wi-Fi, se il backup è attivo nelle impostazioni del telefono.</string>
     <string name="system_backup_no_lock">Questo telefono non ha un blocco schermo. Senza, Android non può cifrare il backup, e Saldo non gli dà i tuoi dati.</string>

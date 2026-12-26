@@ -382,6 +382,7 @@ Lingue, commit, regole di dominio sugli importi, stringhe e gate di build stanno
 - [x] Regole di estrazione con la sola cartella della copia, agente che pretende la cifratura, copia aggiornata dal worker giornaliero
 - [x] La copia di un altro telefono proposta al primo avvio e, se rimandata, in Backup, con «Ripristina» e «Scarta»; ripristinata, il telefono nuovo continua a tenerla
 - [x] Il promemoria manuale tace se Android ha preso la copia nell'ultima settimana; la proposta in Dashboard non compare a chi ha acceso l'interruttore; «Cancella tutti i dati» svuota la copia
+- [x] Sotto la data della copia, il consiglio di esportare ogni tanto un file (26 dicembre 2026, decisione del committente): una riga nella schermata e nessuna notifica
 - [x] `tools/check_system_backup.sh`: backup, disinstallazione e reinstallazione su un emulatore con il trasporto locale di Android, dal workflow «Instrumented tests» (suite `system-backup`)
 - [x] Stringhe IT/EN, guida, README, VISION
 - [ ] Verifica su device: l'interruttore acceso per una notte in carica, poi la data in Backup; una disinstallazione e reinstallazione della stessa versione; il passaggio a un telefono nuovo, con Saldo installata da GitHub

@@ -14,6 +14,16 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-26 - Il consiglio di esportare, sotto la copia di Android (2.4.35)
+
+**Fatto:** in Backup, quando Android ha preso la copia, una riga consiglia di esportare ogni tanto un file. La guida spiega lo smarrimento, il backup avviato a mano e l'uso su più dispositivi.
+
+**Decisioni:** nessuna notifica e il promemoria resta com'era, che tace quando Android ha preso la copia da poco. Una notifica arriverebbe al mattino, lontano da Saldo, per dire che il backup è fatto e che ne serve un altro.
+
+**Verifica:** `assembleDebug testDebugUnitTest lint detekt` passa. La card guardata in Robolectric a 360 dp. Non provato su telefono.
+
+---
+
 ## 2026-12-26 - Il piano ripulito
 
 **Fatto:** tolte da PLANNING le Fasi 27, 28, 29, 30, 31 e 34 e quella di Google Drive, con i loro rimandi in VISION e README. Riscritte la 18 (costo collegato a un trasferimento, interessi della rata compresi), la 20 (solo anno su anno) e la 21 (solo PDF); estesa la 26 alla quota anticipata per una persona; ridotta la 35. Ritirati gli ADR 10 e 35. La Fase 60 è passata nella roadmap, dov'era il suo posto.
