@@ -14,6 +14,16 @@ Formato suggerito per ogni voce:
 
 ---
 
+## 2026-12-26 - Il piano ripulito
+
+**Fatto:** tolte da PLANNING le Fasi 27, 28, 29, 30, 31 e 34 e quella di Google Drive, con i loro rimandi in VISION e README. Riscritte la 18 (costo collegato a un trasferimento, interessi della rata compresi), la 20 (solo anno su anno) e la 21 (solo PDF); estesa la 26 alla quota anticipata per una persona; ridotta la 35. Ritirati gli ADR 10 e 35. La Fase 60 è passata nella roadmap, dov'era il suo posto.
+
+**Decisioni:** approvate dal committente sui pareri della review del 25 dicembre. Restano prima della 3.0 le Fasi 25, 26, 35 e 65. Una riga nelle note di PLANNING elenca ciò che è stato scartato, perché la review di luglio e la storia lo citano per numero.
+
+**Prossimo:** la verifica su telefono di quanto fatto dal 21 dicembre.
+
+---
+
 ## 2026-12-25 - Le rate dei prestiti nelle Statistiche (2.4.34)
 
 **Fatto:** Fase 64. Le Statistiche dicono quanto è andato ai prestiti accanto a entrate e spese, il recap pure.

@@ -104,21 +104,20 @@ Campi:
 - **riferimento alla ricorrenza**: se il movimento è stato generato da una regola ricorrente
 - **note**: campo lungo opzionale
 - **controparte**: nome della persona, quando il movimento è denaro prestato o restituito (vedi Crediti e debiti verso persone)
-- **allegati**: zero o più foto (scontrino, garanzia, ricevuta), opzionali - funzione da valutare, vedi Allegati
 
 ### Rimborsi
 
 Un rimborso (es. un reso Amazon, un amico che restituisce la cena) **non è un'entrata "vera"**: gonfierebbe le statistiche di income. Modellazione:
 
-- il rimborso è un movimento di tipo entrata **collegato opzionalmente alla spesa originale**
+- il rimborso è un movimento di tipo entrata con il flag **rimborso** e la categoria della spesa che compensa
 - nelle statistiche, il rimborso riduce la spesa della categoria di origine invece di comparire come entrata
 
 ```text
 15/03  Ristorante        -60,00 €   (categoria: Ristorante)
-16/03  Rimborso amici    +40,00 €   (collegato → riduce Ristorante a -20,00 €)
+16/03  Rimborso amici    +40,00 €   (rimborso → riduce Ristorante a -20,00 €)
 ```
 
-L'app usa la versione semplificata: entrata con flag "rimborso" e categoria della spesa scelta dall'utente, che l'editor restringe alle sole categorie di spesa. Il collegamento esplicito alla spesa originale è **da valutare** e non è pianificato (Fase 31 in PLANNING.md, che ne spiega il perché).
+La categoria la sceglie l'utente, e l'editor la restringe alle sole categorie di spesa. Il rimborso conta nel mese in cui arriva: un mese chiuso non si riscrive.
 
 ---
 
@@ -176,7 +175,7 @@ Regole:
 - non ha categoria
 - non compare **mai** nelle statistiche di spesa/entrata
 - è un singolo record con `fromAccountId` e `toAccountId` (non due movimenti separati: evita disallineamenti)
-- eventuale **commissione di trasferimento** (es. prelievo ATM con fee): l'utente registra la fee come spesa a parte. Modellarla dentro l'operazione è una funzione da valutare, non pianificata (Fase 18 in PLANNING.md)
+- eventuale **commissione di trasferimento** (es. prelievo ATM con fee): l'utente registra la fee come spesa a parte. Collegarla al trasferimento, insieme alla quota interessi di una rata, è una funzione da valutare (Fase 18 in PLANNING.md)
 - trasferimenti tra account in valute diverse: l'utente inserisce entrambi gli importi (quanto esce e quanto entra). Il tasso implicito che ne risulta è il dato reale dell'operazione e la conversione automatica (ADR 40) non lo tocca: i tassi BCE servono ai controvalori stimati degli aggregati, mai a riscrivere un movimento
 
 Questo richiede supporto architetturale già in fase iniziale (è nel data model dal giorno 1).
@@ -408,20 +407,6 @@ Un prestito ricevuto da una persona si traccia qui e non come account prestito: 
 
 ---
 
-# Allegati
-
-> Funzione **da valutare**, non pianificata: Fase 30 in PLANNING.md, che ne spiega il perché.
-
-Un movimento può portare con sé una o più foto: lo scontrino, la ricevuta, il cartellino della garanzia.
-
-- acquisizione dalla galleria o dalla fotocamera, **senza alcun permesso** (photo picker di sistema e intent della fotocamera)
-- le immagini vivono nello spazio privato dell'app, non nella galleria del telefono, e non lasciano il dispositivo se non tramite una condivisione esplicita
-- ridimensionamento e ricompressione automatici alla scrittura: uno scontrino non ha bisogno della risoluzione piena della fotocamera
-- **niente OCR e niente lettura automatica dell'importo**: sarebbe un'altra app. L'allegato è una prova da ritrovare, non una fonte di dati
-- il backup completo comprende gli allegati (vedi Backup): un backup che perde le foto non sarebbe un backup
-
----
-
 # Multi-valuta
 
 Supporto completo dal MVP a livello di **dato**: ogni movimento conserva importo e valuta originali, ogni account ha la sua valuta.
@@ -481,7 +466,6 @@ L'utente può esportare in qualsiasi momento un **backup completo su file**, sen
 - **formato JSON versionato**, lo stesso della copia automatica: un solo code path di export e ripristino
 - salvataggio tramite **Storage Access Framework** (`ACTION_CREATE_DOCUMENT`): l'utente sceglie la destinazione dal picker di sistema (memoria locale, Drive, qualunque provider di documenti) e l'app **non richiede permessi di storage**
 - nome file con data: `saldo-backup-2026-07-05.json`
-- quando esistono **allegati** il backup diventa un archivio `saldo-backup-2026-07-05.zip` con dentro lo stesso JSON più i file: il formato JSON e il suo numero di versione non cambiano, e il ripristino accetta indistintamente l'archivio o il JSON nudo. Chi non usa allegati continua a esportare un file di testo leggibile
 - il file contiene anche le **impostazioni** scelte dall'utente (tema, valuta principale, conto predefinito, promemoria, card della Dashboard, separatore CSV): un ripristino su un dispositivo nuovo non chiede di riconfigurare l'app. Restano fuori il PIN del blocco app e la cache dei tassi, per ragioni scritte nell'ADR 45
 - **cifratura opzionale con passphrase** (v2.0): un interruttore accanto all'export protegge il file con AES-256 e chiave derivata sul dispositivo. Con la cifratura spenta il file resta in chiaro e la UI lo dichiara, come prima; con la cifratura attiva la stessa riga spiega che la passphrase non è recuperabile. Il ripristino riconosce il contenitore dal contenuto e lo decifra prima di mostrare l'anteprima, mai dopo aver sostituito i dati; i backup non cifrati restano importabili per sempre
 
@@ -491,15 +475,9 @@ Questa opzione rafforza i principi del progetto: backup completo possibile **sen
 
 # Export
 
-Il formato dell'app è il **CSV** (separatore configurabile `,`/`;` - in Italia Excel si aspetta `;`), con export completo o filtrato. Si apre già in Excel e in Google Sheets, ed è la ragione per cui gli altri tre formati sono **da valutare** e non pianificati (Fase 21 in PLANNING.md):
+Il formato dell'app è il **CSV** (separatore configurabile `,`/`;` - in Italia Excel si aspetta `;`), con export completo o filtrato. Si apre già in Excel e in Google Sheets, che quindi non hanno un formato proprio.
 
-- **Excel (.xlsx)** - da valutare: richiederebbe una libreria nuova per un file che il CSV già copre
-- **PDF report** mensile/annuale con grafici - da valutare: è l'unico dei tre con un uso proprio, il resoconto da mandare a qualcuno, ed è anche il più economico (`PdfDocument` di piattaforma)
-- **Google Sheets** - da valutare: lo scope OAuth `spreadsheets` è classificato "sensitive" da Google e richiede la verifica dell'app, molta frizione per un foglio che si ottiene già importando il CSV. Creerebbe un nuovo foglio o aggiornerebbe lo stesso (es. un foglio "Spese 2026" con un tab per mese):
-
-| Data | Tipo | Categoria | Account | Descrizione | Importo | Valuta | Tag |
-|------|------|-----------|---------|-------------|---------|--------|-----|
-| 05/01/2026 | Spesa | Spesa alimentare | Carta Visa | Supermercato | -45,00 | EUR | |
+Un **report PDF** del periodo, il resoconto da mandare a qualcuno, è da valutare (Fase 21 in PLANNING.md).
 
 L'export rispetta i filtri attivi ("esporta questa vista").
 
@@ -519,7 +497,7 @@ L'export rispetta i filtri attivi ("esporta questa vista").
 - oscuramento del contenuto nelle app recenti (`FLAG_SECURE`, opzionale) - consegnato; la stessa protezione blocca anche gli screenshot
 - **cifratura backup** con passphrase (consegnata, opzionale): AES-256-GCM con chiave derivata dalla passphrase sul dispositivo, nessun recupero possibile e dichiarato prima di attivarla
 - il blocco è un gate di accesso all'app, non cifratura del database: il PIN non è mai salvato in chiaro (hash con salt) e non entra nei backup
-- permessi Android richiesti: praticamente nessuno (niente contatti, niente posizione, niente SMS). Anche gli allegati fotografici restano a zero permessi: il photo picker di sistema non ne richiede e la fotocamera si usa via intent, senza dichiarare `CAMERA` nel manifest
+- permessi Android richiesti: praticamente nessuno (niente contatti, niente posizione, niente SMS).
 
 ---
 
@@ -586,7 +564,7 @@ Linee guida:
 - kotlinx-serialization (export/backup JSON)
 - Test: JUnit5 per gli unit test JVM, JUnit4 per test strumentati e Compose UI Test (requisito delle rule Compose), Turbine (Flow), MockK, Room in-memory
 
-Nota sulle immagini: le icone dell'app sono e restano risorse vettoriali locali, renderizzate nativamente da Compose, mai caricate da una libreria. Gli allegati fotografici ai movimenti si acquisiscono con il photo picker e la fotocamera di sistema e si decodificano con le API della piattaforma (`ImageDecoder`, decodifica con sample size per le miniature): per qualche foto locale per movimento non serve una libreria di image loading, e la scelta resta confinata in un componente condiviso, così un domani è rivedibile in un punto solo. Come ogni altra dipendenza, l'eventuale aggiunta passa da una decisione esplicita, non da una comodità.
+Nota sulle immagini: le icone dell'app sono e restano risorse vettoriali locali, renderizzate nativamente da Compose, mai caricate da una libreria. Come ogni altra dipendenza, l'eventuale aggiunta di una passa da una decisione esplicita, non da una comodità.
 
 ---
 
@@ -631,15 +609,13 @@ Rimasto fuori rispetto al piano iniziale dell'MVP: il backup su Google Drive, sp
 - Aggiunta rapida dalla tendina delle impostazioni rapide, e inserimento rapido testuale ("12,50 pizza")
 - Cifratura backup (opzionale, con passphrase) e backup che include anche le impostazioni
 - Miglioramenti UX dal feedback della v1.0
-- Spostata alla roadmap v3.0 il 31 luglio 2026, per decisione esplicita alla preparazione del rilascio: la **ricerca con suggerimenti** (chip di categorie, tag e descrizioni frequenti sotto il campo di ricerca del registro), che non era stata implementata e non blocca nulla di quanto consegnato
-- Da valutare, fuori dal piano: allegati fotografici ai movimenti, rimborsi collegati alla spesa originale, commissioni sui trasferimenti, analisi avanzate, export PDF/Excel/Google Sheets, pagamento parziale dell'estratto carta, arrotondamento degli spiccioli, riepilogo settimanale
+- Da valutare, fuori dal piano: confronto anno su anno, costo collegato a un trasferimento, report PDF
 
 ## v3.0 (roadmap attiva)
 
-- Budget con periodo personalizzato ("dal 27 al 27") e riporto del residuo
+- Budget con periodo personalizzato ("dal 27 al 27") e riporto del residuo (implementato)
 - Acquisti a rate e regole ricorrenti con numero di ripetizioni ("rata 3 di 12")
-- Spesa divisa su più categorie
-- Ricerca con suggerimenti (chip di categorie, tag e descrizioni frequenti sotto il campo di ricerca)
+- Spesa divisa su più categorie, con una quota anticipata per una persona
 - Backup automatico in una cartella scelta dall'utente (implementato)
 - Saldo nel backup di Android, per scelta (implementato)
 - Rate dei prestiti dichiarate nelle Statistiche (implementato)

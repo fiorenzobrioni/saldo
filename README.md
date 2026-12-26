@@ -123,7 +123,7 @@ restore it on the first run. The notes of each version are in
 
 ## Roadmap
 
-- **v3.0**: installment purchases, an expense split across categories, search with suggestions.
+- **v3.0**: installment purchases, an expense split across categories and people.
 
 The full plan, with the architecture decisions and the ideas still to weigh, is in
 [PLANNING.md](./PLANNING.md) (in Italian).
